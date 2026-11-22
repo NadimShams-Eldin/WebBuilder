@@ -18,6 +18,8 @@ HTML/CSS/JS نظيفًا أو ينشره على رابط قابل للمشارك
 
 دليل كل منصة (Windows / macOS / Linux / Docker): `docs/SETUP.md`
 
+على Windows انقر نقرًا مزدوجًا على `start.bat`.
+
 ```bash
 # تثبيت الاعتماديات
 npm install

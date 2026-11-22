@@ -17,7 +17,10 @@ cd WebBuilder
 ## 2. Windows
 
 1. ثبّت Node.js LTS من https://nodejs.org
-2. افتح PowerShell داخل مجلد المشروع:
+2. انقر نقرًا مزدوجًا على `start.bat` في مجلد المشروع.
+   يثبت الاعتماديات عند الحاجة ثم يفتح خادم التطوير.
+
+أو من PowerShell داخل مجلد المشروع:
 
 ```powershell
 npm install
@@ -25,6 +28,10 @@ npm run dev
 ```
 
 أو:
+
+```powershell
+.\scripts\dev.bat
+```
 
 ```powershell
 .\scripts\dev.ps1
