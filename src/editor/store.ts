@@ -81,13 +81,8 @@ import {
   type NodePatch,
 } from './tree.ts'
 import type { Asset, NodeStyle, NodeType, Page, Project } from './types.ts'
-import {
-  clampZoom,
-  DEVICE_WIDTHS,
-  loadViewportPrefs,
-  saveViewportPrefs,
-  type Device,
-} from './viewport.ts'
+import { DEVICE_WIDTHS, loadViewportPrefs, type Device } from './viewport.ts'
+import { createViewportActions } from './storeViewport.ts'
 
 export type { Device }
 export { DEVICE_WIDTHS }
@@ -253,6 +248,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
   }
 
   return {
+    ...createViewportActions(set, get),
     project: initialProject,
     projectTrusted: persisted ? persisted.trusted === true : true,
     selectedId: null,
@@ -304,15 +300,6 @@ export const useEditorStore = create<EditorState>((set, get) => {
       coalesce = null
       set({ activePageId: page.id, selectedId: null, lastInsertError: null, dropPreview: null })
       persistProject({ project: state.project, activePageId: page.id })
-    },
-    setDevice: (device) => {
-      saveViewportPrefs({ device, zoom: get().zoom })
-      set({ device })
-    },
-    setZoom: (zoom) => {
-      const next = clampZoom(zoom)
-      saveViewportPrefs({ device: get().device, zoom: next })
-      set({ zoom: next })
     },
     setWorkspace: (workspace) => {
       coalesce = null
