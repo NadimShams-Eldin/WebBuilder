@@ -32,7 +32,7 @@
 - **No-decrease rule:** every PR must maintain or increase coverage.
 - **New code target:** ≥ 90% line coverage for new pure modules.
 - **Not covered today:** all React components, the Zustand store (`src/editor/store.ts`), and browser flows. Task C1 adds an E2E smoke path; do not claim UI coverage before it exists.
-- Use the built-in coverage command above; task B2 adds `npm run test:coverage` and CI thresholds.
+- Coverage gate: `npm run test:coverage` enforces 90% lines / 75% branches / 90% functions and is the command CI runs (B2).
 
 ## Test Quality Rules
 

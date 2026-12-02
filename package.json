@@ -9,11 +9,12 @@
     "lint": "oxlint",
     "test": "node --experimental-strip-types --test src/editor/*.test.ts src/export/*.test.ts",
     "preview": "vite preview",
-    "check": "npm test && npm run lint && tsc -b",
-    "setup": "npm install"
+    "check": "npm run test:coverage && npm run lint && tsc -b",
+    "setup": "npm install",
+    "test:coverage": "node --experimental-strip-types --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=75 --test-coverage-functions=90 --test src/editor/*.test.ts src/export/*.test.ts"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12.0"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

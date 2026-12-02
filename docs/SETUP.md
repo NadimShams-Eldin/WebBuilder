@@ -1,7 +1,7 @@
 # تشغيل قطمة على كل منصة
 
 المحرّر تطبيق ويب (React + Vite). لا يحتاج قاعدة بيانات. المتطلب الوحيد:
-**Node.js 20 أو أحدث** وnpm.
+**متطلب Node.js 22.12 أو أحدث** مع npm. الاختبارات تعتمد على `--experimental-strip-types` الذي يتطلّب 22.6+ على الأقل، والمشروع يستهدف 22.12.0 (انظر `.nvmrc`). Node 20 غير مدعوم. وnpm.
 
 المستودع: https://github.com/NadimShams-Eldin/WebBuilder
 
