@@ -20,6 +20,7 @@ function tree(): Node {
       padding: '1rem',
     },
     animation: null,
+    interactions: [],
     children: [
       {
         id: 'h1',
@@ -28,6 +29,7 @@ function tree(): Node {
         props: { text: 'مرحبا', level: 1 },
         style: { fontSize: '2rem', fontWeight: 700, color: '#111111' },
         animation: null,
+        interactions: [],
         children: [],
       },
       {
@@ -37,6 +39,7 @@ function tree(): Node {
         props: { text: 'فقرة تجريبية' },
         style: { fontSize: '1rem' },
         animation: null,
+        interactions: [],
         children: [],
       },
       {
@@ -46,6 +49,7 @@ function tree(): Node {
         props: { text: 'ابدأ', type: 'button' },
         style: { backgroundColor: '#2563eb', color: '#ffffff' },
         animation: null,
+        interactions: [],
         children: [],
       },
     ],
@@ -142,6 +146,7 @@ describe('renderHtml', () => {
       props: { text: '<script>alert(1)</script>' },
       style: {},
       animation: null,
+      interactions: [],
       children: [],
     }
     assert.ok(renderHtml(node).includes('&lt;script&gt;alert(1)&lt;/script&gt;'))
@@ -154,6 +159,7 @@ describe('renderHtml', () => {
       props: { src: 'https://ex.com/a.png', alt: '" onerror="alert(1)' },
       style: {},
       animation: null,
+      interactions: [],
       children: [],
     }
     assert.ok(renderHtml(image).includes('alt="&quot; onerror=&quot;alert(1)"'))
@@ -167,6 +173,7 @@ describe('renderHtml', () => {
       props: { items: ['أ', 'ب'], ordered: true },
       style: {},
       animation: null,
+      interactions: [],
       children: [],
     }
     assert.equal(
@@ -181,6 +188,7 @@ describe('renderHtml', () => {
       props: { text: 'خارجي', href: 'https://ex.com', target: '_blank' },
       style: {},
       animation: null,
+      interactions: [],
       children: [],
     }
     const linkHtml = renderHtml(link)
@@ -194,6 +202,7 @@ describe('renderHtml', () => {
       props: { action: '/send', method: 'post' },
       style: {},
       animation: null,
+      interactions: [],
       children: [
         {
           id: 'in',
@@ -202,6 +211,7 @@ describe('renderHtml', () => {
           props: { inputType: 'email', name: 'email', placeholder: 'بريد' },
           style: {},
           animation: null,
+          interactions: [],
           children: [],
         },
       ],
@@ -259,6 +269,7 @@ describe('renderPageHtml', () => {
           props: { text: 'الأصول', href: 'page:about', target: '_self' as const },
           style: {},
           animation: null,
+          interactions: [],
           children: [],
         },
       ],
@@ -311,6 +322,7 @@ describe('untrusted rendering', () => {
       props: { text: 'اضغط', href: 'javascript:alert(1)' },
       style: {},
       animation: null,
+      interactions: [],
       children: [],
     }
     const linkHtml = renderHtml(link)
@@ -324,6 +336,7 @@ describe('untrusted rendering', () => {
       props: { src: 'data:text/html,<script>alert(1)</script>', alt: 'x' },
       style: {},
       animation: null,
+      interactions: [],
       children: [],
     }
     const imageHtml = renderHtml(image)
@@ -339,6 +352,7 @@ describe('untrusted rendering', () => {
       props: { action: 'javascript:alert(2)' },
       style: {},
       animation: null,
+      interactions: [],
       children: [],
     }
     assert.ok(renderHtml(form).includes('action="#"'))
@@ -351,6 +365,7 @@ describe('untrusted rendering', () => {
       props: { action: '/send', method: 'post' },
       style: {},
       animation: null,
+      interactions: [],
       children: [],
     }
     assert.ok(renderHtml(safeForm).includes('action="/send"'))
@@ -373,6 +388,7 @@ describe('untrusted rendering', () => {
         props: { text: 'اضغط', href },
         style: {},
         animation: null,
+        interactions: [],
         children: [],
       }
       assert.ok(renderHtml(link).includes(`href="${href}"`))
@@ -385,6 +401,7 @@ describe('untrusted rendering', () => {
       props: { src: 'data:image/png;base64,AA==', alt: 'x' },
       style: {},
       animation: null,
+      interactions: [],
       children: [],
     }
     assert.ok(renderHtml(image).includes('src="data:image/png;base64,AA=="'))
@@ -415,6 +432,7 @@ describe('untrusted rendering', () => {
       props: {},
       style: {},
       animation: null,
+      interactions: [],
       children: [],
     }
     assert.ok(renderHtml(spacer).includes('class="q-sp"'))
@@ -432,6 +450,7 @@ describe('untrusted rendering', () => {
       },
       style: {},
       animation: null,
+      interactions: [],
       children: [],
     }
     const videoHtml = renderHtml(video)
@@ -448,6 +467,7 @@ describe('untrusted rendering', () => {
       props: { inputType: 'select', name: 'pick', options: ['أ', 'ب'], value: 'ب' },
       style: {},
       animation: null,
+      interactions: [],
       children: [],
     }
     const selectHtml = renderHtml(select)
@@ -466,6 +486,7 @@ describe('untrusted rendering', () => {
         props: { text: 'x', href: 'javascript:alert(1)' },
         style: { color: 'red; } body { display: none }' },
         animation: null,
+        interactions: [],
         children: [],
       },
     ]

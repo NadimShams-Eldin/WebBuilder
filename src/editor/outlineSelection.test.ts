@@ -4,7 +4,7 @@ import { flattenVisible, matchingIdsWithAncestors, rangeSelection } from './outl
 import type { Node, NodeType } from './types.ts'
 
 function node(id: string, type: NodeType, children: Node[] = []): Node {
-  return { id, type, name: id, props: {}, style: {}, animation: null, children }
+  return { id, type, name: id, props: {}, style: {}, animation: null, interactions: [], children }
 }
 
 const tree = node('root', 'container', [

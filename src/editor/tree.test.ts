@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import { createNode } from './createNode.ts'
 import { createProject } from './createProject.ts'
 import { addPageToProject } from './pages.ts'
+import type { Node, Page } from './types.ts'
 import {
   addNodeToPage,
   addNodeToProject,
@@ -71,8 +72,17 @@ describe('tree insert', () => {
 
   it('refuses a stale or cross-page selection instead of inserting at the root', () => {
     const heading = createNode('heading', 'h')
-    const root: Node = { ...createNode('container', 'root'), children: [heading] }
-    const page = { id: 'p', name: 'صفحة', slug: 'index', root }
+    const root: Node = {
+      id: 'root',
+      type: 'container',
+      name: 'root',
+      props: {},
+      style: {},
+      animation: null,
+      interactions: [],
+      children: [heading],
+    }
+    const page: Page = { id: 'p', name: 'صفحة', slug: 'index', root }
     assert.equal(resolveInsertTarget(root, 'gone'), null)
     assert.equal(addNodeToPage(page, 'gone', 'text'), null)
 

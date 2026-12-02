@@ -11,7 +11,16 @@ import {
 import type { Node } from './types.ts'
 
 function makeNode(style: Node['style']): Node {
-  return { id: 'n1', type: 'box', name: 'Box', props: {}, style, animation: null, children: [] }
+  return {
+    id: 'n1',
+    type: 'container',
+    name: 'Box',
+    props: {},
+    style,
+    animation: null,
+    interactions: [],
+    children: [],
+  }
 }
 
 const fields: StyleField[] = [
