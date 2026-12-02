@@ -1,8 +1,15 @@
 import { ANIMATION_SCRIPT_BODY, hasScrollAnimation, normalizeAnimation, renderAnimationCss } from './animation.ts'
 import { hasInteractions, interactionAttr, INTERACTION_SCRIPT_BODY } from './interactions.ts'
-import { filterStyle, toKebabCase } from './cssWhitelist.ts'
+import { cssClassName, filterStyle, toKebabCase } from './cssWhitelist.ts'
 import { parseAssetHref, resolveMediaSrc } from './assets.ts'
+import { DEFAULT_THEME } from './createProject.ts'
 import { pageFileName, resolveHref } from './pages.ts'
+import {
+  sanitizeCssValue,
+  sanitizeFontFamily,
+  sanitizeHref,
+  sanitizeMediaSrc,
+} from './sanitize.ts'
 import type { Node, NodeStyle, Page, Project } from './types.ts'
 
 function escapeHtml(value: string): string {
@@ -19,12 +26,15 @@ function escapeAttr(value: string): string {
 }
 
 function classNameFor(id: string): string {
-  return `q-${id}`
+  return cssClassName(id)
 }
 
 function styleToDeclarations(style: NodeStyle): string {
   return filterStyle(style)
-    .map(([prop, value]) => `${toKebabCase(prop)}: ${value}`)
+    .flatMap(([prop, value]) => {
+      const safe = sanitizeCssValue(prop, value)
+      return safe ? [`${toKebabCase(prop)}: ${safe}`] : []
+    })
     .join('; ')
 }
 
@@ -46,12 +56,12 @@ function animationAttrs(node: Node): string {
 }
 
 function openTag(tag: string, node: Node, extra = ''): string {
-  const cls = classNameFor(node.id)
+  const cls = escapeAttr(classNameFor(node.id))
   return `<${tag} class="${cls}" data-qid="${escapeAttr(node.id)}" data-qtype="${node.type}"${animationAttrs(node)}${extra}>`
 }
 
 function voidTag(tag: string, node: Node, extra = ''): string {
-  const cls = classNameFor(node.id)
+  const cls = escapeAttr(classNameFor(node.id))
   return `<${tag} class="${cls}" data-qid="${escapeAttr(node.id)}" data-qtype="${node.type}"${animationAttrs(node)}${extra} />`
 }
 
@@ -64,9 +74,8 @@ function mediaSrc(
 ): string {
   if (!src) return ''
   const assetId = parseAssetHref(src)
-  if (!assetId) return src
-  if (assetUrl) return assetUrl(assetId)
-  return resolveMediaSrc(project, src)
+  const resolved = assetId ? (assetUrl ? assetUrl(assetId) : resolveMediaSrc(project, src)) : src
+  return sanitizeMediaSrc(resolved)
 }
 
 function renderChildren(
@@ -92,7 +101,7 @@ export function renderHtml(
     case 'grid':
       return `${openTag('div', node)}${renderChildren(node, project, resolveLinks, assetUrl)}</div>`
     case 'form':
-      return `${openTag('form', node, `${attr('action', p.action ?? '')}${attr('method', p.method ?? 'post')}`)}${renderChildren(node, project, resolveLinks, assetUrl)}</form>`
+      return `${openTag('form', node, `${attr('action', sanitizeHref(p.action ?? ''))}${attr('method', p.method ?? 'post')}`)}${renderChildren(node, project, resolveLinks, assetUrl)}</form>`
     case 'spacer':
       return openTag('div', node) + '</div>'
     case 'divider':
@@ -110,19 +119,20 @@ export function renderHtml(
       return `${openTag(tag, node)}${items}</${tag}>`
     }
     case 'link': {
-      const href = resolveLinks && project ? resolveHref(project, p.href) : (p.href ?? '#')
-      return `${openTag('a', node, `${attr('href', href)}${attr('target', p.target)}${p.target === '_blank' ? ' rel="noopener noreferrer"' : ''}`)}${escapeHtml(p.text ?? '')}</a>`
+      const raw = resolveLinks && project ? resolveHref(project, p.href) : (p.href ?? '#')
+      return `${openTag('a', node, `${attr('href', sanitizeHref(raw))}${attr('target', p.target)}${p.target === '_blank' ? ' rel="noopener noreferrer"' : ''}`)}${escapeHtml(p.text ?? '')}</a>`
     }
-    case 'image':
-      return voidTag(
-        'img',
-        node,
-        `${attr('src', mediaSrc(project, p.src, assetUrl))}${attr('alt', p.alt ?? '')}`,
-      )
+    case 'image': {
+      const src = mediaSrc(project, p.src, assetUrl)
+      return voidTag('img', node, `${src ? attr('src', src) : ''}${attr('alt', p.alt ?? '')}`)
+    }
     case 'icon':
       return `${openTag('span', node, `${attr('role', 'img')}${attr('aria-label', p.label ?? '')}`)}${escapeHtml(p.text ?? '')}</span>`
-    case 'video':
-      return `${openTag('video', node, `${attr('src', mediaSrc(project, p.src, assetUrl))}${attr('poster', mediaSrc(project, p.poster, assetUrl))}${attr('controls', p.controls !== false)}${attr('autoplay', p.autoplay)}${attr('loop', p.loop)}`)}</video>`
+    case 'video': {
+      const src = mediaSrc(project, p.src, assetUrl)
+      const poster = mediaSrc(project, p.poster, assetUrl)
+      return `${openTag('video', node, `${src ? attr('src', src) : ''}${poster ? attr('poster', poster) : ''}${attr('controls', p.controls !== false)}${attr('autoplay', p.autoplay)}${attr('loop', p.loop)}`)}</video>`
+    }
     case 'button':
       return `${openTag('button', node, attr('type', p.type ?? 'button'))}${escapeHtml(p.text ?? '')}</button>`
     case 'input': {
@@ -153,8 +163,14 @@ export function renderHtml(
 }
 
 export function renderCss(project: Project): string {
+  const fontFamily = sanitizeFontFamily(project.theme.fontFamily) || DEFAULT_THEME.fontFamily
+  const backgroundColor =
+    sanitizeCssValue('backgroundColor', project.theme.backgroundColor) ||
+    DEFAULT_THEME.backgroundColor
+  const textColor = sanitizeCssValue('color', project.theme.textColor) || DEFAULT_THEME.textColor
+  const direction = project.theme.direction === 'ltr' ? 'ltr' : 'rtl'
   const lines: string[] = [
-    `html, body { margin: 0; padding: 0; font-family: ${project.theme.fontFamily}; background: ${project.theme.backgroundColor}; color: ${project.theme.textColor}; direction: ${project.theme.direction}; }`,
+    `html, body { margin: 0; padding: 0; font-family: ${fontFamily}; background: ${backgroundColor}; color: ${textColor}; direction: ${direction}; }`,
     '*, *::before, *::after { box-sizing: border-box; }',
     'img, video { max-width: 100%; height: auto; }',
   ]
@@ -164,9 +180,10 @@ export function renderCss(project: Project): string {
   const walk = (node: Node) => {
     if (!seen.has(node.id)) {
       seen.add(node.id)
-      const declarations = styleToDeclarations(node.style)
-      if (declarations) {
-        lines.push(`.${classNameFor(node.id)} { ${declarations}; }`)
+      const cls = classNameFor(node.id)
+      const declarations = cls ? styleToDeclarations(node.style) : ''
+      if (cls && declarations) {
+        lines.push(`.${cls} { ${declarations}; }`)
       }
     }
     for (const child of node.children) walk(child)
@@ -178,8 +195,14 @@ export function renderCss(project: Project): string {
   return lines.join('\n')
 }
 
+const POST_TO_PARENT = `  function postToParent(data) {
+    var origin = window.location.origin;
+    window.parent.postMessage(data, origin && origin !== 'null' ? origin : '*');
+  }`
+
 const EDITOR_SCRIPT = `<script>
 (function () {
+${POST_TO_PARENT}
   document.documentElement.style.userSelect = 'none';
   document.documentElement.style.webkitUserSelect = 'none';
   document.addEventListener('click', function (event) {
@@ -189,12 +212,12 @@ const EDITOR_SCRIPT = `<script>
     var link = target && target.closest ? target.closest('a[href]') : null;
     var href = link ? link.getAttribute('href') || '' : '';
     if (href.indexOf('page:') === 0) {
-      window.parent.postMessage({ source: 'qitma-canvas', type: 'navigate', pageId: href.slice(5) }, '*');
+      postToParent({ source: 'qitma-canvas', type: 'navigate', pageId: href.slice(5) });
       return;
     }
     var el = target && target.closest ? target.closest('[data-qid]') : null;
     var id = el ? el.getAttribute('data-qid') : null;
-    window.parent.postMessage({ source: 'qitma-canvas', type: 'select', id: id }, '*');
+    postToParent({ source: 'qitma-canvas', type: 'select', id: id });
   }, true);
   document.addEventListener('contextmenu', function (event) {
     event.preventDefault();
@@ -202,13 +225,13 @@ const EDITOR_SCRIPT = `<script>
     var target = event.target;
     var el = target && target.closest ? target.closest('[data-qid]') : null;
     var id = el ? el.getAttribute('data-qid') : null;
-    window.parent.postMessage({
+    postToParent({
       source: 'qitma-canvas',
       type: 'contextmenu',
       id: id,
       x: event.clientX,
       y: event.clientY
-    }, '*');
+    });
   }, true);
   var lastHover;
   document.addEventListener('mousemove', function (event) {
@@ -217,16 +240,16 @@ const EDITOR_SCRIPT = `<script>
     var id = el ? el.getAttribute('data-qid') : null;
     if (id === lastHover) return;
     lastHover = id;
-    window.parent.postMessage({ source: 'qitma-canvas', type: 'hover', id: id }, '*');
+    postToParent({ source: 'qitma-canvas', type: 'hover', id: id });
   }, true);
   document.addEventListener('mouseleave', function () {
     if (lastHover == null) return;
     lastHover = null;
-    window.parent.postMessage({ source: 'qitma-canvas', type: 'hover', id: null }, '*');
+    postToParent({ source: 'qitma-canvas', type: 'hover', id: null });
   }, true);
   document.addEventListener('submit', function (event) { event.preventDefault(); }, true);
   function postAlt(active) {
-    window.parent.postMessage({ source: 'qitma-canvas', type: 'modifier', alt: active }, '*');
+    postToParent({ source: 'qitma-canvas', type: 'modifier', alt: active });
   }
   document.addEventListener('keydown', function (event) { postAlt(event.altKey); }, true);
   document.addEventListener('keyup', function (event) { postAlt(event.altKey); }, true);
@@ -236,6 +259,7 @@ const EDITOR_SCRIPT = `<script>
 
 const PREVIEW_SCRIPT = `<script>
 (function () {
+${POST_TO_PARENT}
   document.addEventListener('click', function (event) {
     var target = event.target;
     var link = target && target.closest ? target.closest('a[href]') : null;
@@ -244,7 +268,7 @@ const PREVIEW_SCRIPT = `<script>
     if (href.indexOf('page:') !== 0) return;
     event.preventDefault();
     event.stopPropagation();
-    window.parent.postMessage({ source: 'qitma-canvas', type: 'navigate', pageId: href.slice(5) }, '*');
+    postToParent({ source: 'qitma-canvas', type: 'navigate', pageId: href.slice(5) });
   }, true);
   document.addEventListener('submit', function (event) { event.preventDefault(); }, true);
 })();

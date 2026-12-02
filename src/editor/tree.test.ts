@@ -68,6 +68,18 @@ describe('tree insert', () => {
     const result = addNodeToPage(page, null, 'text')
     assert.equal(result, null)
   })
+
+  it('refuses a stale or cross-page selection instead of inserting at the root', () => {
+    const heading = createNode('heading', 'h')
+    const root: Node = { ...createNode('container', 'root'), children: [heading] }
+    const page = { id: 'p', name: 'صفحة', slug: 'index', root }
+    assert.equal(resolveInsertTarget(root, 'gone'), null)
+    assert.equal(addNodeToPage(page, 'gone', 'text'), null)
+
+    const target = resolveInsertTarget(root, heading.id)
+    assert.equal(target?.parentId, root.id)
+    assert.equal(target?.index, 1)
+  })
 })
 
 describe('updateNode', () => {

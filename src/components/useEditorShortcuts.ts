@@ -18,6 +18,13 @@ export function useEditorShortcuts() {
       if (!action) return
       const state = useEditorStore.getState()
 
+      if (state.workspace === 'preview') {
+        if (action !== 'exit-preview' && action !== 'toggle-preview') return
+        event.preventDefault()
+        state.setWorkspace('compose')
+        return
+      }
+
       if (action === 'command-palette') {
         event.preventDefault()
         state.setPaletteOpen(!state.paletteOpen)
@@ -29,13 +36,6 @@ export function useEditorShortcuts() {
         return
       }
       if (state.paletteOpen || state.shortcutsOpen) return
-
-      if (state.workspace === 'preview') {
-        if (action !== 'exit-preview' && action !== 'toggle-preview') return
-        event.preventDefault()
-        state.setWorkspace('compose')
-        return
-      }
 
       const page = state.project.pages.find((item) => item.id === state.activePageId)
       const canMutate = Boolean(state.selectedId && page && state.selectedId !== page.root.id)

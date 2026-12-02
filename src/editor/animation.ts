@@ -6,6 +6,7 @@ import type {
   NodeAnimation,
   Project,
 } from './types.ts'
+import { cssClassName } from './cssWhitelist.ts'
 
 export const ANIMATION_TRIGGERS: readonly AnimationTrigger[] = ['scroll', 'hover', 'load']
 
@@ -149,10 +150,6 @@ export function hasScrollAnimation(node: Node): boolean {
   return collectAnimated(node).some((item) => item.animation.trigger === 'scroll')
 }
 
-function classNameFor(id: string): string {
-  return `q-${id}`
-}
-
 export function renderAnimationCss(project: Project): string {
   const items = collectProjectAnimated(project)
   if (items.length === 0) return ''
@@ -168,9 +165,11 @@ export function renderAnimationCss(project: Project): string {
   }
 
   for (const { id, animation } of items) {
-    const cls = `.${classNameFor(id)}`
+    const safeId = cssClassName(id)
+    if (!safeId) continue
+    const cls = `.${safeId}`
     const timing = `${animation.duration}s ${animation.easing} ${animation.delay}s`
-    const customName = animation.keyframes ? `q-anim-${id}` : `q-anim-${animation.effect}`
+    const customName = animation.keyframes ? `q-anim-${safeId.slice(2)}` : `q-anim-${animation.effect}`
     if (animation.keyframes) {
       const steps = animation.keyframes
         .map((frame) => `${Math.round(frame.at * 100)}% { ${frameToCss(frame)}; }`)

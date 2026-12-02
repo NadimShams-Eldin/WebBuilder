@@ -1,9 +1,14 @@
 import { normalizeAnimation } from './animation.ts'
+import { isSafeAsset } from './assets.ts'
 import { normalizeInteractions } from './interactions.ts'
 import { createId } from './createNode.ts'
 import { DEFAULT_THEME } from './createProject.ts'
 import { isAllowedCssProp } from './cssWhitelist.ts'
 import { uniqueSlug } from './pages.ts'
+import { isWithinDepth, sanitizeCssValue, sanitizeFontFamily, sanitizeId } from './sanitize.ts'
+
+const MAX_TEXT_LENGTH = 20_000
+const MAX_ARRAY_LENGTH = 2_000
 import {
   NODE_TYPES,
   type Asset,
@@ -51,7 +56,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function asString(value: unknown, fallback = ''): string {
-  return typeof value === 'string' ? value : fallback
+  if (typeof value !== 'string') return fallback
+  return value.length > MAX_TEXT_LENGTH ? value.slice(0, MAX_TEXT_LENGTH) : value
 }
 
 function asNumber(value: unknown): number | undefined {
@@ -64,7 +70,8 @@ function asBoolean(value: unknown): boolean | undefined {
 
 function asStringArray(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined
-  return value.map((item) => String(item))
+  if (value.length > MAX_ARRAY_LENGTH) return undefined
+  return value.map((item) => String(item).slice(0, MAX_TEXT_LENGTH))
 }
 
 function isNodeType(value: unknown): value is NodeType {
@@ -74,10 +81,16 @@ function isNodeType(value: unknown): value is NodeType {
 function sanitizeTheme(value: unknown): Theme {
   if (!isRecord(value)) return { ...DEFAULT_THEME }
   const direction = value.direction === 'ltr' ? 'ltr' : 'rtl'
+  const fontFamily = sanitizeFontFamily(asString(value.fontFamily, DEFAULT_THEME.fontFamily))
+  const backgroundColor = sanitizeCssValue(
+    'backgroundColor',
+    asString(value.backgroundColor, DEFAULT_THEME.backgroundColor),
+  )
+  const textColor = sanitizeCssValue('color', asString(value.textColor, DEFAULT_THEME.textColor))
   return {
-    fontFamily: asString(value.fontFamily, DEFAULT_THEME.fontFamily),
-    backgroundColor: asString(value.backgroundColor, DEFAULT_THEME.backgroundColor),
-    textColor: asString(value.textColor, DEFAULT_THEME.textColor),
+    fontFamily: fontFamily || DEFAULT_THEME.fontFamily,
+    backgroundColor: backgroundColor || DEFAULT_THEME.backgroundColor,
+    textColor: textColor || DEFAULT_THEME.textColor,
     direction,
   }
 }
@@ -87,7 +100,9 @@ function sanitizeStyle(value: unknown): NodeStyle {
   const style: NodeStyle = {}
   for (const [key, raw] of Object.entries(value)) {
     if (!isAllowedCssProp(key)) continue
-    if (typeof raw === 'string' || typeof raw === 'number') style[key] = raw
+    if (typeof raw !== 'string' && typeof raw !== 'number') continue
+    const safe = sanitizeCssValue(key, raw)
+    if (safe !== null) style[key] = safe
   }
   return style
 }
@@ -129,14 +144,15 @@ function sanitizeProps(value: unknown): NodeProps {
   return props
 }
 
-function sanitizeNode(value: unknown, usedIds: Set<string>): Node | null {
+function sanitizeNode(value: unknown, usedIds: Set<string>, depth = 0): Node | null {
   if (!isRecord(value) || !isNodeType(value.type)) return null
-  let id = asString(value.id)
+  if (!isWithinDepth(depth)) return null
+  let id = sanitizeId(value.id)
   if (!id || usedIds.has(id)) id = createId()
   usedIds.add(id)
   const children = Array.isArray(value.children)
     ? value.children
-        .map((child) => sanitizeNode(child, usedIds))
+        .map((child) => sanitizeNode(child, usedIds, depth + 1))
         .filter((child): child is Node => Boolean(child))
     : []
   const node: Node = {
@@ -162,7 +178,8 @@ function sanitizeAsset(value: unknown, usedIds: Set<string>): Asset | null {
   const name = asString(value.name)
   const mimeType = asString(value.mimeType)
   if (!src || !name) return null
-  let id = asString(value.id)
+  if (!isSafeAsset(mimeType || 'application/octet-stream', src)) return null
+  let id = sanitizeId(value.id)
   if (!id || usedIds.has(id)) id = createId('a')
   usedIds.add(id)
   return { id, name, mimeType: mimeType || 'application/octet-stream', src }
@@ -172,7 +189,7 @@ function sanitizePage(value: unknown, usedIds: Set<string>, slugs: Page[]): Page
   if (!isRecord(value)) return null
   const root = sanitizeNode(value.root, usedIds)
   if (!root) return null
-  let id = asString(value.id)
+  let id = sanitizeId(value.id)
   if (!id || usedIds.has(id)) id = createId('p')
   usedIds.add(id)
   const name = asString(value.name, 'page')
@@ -183,7 +200,7 @@ function sanitizePage(value: unknown, usedIds: Set<string>, slugs: Page[]): Page
 export function sanitizeProject(value: unknown): Project | null {
   if (!isRecord(value)) return null
   const usedIds = new Set<string>()
-  let id = asString(value.id)
+  let id = sanitizeId(value.id)
   if (!id) id = createId('prj')
   usedIds.add(id)
   const pagesRaw = Array.isArray(value.pages) ? value.pages : []
@@ -205,7 +222,7 @@ export function sanitizeProject(value: unknown): Project | null {
     if (!isRecord(item)) continue
     const root = sanitizeNode(item.root, usedIds)
     if (!root) continue
-    let componentId = asString(item.id)
+    let componentId = sanitizeId(item.id)
     if (!componentId || usedIds.has(componentId)) componentId = createId('cmp')
     usedIds.add(componentId)
     components.push({

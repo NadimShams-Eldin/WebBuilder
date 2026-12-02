@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import { createNode } from '../editor/createNode.ts'
 import { createProject } from '../editor/createProject.ts'
 import { addPageToProject, internalHref } from '../editor/pages.ts'
+import { sanitizeProject } from '../editor/projectJson.ts'
 import { buildSite, decodeDataUrl, needsSiteScript, siteZipName } from './site.ts'
 
 const PNG_DATA =
@@ -95,6 +96,43 @@ describe('buildSite', () => {
     const bytes = files.find((file) => file.path === 'assets/logo.png')?.content
     assert.ok(bytes instanceof Uint8Array)
     assert.equal(bytes[0], 0x89)
+  })
+
+  it('drops assets that are not allowed types or carry script handlers', () => {
+    const imported = sanitizeProject({
+      id: 'prj',
+      name: 'asset audit',
+      theme: { direction: 'rtl' },
+      pages: [
+        {
+          id: 'p1',
+          name: 'Home',
+          slug: 'index',
+          root: { id: 'r', type: 'container', name: 'root', props: {}, style: {}, animation: null, interactions: [], children: [] },
+        },
+      ],
+      assets: [
+        { id: 'a1', name: 'evil.svg', mimeType: 'image/svg+xml', src: 'data:image/svg+xml,' + encodeURIComponent('<svg onload="alert(1)"></svg>') },
+        { id: 'a2', name: 'page.html', mimeType: 'text/html', src: 'data:text/html,<script>alert(2)</script>' },
+        { id: 'a3', name: 'ok.svg', mimeType: 'image/svg+xml', src: 'data:image/svg+xml,' + encodeURIComponent('<svg><rect width="10" height="10"/></svg>') },
+        { id: 'a4', name: 'ok.png', mimeType: 'image/png', src: PNG_DATA },
+      ],
+      components: [],
+    })
+    assert.ok(imported)
+    const kept = imported?.assets.map((asset) => asset.id).sort()
+    assert.deepEqual(kept, ['a3', 'a4'])
+
+    const hostile = createProject()
+    hostile.assets = [
+      { id: 'a1', name: 'evil.svg', mimeType: 'image/svg+xml', src: 'data:image/svg+xml,' + encodeURIComponent('<svg onload="alert(1)"></svg>') },
+      { id: 'a2', name: 'page.html', mimeType: 'text/html', src: 'data:text/html,<script>alert(2)</script>' },
+    ]
+    const files = buildSite(hostile)
+    const assetPaths = files.filter((file) => file.path.startsWith('assets/')).map((file) => file.path)
+    assert.deepEqual(assetPaths, [])
+    const html = String(files.find((file) => file.path === 'index.html')?.content)
+    assert.equal(html.includes('assets/'), false)
   })
 
   it('adds script.js only when a page uses scroll animation', () => {

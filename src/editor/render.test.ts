@@ -282,6 +282,208 @@ describe('renderPageHtml', () => {
   })
 })
 
+describe('untrusted rendering', () => {
+  it('sanitizes theme values before writing the style block', () => {
+    const project = projectWith(tree())
+    project.theme = {
+      ...project.theme,
+      fontFamily: 'system-ui; }</style><script>alert(1)</script>',
+      backgroundColor: 'red; } body { display: none }',
+    }
+    const css = renderCss(project)
+    assert.equal(css.includes('</style>'), false)
+    assert.equal(css.includes('display: none'), false)
+    assert.ok(css.includes('system-ui, sans-serif'))
+    assert.ok(css.includes('background: #ffffff'))
+  })
+
+  it('drops CSS injection in node styles', () => {
+    const root = tree()
+    root.style = { ...root.style, color: 'red; } body { display:none }' }
+    const css = renderCss(projectWith(root))
+    assert.equal(css.includes('display:none'), false)
+    assert.equal(css.includes('display: none'), false)
+    assert.ok(css.includes('.q-root {'))
+  })
+
+  it('neutralizes dangerous hrefs and media sources', () => {
+    const link: Node = {
+      id: 'lnk',
+      type: 'link',
+      name: 'رابط',
+      props: { text: 'اضغط', href: 'javascript:alert(1)' },
+      style: {},
+      animation: null,
+      children: [],
+    }
+    const linkHtml = renderHtml(link)
+    assert.equal(linkHtml.includes('javascript:'), false)
+    assert.ok(linkHtml.includes('href="#"'))
+
+    const image: Node = {
+      id: 'img',
+      type: 'image',
+      name: 'صورة',
+      props: { src: 'data:text/html,<script>alert(1)</script>', alt: 'x' },
+      style: {},
+      animation: null,
+      children: [],
+    }
+    const imageHtml = renderHtml(image)
+    assert.equal(imageHtml.includes('data:text/html'), false)
+    assert.equal(imageHtml.includes('src='), false)
+  })
+
+  it('neutralizes dangerous form actions', () => {
+    const form: Node = {
+      id: 'f',
+      type: 'form',
+      name: 'نموذج',
+      props: { action: 'javascript:alert(2)' },
+      style: {},
+      animation: null,
+      children: [],
+    }
+    assert.ok(renderHtml(form).includes('action="#"'))
+    assert.equal(renderHtml(form).includes('javascript:'), false)
+
+    const safeForm: Node = {
+      id: 'f2',
+      type: 'form',
+      name: 'نموذج',
+      props: { action: '/send', method: 'post' },
+      style: {},
+      animation: null,
+      children: [],
+    }
+    assert.ok(renderHtml(safeForm).includes('action="/send"'))
+  })
+
+  it('keeps safe hrefs and data image sources', () => {
+    const hrefs = [
+      'https://example.com',
+      'page:p1',
+      'asset:img1',
+      'mailto:a@example.com',
+      '#section',
+      'about.html',
+    ]
+    for (const href of hrefs) {
+      const link: Node = {
+        id: 'lnk',
+        type: 'link',
+        name: 'رابط',
+        props: { text: 'اضغط', href },
+        style: {},
+        animation: null,
+        children: [],
+      }
+      assert.ok(renderHtml(link).includes(`href="${href}"`))
+    }
+
+    const image: Node = {
+      id: 'img',
+      type: 'image',
+      name: 'صورة',
+      props: { src: 'data:image/png;base64,AA==', alt: 'x' },
+      style: {},
+      animation: null,
+      children: [],
+    }
+    assert.ok(renderHtml(image).includes('src="data:image/png;base64,AA=="'))
+  })
+
+  it('keeps hostile node ids out of class attributes and css selectors', () => {
+    const evilId = 'x" onmouseover="alert(1)'
+    const root: Node = {
+      ...tree(),
+      id: evilId,
+      style: { display: 'block', color: '#111111' },
+    }
+    const project = projectWith(root)
+    const html = renderPageHtml(project, root, 'export', project.pages[0])
+    assert.equal(html.includes(`class="q-${evilId}`), false)
+    assert.equal(html.includes('<div class="q-x" onmouseover'), false)
+    assert.ok(html.includes('data-qid="x\u0026quot; onmouseover=\u0026quot;alert(1)"'))
+    const css = renderCss(project)
+    assert.equal(css.includes(`.q-${evilId}`), false)
+    assert.equal(css.includes('onmouseover'), false)
+  })
+
+  it('renders spacer, video and selected select options', () => {
+    const spacer: Node = {
+      id: 'sp',
+      type: 'spacer',
+      name: 'مسافة',
+      props: {},
+      style: {},
+      animation: null,
+      children: [],
+    }
+    assert.ok(renderHtml(spacer).includes('class="q-sp"'))
+
+    const video: Node = {
+      id: 'vd',
+      type: 'video',
+      name: 'فيديو',
+      props: {
+        src: 'https://ex.com/a.mp4',
+        poster: 'data:image/png;base64,AA==',
+        controls: true,
+        autoplay: true,
+        loop: true,
+      },
+      style: {},
+      animation: null,
+      children: [],
+    }
+    const videoHtml = renderHtml(video)
+    assert.ok(videoHtml.includes('src="https://ex.com/a.mp4"'))
+    assert.ok(videoHtml.includes('poster="data:image/png;base64,AA=="'))
+    assert.ok(videoHtml.includes('controls'))
+    assert.ok(videoHtml.includes('autoplay'))
+    assert.ok(videoHtml.includes('loop'))
+
+    const select: Node = {
+      id: 'sl',
+      type: 'input',
+      name: 'قائمة',
+      props: { inputType: 'select', name: 'pick', options: ['أ', 'ب'], value: 'ب' },
+      style: {},
+      animation: null,
+      children: [],
+    }
+    const selectHtml = renderHtml(select)
+    assert.ok(selectHtml.includes('<option value="أ">أ</option>'))
+    assert.ok(selectHtml.includes('<option value="ب" selected>ب</option>'))
+  })
+
+  it('renders a malicious project without executable payloads', () => {
+    const root = tree()
+    root.children = [
+      ...root.children,
+      {
+        id: 'evil',
+        type: 'link',
+        name: 'رابط',
+        props: { text: 'x', href: 'javascript:alert(1)' },
+        style: { color: 'red; } body { display: none }' },
+        animation: null,
+        children: [],
+      },
+    ]
+    const project = projectWith(root)
+    project.theme = {
+      ...project.theme,
+      fontFamily: 'x</style><script>alert(1)</script>',
+    }
+    const html = renderPageHtml(project, root, 'export', project.pages[0])
+    assert.equal(html.includes('<script>alert(1)</script>'), false)
+    assert.equal(html.includes('javascript:'), false)
+    assert.equal(html.includes('</style><script>'), false)
+  })
+})
+
 describe('createProject', () => {
   it('creates a project with a container root page', () => {
     resetNodeIdSeq()

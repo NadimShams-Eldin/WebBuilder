@@ -80,10 +80,7 @@ export function resolveInsertTarget(root: Node, selectedId: string | null): Inse
   }
 
   const selected = findNode(root, selectedId)
-  if (!selected) {
-    if (!isContainerType(root.type)) return null
-    return { parentId: root.id, index: root.children.length, parent: root }
-  }
+  if (!selected) return null
 
   if (isContainerType(selected.type)) {
     return { parentId: selected.id, index: selected.children.length, parent: selected }
