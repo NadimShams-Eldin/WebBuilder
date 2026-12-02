@@ -73,13 +73,13 @@ export function RightPanel() {
       </div>
 
       <div className="flex-1 overflow-y-auto p-3">
+        {lastInsertError ? (
+          <p className="mb-3 rounded-md bg-red-50 px-2 py-1.5 text-xs text-red-600 dark:bg-red-950 dark:text-red-400">
+            {lastInsertError}
+          </p>
+        ) : null}
         {tab === 'blocks' ? (
           <>
-            {lastInsertError ? (
-              <p className="mb-3 rounded-md bg-red-50 px-2 py-1.5 text-xs text-red-600 dark:bg-red-950 dark:text-red-400">
-                {lastInsertError}
-              </p>
-            ) : null}
             {BLOCK_GROUPS.map((group) => (
               <section key={group.id} className="mb-4">
                 <h3 className="mb-2 text-xs font-semibold text-neutral-400">

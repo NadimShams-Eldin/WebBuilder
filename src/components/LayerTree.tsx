@@ -1,5 +1,5 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { useMemo, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { outlineDragId } from '../editor/dnd.ts'
 import {
   flattenVisible,
@@ -215,6 +215,7 @@ export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTree
   const { t } = useI18n()
   const deleteNodes = useEditorStore((s) => s.deleteNodes)
   const duplicateNodes = useEditorStore((s) => s.duplicateNodes)
+  const setMultiIds = useEditorStore((s) => s.setMultiIds)
   const { menu, openMenu, closeMenu } = useNodeContextMenu()
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
   const [query, setQuery] = useState('')
@@ -291,6 +292,9 @@ export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTree
 
   const selection = [...effective]
   const isBulk = selection.length > 1
+  useEffect(() => {
+    setMultiIds([...effective])
+  }, [effective, setMultiIds])
   const runBulk = (action: 'duplicate' | 'delete') => {
     const ok = action === 'duplicate' ? duplicateNodes(selection) : deleteNodes(selection)
     if (ok) setMulti(new Set())

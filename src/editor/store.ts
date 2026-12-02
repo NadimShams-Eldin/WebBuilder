@@ -59,6 +59,7 @@ import {
   getAncestorIds,
   insertAtDropInProject,
   moveNodeInProject,
+  moveNodesInProject,
   duplicateNodeInProject,
   removeNodeInProject,
   updateNodeInProject,
@@ -141,6 +142,9 @@ export type EditorState = {
   addBlock: (type: NodeType) => boolean
   dropBlock: (type: NodeType, intent: DropIntent) => boolean
   moveNodeTo: (nodeId: string, intent: DropIntent) => boolean
+  moveNodes: (ids: string[], intent: DropIntent) => boolean
+  multiIds: string[]
+  setMultiIds: (ids: string[]) => void
   updateSelected: (patch: NodePatch) => void
   updateNodeById: (id: string, patch: NodePatch) => void
   duplicateSelected: () => boolean
@@ -250,6 +254,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
     project: initialProject,
     projectTrusted: persisted ? persisted.trusted === true : true,
     selectedId: null,
+    multiIds: [],
     activePageId: persisted?.activePageId ?? initialProject.pages[0]?.id ?? null,
     paletteOpen: false,
     shortcutsOpen: false,
@@ -340,6 +345,22 @@ export const useEditorStore = create<EditorState>((set, get) => {
       })
       return true
     },
+    moveNodes: (ids, intent) => {
+      const { project, activePageId, locale } = get()
+      const next = moveNodesInProject(project, ids, intent, activePageId)
+      if (!next) {
+        set({ lastInsertError: translate(locale, 'error.move'), dropPreview: null })
+        return false
+      }
+      commit({
+        project: next,
+        selectedId: ids[ids.length - 1] ?? null,
+        lastInsertError: null,
+        dropPreview: null,
+      })
+      return true
+    },
+    setMultiIds: (ids) => set({ multiIds: ids }),
     updateSelected: (patch) => {
       const { selectedId } = get()
       if (selectedId) get().updateNodeById(selectedId, patch)

@@ -5,6 +5,8 @@ const ar: Record<string, string> = {
   'header.compose': 'لوحة التركيب',
   'header.preview': 'معاينة حية',
   'canvas.untrustedNotice': 'محتوى غير موثوق: يُشغّل بعزل مشدّد',
+  'error.dropRejected': 'لا يمكن الإفلات هنا: المكان غير صالح',
+  'error.dropRejectedMany': 'لا يمكن إفلات أحد العناصر المحدّدة في هذا المكان',
   'header.undo': 'تراجع',
   'header.redo': 'إعادة',
   'header.publish': 'نشر',
@@ -363,6 +365,9 @@ const en: Record<string, string> = {
   'header.compose': 'Composer',
   'header.preview': 'Live preview',
   'canvas.untrustedNotice': 'Untrusted content: running under a hardened sandbox',
+  'error.dropRejected': 'Cannot drop here: this location is not allowed',
+  'error.dropRejectedMany':
+    'Cannot drop here: one of the selected elements cannot be placed in this location',
   'header.undo': 'Undo',
   'header.redo': 'Redo',
   'header.publish': 'Publish',

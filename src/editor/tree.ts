@@ -437,6 +437,30 @@ export function moveNodeInProject(
   return patchActivePage(project, root, page.id)
 }
 
+/** Moves several nodes with one intent: deepest first, all-or-nothing. */
+export function moveNodesInProject(
+  project: Project,
+  ids: string[],
+  intent: DropIntent,
+  pageId?: string | null,
+): Project | null {
+  const page = resolvePage(project, pageId)
+  if (!page || ids.length === 0) return null
+  const ordered = [...ids].sort(
+    (a, b) => getAncestorIds(page.root, b).length - getAncestorIds(page.root, a).length,
+  )
+  for (const id of ordered) {
+    if (!canDrop(page.root, intent, id)) return null
+  }
+  let next = project
+  for (const id of ordered) {
+    const moved = moveNodeInProject(next, id, intent, page.id)
+    if (!moved) return null
+    next = moved
+  }
+  return next
+}
+
 export function removeNodeInProject(
   project: Project,
   nodeId: string,

@@ -359,6 +359,60 @@ describe('editor store: structure edits', () => {
     const targetAfter = findNode(rootAfter, target.id)
     assert.equal(targetAfter?.children[0]?.id, first.id)
   })
+
+  it('moves several selected nodes into a container with one drop', () => {
+    const project = store().project
+    const first = createNode('text', 'first')
+    const second = createNode('text', 'second')
+    const target = createNode('container', 'target')
+    const root = { ...project.pages[0].root, children: [first, second, target] }
+    useEditorStore.setState({
+      project: { ...project, pages: [{ ...project.pages[0], root }] },
+      selectedId: first.id,
+      multiIds: [first.id, second.id],
+    })
+    const moved = store().moveNodes([first.id, second.id], {
+      targetId: target.id,
+      placement: 'inside',
+      axis: 'vertical',
+      rtl: true,
+    })
+    assert.equal(moved, true)
+    const rootAfter = store().project.pages[0].root
+    assert.deepEqual(
+      rootAfter.children.map((child) => child.id),
+      ['target'],
+    )
+    const targetAfter = findNode(rootAfter, target.id)
+    assert.deepEqual(
+      targetAfter?.children.map((child) => child.id),
+      [first.id, second.id],
+    )
+  })
+
+  it('refuses a multi-node move when any node cannot be dropped', () => {
+    const project = store().project
+    const parent = createNode('container', 'parent')
+    const child = createNode('text', 'child')
+    const outsider = createNode('text', 'outsider')
+    const root = {
+      ...project.pages[0].root,
+      children: [{ ...parent, children: [child] }, outsider],
+    }
+    useEditorStore.setState({
+      project: { ...project, pages: [{ ...project.pages[0], root }] },
+      selectedId: outsider.id,
+    })
+    // moving a parent into its own child is impossible; the whole move must be refused
+    const moved = store().moveNodes([parent.id, child.id], {
+      targetId: child.id,
+      placement: 'inside',
+      axis: 'vertical',
+      rtl: true,
+    })
+    assert.equal(moved, false)
+    assert.equal(findNode(store().project.pages[0].root, child.id)?.children.length, 0)
+  })
 })
 
 describe('editor store: chrome and viewport', () => {

@@ -77,7 +77,7 @@ function resolvePreview(event: DragMoveEvent | DragEndEvent): DropIntent | null 
 export function EditorDnd({ children }: { children: ReactNode }) {
   const setDropPreview = useEditorStore((s) => s.setDropPreview)
   const dropBlock = useEditorStore((s) => s.dropBlock)
-  const moveNodeTo = useEditorStore((s) => s.moveNodeTo)
+  const moveNodes = useEditorStore((s) => s.moveNodes)
   const [overlayLabel, setOverlayLabel] = useState<string | null>(null)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
@@ -95,7 +95,9 @@ export function EditorDnd({ children }: { children: ReactNode }) {
     const state = useEditorStore.getState()
     const page = getActivePage(state.project, state.activePageId)
     const node = page ? findNode(page.root, drag.id) : null
-    setOverlayLabel(node?.name || translate(locale, `block.${node?.type ?? 'text'}`))
+    const multiCount = state.multiIds.includes(drag.id) ? state.multiIds.length : 1
+    const label = node?.name || translate(locale, `block.${node?.type ?? 'text'}`)
+    setOverlayLabel(multiCount > 1 ? `${label} +${multiCount - 1}` : label)
   }, [])
 
   const onDragMove = useCallback(
@@ -116,11 +118,27 @@ export function EditorDnd({ children }: { children: ReactNode }) {
       const intent = resolvePreview(event)
       setDropPreview(null)
       setOverlayLabel(null)
-      if (!drag || !intent) return
-      if (drag.kind === 'block') dropBlock(drag.type, intent)
-      else moveNodeTo(drag.id, intent)
+      if (!drag) return
+      if (!intent) {
+        const { locale, multiIds } = useEditorStore.getState()
+        const many = drag.kind === 'node' && multiIds.includes(drag.id) && multiIds.length > 1
+        useEditorStore.setState({
+          lastInsertError: translate(
+            locale,
+            many ? 'error.dropRejectedMany' : 'error.dropRejected',
+          ),
+        })
+        return
+      }
+      if (drag.kind === 'block') {
+        dropBlock(drag.type, intent)
+        return
+      }
+      const { multiIds } = useEditorStore.getState()
+      const ids = multiIds.includes(drag.id) && multiIds.length > 1 ? multiIds : [drag.id]
+      moveNodes(ids, intent)
     },
-    [dropBlock, moveNodeTo, setDropPreview],
+    [dropBlock, moveNodes, setDropPreview],
   )
 
   return (
