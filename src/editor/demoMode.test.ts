@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import {
-  DEMO_QUERY_PARAM,
-  isDemoRequest,
-  withDemoHref,
-  withoutDemoHref,
-} from './demoMode.ts'
+import { DEMO_QUERY_PARAM, isDemoRequest, withDemoHref, withoutDemoHref } from './demoMode.ts'
 
 describe('isDemoRequest', () => {
   it('accepts the demo flag in its two forms', () => {

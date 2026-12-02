@@ -126,8 +126,18 @@ export function MenuBar() {
           onSelect: () => duplicateSelected(),
           disabled: !canDelete,
         },
-        { kind: 'action', label: t('tools.delete'), onSelect: () => deleteSelected(), disabled: !canDelete },
-        { kind: 'action', label: t('tools.clear'), onSelect: () => clearPage(), disabled: !canClear },
+        {
+          kind: 'action',
+          label: t('tools.delete'),
+          onSelect: () => deleteSelected(),
+          disabled: !canDelete,
+        },
+        {
+          kind: 'action',
+          label: t('tools.clear'),
+          onSelect: () => clearPage(),
+          disabled: !canClear,
+        },
       ],
     },
     {
@@ -171,7 +181,12 @@ export function MenuBar() {
           checked: !preview,
         },
         { kind: 'separator' },
-        { kind: 'action', label: t('menu.gridOverlay'), onSelect: toggleGridOverlay, checked: gridOverlay },
+        {
+          kind: 'action',
+          label: t('menu.gridOverlay'),
+          onSelect: toggleGridOverlay,
+          checked: gridOverlay,
+        },
         { kind: 'action', label: t('tl.open'), onSelect: toggleTimeline, checked: timelineOpen },
         {
           kind: 'action',
@@ -219,14 +234,12 @@ export function MenuBar() {
           onSelect: () => setLocale(locale === 'ar' ? 'en' : 'ar'),
         },
         { kind: 'separator' },
-        ...workspacePresets().map(
-          (preset): MenuItem => ({
-            kind: 'action',
-            label: t(preset.nameKey),
-            onSelect: () => applyWorkspace(preset.id),
-            checked: activeWorkspaceId === preset.id,
-          }),
-        ),
+        ...workspacePresets().map((preset): MenuItem => ({
+          kind: 'action',
+          label: t(preset.nameKey),
+          onSelect: () => applyWorkspace(preset.id),
+          checked: activeWorkspaceId === preset.id,
+        })),
         { kind: 'action', label: t('menu.saveWorkspace'), onSelect: saveCustomWorkspace },
         { kind: 'separator' },
         {
@@ -248,14 +261,12 @@ export function MenuBar() {
             ['medium', 1],
             ['large', 1.1],
           ] as const
-        ).map(
-          ([key, scale]): MenuItem => ({
-            kind: 'action',
-            label: `${t('menu.fontScale')}: ${t(`fontScale.${key}`)}`,
-            onSelect: () => setPanelFontScale(scale),
-            checked: panelFontScale === scale,
-          }),
-        ),
+        ).map(([key, scale]): MenuItem => ({
+          kind: 'action',
+          label: `${t('menu.fontScale')}: ${t(`fontScale.${key}`)}`,
+          onSelect: () => setPanelFontScale(scale),
+          checked: panelFontScale === scale,
+        })),
         { kind: 'action', label: t('menu.resetLayout'), onSelect: resetLayout },
       ],
     },
@@ -313,7 +324,10 @@ export function MenuBar() {
             <div className="absolute start-0 mt-1 min-w-52 rounded-md border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-900">
               {menu.items.map((item, index) =>
                 item.kind === 'separator' ? (
-                  <div key={`sep-${index}`} className="my-1 h-px bg-neutral-100 dark:bg-neutral-800" />
+                  <div
+                    key={`sep-${index}`}
+                    className="my-1 h-px bg-neutral-100 dark:bg-neutral-800"
+                  />
                 ) : (
                   <button
                     key={`${menu.id}-${index}`}
@@ -329,7 +343,9 @@ export function MenuBar() {
                       item.onSelect()
                     }}
                   >
-                    <span className="w-3 text-blue-600 dark:text-blue-400">{item.checked ? '•' : ''}</span>
+                    <span className="w-3 text-blue-600 dark:text-blue-400">
+                      {item.checked ? '•' : ''}
+                    </span>
                     <span className="flex-1 truncate">{item.label}</span>
                   </button>
                 ),

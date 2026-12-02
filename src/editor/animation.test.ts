@@ -32,11 +32,23 @@ describe('normalizeAnimation', () => {
 describe('renderAnimationCss', () => {
   it('emits keyframes, load animation, hover and scroll rules', () => {
     const load = createNode('heading', 'load')
-    load.animation = { trigger: 'load', effect: 'fade', delay: 0.1, duration: 0.5, easing: 'ease-out' }
+    load.animation = {
+      trigger: 'load',
+      effect: 'fade',
+      delay: 0.1,
+      duration: 0.5,
+      easing: 'ease-out',
+    }
     const hover = createNode('button', 'hover')
     hover.animation = { trigger: 'hover', effect: 'zoom', delay: 0, duration: 0.3, easing: 'ease' }
     const scroll = createNode('text', 'scroll')
-    scroll.animation = { trigger: 'scroll', effect: 'slide-up', delay: 0, duration: 0.6, easing: 'ease' }
+    scroll.animation = {
+      trigger: 'scroll',
+      effect: 'slide-up',
+      delay: 0,
+      duration: 0.6,
+      easing: 'ease',
+    }
     const root = createNode('container', 'root')
     root.children = [load, hover, scroll]
     const project = createProject()
@@ -58,7 +70,13 @@ describe('renderAnimationCss', () => {
 describe('render with animation', () => {
   it('adds data attributes and the scroll observer only when needed', () => {
     const heading = createNode('heading', 'h')
-    heading.animation = { trigger: 'scroll', effect: 'fade', delay: 0, duration: 0.6, easing: 'ease' }
+    heading.animation = {
+      trigger: 'scroll',
+      effect: 'fade',
+      delay: 0,
+      duration: 0.6,
+      easing: 'ease',
+    }
     const root = createNode('container', 'root')
     root.children = [heading]
     const project = createProject()

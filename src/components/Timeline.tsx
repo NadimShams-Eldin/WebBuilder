@@ -79,7 +79,9 @@ export function Timeline() {
   return (
     <section className="flex h-44 shrink-0 flex-col border-t border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
       <header className="flex items-center gap-2 border-b border-neutral-200 px-3 py-1.5 text-xs dark:border-neutral-800">
-        <span className="font-semibold text-neutral-700 dark:text-neutral-200">{t('tl.title')}</span>
+        <span className="font-semibold text-neutral-700 dark:text-neutral-200">
+          {t('tl.title')}
+        </span>
         <button
           type="button"
           className="rounded px-2 py-0.5 hover:bg-neutral-100 disabled:opacity-40 dark:hover:bg-neutral-800"
@@ -92,7 +94,9 @@ export function Timeline() {
           type="button"
           className="rounded px-2 py-0.5 hover:bg-neutral-100 disabled:opacity-40 dark:hover:bg-neutral-800"
           onClick={addToSelected}
-          disabled={!selectedId || Boolean(page && selectedId && findNode(page.root, selectedId)?.animation)}
+          disabled={
+            !selectedId || Boolean(page && selectedId && findNode(page.root, selectedId)?.animation)
+          }
         >
           {t('anim.add')}
         </button>

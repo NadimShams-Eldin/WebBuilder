@@ -12,7 +12,9 @@ const base = { isRoot: false, hasChildren: true, hasStyleClipboard: false, isIns
 function itemActions(options: Parameters<typeof buildContextMenu>[0]) {
   return buildContextMenu(options)
     .filter((entry) => entry.kind === 'item')
-    .map((entry) => (entry.kind === 'item' ? `${entry.action}:${entry.disabled ? 'off' : 'on'}` : ''))
+    .map((entry) =>
+      entry.kind === 'item' ? `${entry.action}:${entry.disabled ? 'off' : 'on'}` : '',
+    )
 }
 
 describe('buildContextMenu', () => {

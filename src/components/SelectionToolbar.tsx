@@ -14,7 +14,14 @@ const WRAP_TYPES: Array<{ type: NodeType; labelKey: string }> = [
 
 function Icon({ children }: { children: React.ReactNode }) {
   return (
-    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      className="h-3.5 w-3.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      aria-hidden="true"
+    >
       {children}
     </svg>
   )

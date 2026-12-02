@@ -83,10 +83,7 @@ describe('workspace prefs persistence', () => {
 
   it('repairs unknown active ids and invalid customs', () => {
     assert.equal(parseWorkspacesPrefs(JSON.stringify({ activeId: 'nope' })).activeId, 'design')
-    assert.equal(
-      parseWorkspacesPrefs(JSON.stringify({ activeId: 'custom' })).activeId,
-      'design',
-    )
+    assert.equal(parseWorkspacesPrefs(JSON.stringify({ activeId: 'custom' })).activeId, 'design')
     const parsed = parseWorkspacesPrefs(
       JSON.stringify({ activeId: 'custom', custom: { widths: { left: 9999 } } }),
     )

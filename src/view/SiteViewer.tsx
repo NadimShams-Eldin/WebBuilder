@@ -4,11 +4,7 @@ import { translate } from '../editor/i18n.ts'
 import { resolvePage } from '../editor/pages.ts'
 import { savePersistedSession } from '../editor/persist.ts'
 import { renderPageHtml } from '../editor/render.ts'
-import {
-  decodeSharePayload,
-  findPublishedSite,
-  parseShareLocation,
-} from '../editor/share.ts'
+import { decodeSharePayload, findPublishedSite, parseShareLocation } from '../editor/share.ts'
 import type { Project } from '../editor/types.ts'
 
 type Status = 'loading' | 'ready' | 'missing'

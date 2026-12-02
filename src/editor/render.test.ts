@@ -265,10 +265,7 @@ describe('renderPageHtml', () => {
     }
     const project = {
       ...projectWith(homeRoot),
-      pages: [
-        { id: 'p1', name: 'رئيسية', slug: 'index', root: homeRoot },
-        about,
-      ],
+      pages: [{ id: 'p1', name: 'رئيسية', slug: 'index', root: homeRoot }, about],
     }
     const preview = renderPageHtml(project, homeRoot, 'preview', project.pages[0])
     assert.ok(preview.includes('href="page:about"'))

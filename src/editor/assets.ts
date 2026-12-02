@@ -74,7 +74,10 @@ export function isAllowedAssetType(mimeType: string): boolean {
   return (ALLOWED_ASSET_TYPES as readonly string[]).includes(mimeType)
 }
 
-export function addAssetToProject(project: Project, asset: Omit<Asset, 'id'> & { id?: string }): Project {
+export function addAssetToProject(
+  project: Project,
+  asset: Omit<Asset, 'id'> & { id?: string },
+): Project {
   const next: Asset = {
     id: asset.id ?? createId('a'),
     name: asset.name,

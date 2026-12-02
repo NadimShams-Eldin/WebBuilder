@@ -1,11 +1,6 @@
 import { useDndContext } from '@dnd-kit/core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  boxModelFromRect,
-  formatBoxSize,
-  readBoxSides,
-  type BoxModel,
-} from '../editor/boxModel.ts'
+import { boxModelFromRect, formatBoxSize, readBoxSides, type BoxModel } from '../editor/boxModel.ts'
 import {
   asHtmlElement,
   collectEmptyContainerIds,
@@ -198,7 +193,12 @@ export function Canvas() {
       return
     }
     setDropBox(
-      indicatorBox(rect, dropPreview.placement, dropPreview.axis ?? 'vertical', dropPreview.rtl ?? true),
+      indicatorBox(
+        rect,
+        dropPreview.placement,
+        dropPreview.axis ?? 'vertical',
+        dropPreview.rtl ?? true,
+      ),
     )
   }, [dropPreview, preview])
 
@@ -332,183 +332,183 @@ export function Canvas() {
           </p>
         )}
         {preview ? null : (
-        <div
-          className="pointer-events-none absolute inset-0 z-[5]"
-          data-overlay="selection"
-          aria-hidden="true"
-        >
-          {showGuides
-            ? emptyRects.map((rect, index) => (
+          <div
+            className="pointer-events-none absolute inset-0 z-[5]"
+            data-overlay="selection"
+            aria-hidden="true"
+          >
+            {showGuides
+              ? emptyRects.map((rect, index) => (
+                  <div
+                    key={`empty-${index}`}
+                    className="absolute border border-dashed border-neutral-400/80"
+                    data-guide="empty"
+                    style={{
+                      top: rect.top,
+                      left: rect.left,
+                      width: rect.width,
+                      height: rect.height,
+                    }}
+                  />
+                ))
+              : null}
+            {showGuides && hoverRect ? (
+              <div
+                className="absolute border-2 border-emerald-500 bg-emerald-500/5"
+                data-guide="hover"
+                style={{
+                  top: hoverRect.top,
+                  left: hoverRect.left,
+                  width: hoverRect.width,
+                  height: hoverRect.height,
+                }}
+              />
+            ) : null}
+            {showGuides && parentOverlay ? (
+              <ParentOutline
+                rect={parentOverlay.rect}
+                label={parentOverlay.name}
+                size={formatBoxSize(parentOverlay.rect.width, parentOverlay.rect.height)}
+              />
+            ) : null}
+            {showGuides && overlay ? (
+              <div
+                className="absolute border-2 border-blue-500 bg-blue-500/5"
+                data-guide="selected"
+                style={{
+                  top: overlay.top,
+                  left: overlay.left,
+                  width: overlay.width,
+                  height: overlay.height,
+                }}
+              />
+            ) : null}
+            {showGuides && overlay && boxModel ? (
+              <BoxModelOverlay model={boxModel} name={selectedNode?.name} />
+            ) : null}
+            {showGridLines && overlay && gridLines
+              ? gridLines.vertical.map((left, index) => (
+                  <div
+                    key={`gv-${index}`}
+                    className="absolute w-px bg-sky-400/80"
+                    data-guide="grid-col"
+                    style={{ top: overlay.top, left, height: overlay.height }}
+                  />
+                ))
+              : null}
+            {showGridLines && overlay && gridLines
+              ? gridLines.horizontal.map((top, index) => (
+                  <div
+                    key={`gh-${index}`}
+                    className="absolute h-px bg-sky-400/80"
+                    data-guide="grid-row"
+                    style={{ top, left: overlay.left, width: overlay.width }}
+                  />
+                ))
+              : null}
+            {showGridLines ? (
+              <>
                 <div
-                  key={`empty-${index}`}
-                  className="absolute border border-dashed border-neutral-400/80"
-                  data-guide="empty"
+                  className="pointer-events-none absolute top-0 h-3 w-full border-b border-neutral-300/60 bg-white/70 dark:border-neutral-600/60 dark:bg-neutral-900/70"
+                  data-guide="ruler-h"
+                  title={t('guides.measure')}
                   style={{
-                    top: rect.top,
-                    left: rect.left,
-                    width: rect.width,
-                    height: rect.height,
+                    backgroundImage:
+                      'repeating-linear-gradient(to right, rgba(120,120,120,0.55) 0 1px, transparent 1px 50px)',
                   }}
                 />
-              ))
-            : null}
-          {showGuides && hoverRect ? (
-            <div
-              className="absolute border-2 border-emerald-500 bg-emerald-500/5"
-              data-guide="hover"
-              style={{
-                top: hoverRect.top,
-                left: hoverRect.left,
-                width: hoverRect.width,
-                height: hoverRect.height,
-              }}
-            />
-          ) : null}
-          {showGuides && parentOverlay ? (
-            <ParentOutline
-              rect={parentOverlay.rect}
-              label={parentOverlay.name}
-              size={formatBoxSize(parentOverlay.rect.width, parentOverlay.rect.height)}
-            />
-          ) : null}
-          {showGuides && overlay ? (
-            <div
-              className="absolute border-2 border-blue-500 bg-blue-500/5"
-              data-guide="selected"
-              style={{
-                top: overlay.top,
-                left: overlay.left,
-                width: overlay.width,
-                height: overlay.height,
-              }}
-            />
-          ) : null}
-          {showGuides && overlay && boxModel ? (
-            <BoxModelOverlay model={boxModel} name={selectedNode?.name} />
-          ) : null}
-          {showGridLines && overlay && gridLines
-            ? gridLines.vertical.map((left, index) => (
                 <div
-                  key={`gv-${index}`}
-                  className="absolute w-px bg-sky-400/80"
-                  data-guide="grid-col"
-                  style={{ top: overlay.top, left, height: overlay.height }}
+                  className="pointer-events-none absolute h-full w-3 border-e border-neutral-300/60 bg-white/70 dark:border-neutral-600/60 dark:bg-neutral-900/70"
+                  data-guide="ruler-v"
+                  style={{
+                    top: 0,
+                    ...(rtl ? { right: 0 } : { left: 0 }),
+                    backgroundImage:
+                      'repeating-linear-gradient(to bottom, rgba(120,120,120,0.55) 0 1px, transparent 1px 50px)',
+                  }}
                 />
-              ))
-            : null}
-          {showGridLines && overlay && gridLines
-            ? gridLines.horizontal.map((top, index) => (
-                <div
-                  key={`gh-${index}`}
-                  className="absolute h-px bg-sky-400/80"
-                  data-guide="grid-row"
-                  style={{ top, left: overlay.left, width: overlay.width }}
-                />
-              ))
-            : null}
-          {showGridLines ? (
-            <>
+              </>
+            ) : null}
+            {showGridLines && overlay && selectedNode ? (
+              <CanvasGuides
+                frame={frameEl}
+                node={selectedNode}
+                rect={overlay}
+                zoom={zoom}
+                rtl={rtl}
+                onCommit={(style) => updateNodeById(selectedNode.id, { style })}
+              />
+            ) : null}
+            {measureTarget
+              ? measures.map((segment, index) =>
+                  segment.axis === 'horizontal' ? (
+                    <div key={`mh-${index}`} className="pointer-events-none absolute">
+                      <div
+                        className="absolute h-px bg-emerald-500"
+                        style={{
+                          top: segment.at,
+                          left: Math.min(segment.start, segment.end),
+                          width: segment.length,
+                        }}
+                      />
+                      <span
+                        className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-emerald-600 px-1 text-[10px] text-white"
+                        style={{
+                          top: segment.at,
+                          left: (segment.start + segment.end) / 2,
+                        }}
+                      >
+                        {Math.round(segment.length)}px
+                      </span>
+                    </div>
+                  ) : (
+                    <div key={`mv-${index}`} className="pointer-events-none absolute">
+                      <div
+                        className="absolute w-px bg-emerald-500"
+                        style={{
+                          left: segment.at,
+                          top: Math.min(segment.start, segment.end),
+                          height: segment.length,
+                        }}
+                      />
+                      <span
+                        className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-emerald-600 px-1 text-[10px] text-white"
+                        style={{
+                          left: segment.at,
+                          top: (segment.start + segment.end) / 2,
+                        }}
+                      >
+                        {Math.round(segment.length)}px
+                      </span>
+                    </div>
+                  ),
+                )
+              : null}
+            {showGuides && overlay && selectedNode && selectedNode.id !== page?.root.id ? (
+              <SelectionToolbar
+                node={selectedNode}
+                rect={overlay}
+                frameWidth={width}
+                rtl={rtl}
+                size={formatBoxSize(overlay.width, overlay.height)}
+              />
+            ) : null}
+            {dropBox ? (
               <div
-                className="pointer-events-none absolute top-0 h-3 w-full border-b border-neutral-300/60 bg-white/70 dark:border-neutral-600/60 dark:bg-neutral-900/70"
-                data-guide="ruler-h"
-                title={t('guides.measure')}
+                className={
+                  dropBox.kind === 'inside'
+                    ? 'absolute border-2 border-blue-500 bg-blue-500/10'
+                    : 'absolute bg-blue-500'
+                }
                 style={{
-                  backgroundImage:
-                    'repeating-linear-gradient(to right, rgba(120,120,120,0.55) 0 1px, transparent 1px 50px)',
+                  top: dropBox.top,
+                  left: dropBox.left,
+                  width: dropBox.width,
+                  height: dropBox.height,
                 }}
               />
-              <div
-                className="pointer-events-none absolute h-full w-3 border-e border-neutral-300/60 bg-white/70 dark:border-neutral-600/60 dark:bg-neutral-900/70"
-                data-guide="ruler-v"
-                style={{
-                  top: 0,
-                  ...(rtl ? { right: 0 } : { left: 0 }),
-                  backgroundImage:
-                    'repeating-linear-gradient(to bottom, rgba(120,120,120,0.55) 0 1px, transparent 1px 50px)',
-                }}
-              />
-            </>
-          ) : null}
-          {showGridLines && overlay && selectedNode ? (
-            <CanvasGuides
-              frame={frameEl}
-              node={selectedNode}
-              rect={overlay}
-              zoom={zoom}
-              rtl={rtl}
-              onCommit={(style) => updateNodeById(selectedNode.id, { style })}
-            />
-          ) : null}
-          {measureTarget
-            ? measures.map((segment, index) =>
-                segment.axis === 'horizontal' ? (
-                  <div key={`mh-${index}`} className="pointer-events-none absolute">
-                    <div
-                      className="absolute h-px bg-emerald-500"
-                      style={{
-                        top: segment.at,
-                        left: Math.min(segment.start, segment.end),
-                        width: segment.length,
-                      }}
-                    />
-                    <span
-                      className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-emerald-600 px-1 text-[10px] text-white"
-                      style={{
-                        top: segment.at,
-                        left: (segment.start + segment.end) / 2,
-                      }}
-                    >
-                      {Math.round(segment.length)}px
-                    </span>
-                  </div>
-                ) : (
-                  <div key={`mv-${index}`} className="pointer-events-none absolute">
-                    <div
-                      className="absolute w-px bg-emerald-500"
-                      style={{
-                        left: segment.at,
-                        top: Math.min(segment.start, segment.end),
-                        height: segment.length,
-                      }}
-                    />
-                    <span
-                      className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-emerald-600 px-1 text-[10px] text-white"
-                      style={{
-                        left: segment.at,
-                        top: (segment.start + segment.end) / 2,
-                      }}
-                    >
-                      {Math.round(segment.length)}px
-                    </span>
-                  </div>
-                ),
-              )
-            : null}
-          {showGuides && overlay && selectedNode && selectedNode.id !== page?.root.id ? (
-            <SelectionToolbar
-              node={selectedNode}
-              rect={overlay}
-              frameWidth={width}
-              rtl={rtl}
-              size={formatBoxSize(overlay.width, overlay.height)}
-            />
-          ) : null}
-          {dropBox ? (
-            <div
-              className={
-                dropBox.kind === 'inside'
-                  ? 'absolute border-2 border-blue-500 bg-blue-500/10'
-                  : 'absolute bg-blue-500'
-              }
-              style={{
-                top: dropBox.top,
-                left: dropBox.left,
-                width: dropBox.width,
-                height: dropBox.height,
-              }}
-            />
-          ) : null}
-        </div>
+            ) : null}
+          </div>
         )}
       </div>
       {menu ? <ContextMenu menu={menu} onClose={closeMenu} /> : null}

@@ -1,15 +1,15 @@
-import { ANIMATION_SCRIPT_BODY, hasScrollAnimation, normalizeAnimation, renderAnimationCss } from './animation.ts'
+import {
+  ANIMATION_SCRIPT_BODY,
+  hasScrollAnimation,
+  normalizeAnimation,
+  renderAnimationCss,
+} from './animation.ts'
 import { hasInteractions, interactionAttr, INTERACTION_SCRIPT_BODY } from './interactions.ts'
 import { cssClassName, filterStyle, toKebabCase } from './cssWhitelist.ts'
 import { parseAssetHref, resolveMediaSrc } from './assets.ts'
 import { DEFAULT_THEME } from './createProject.ts'
 import { pageFileName, resolveHref } from './pages.ts'
-import {
-  sanitizeCssValue,
-  sanitizeFontFamily,
-  sanitizeHref,
-  sanitizeMediaSrc,
-} from './sanitize.ts'
+import { sanitizeCssValue, sanitizeFontFamily, sanitizeHref, sanitizeMediaSrc } from './sanitize.ts'
 import type { Node, NodeStyle, Page, Project } from './types.ts'
 
 function escapeHtml(value: string): string {

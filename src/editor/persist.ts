@@ -23,7 +23,11 @@ export function serializeSession(session: PersistedSession): string {
 export function parsePersistedSession(raw: string | null): PersistedSession | null {
   if (!raw) return null
   try {
-    const parsed = JSON.parse(raw) as { project?: unknown; activePageId?: unknown; trusted?: unknown }
+    const parsed = JSON.parse(raw) as {
+      project?: unknown
+      activePageId?: unknown
+      trusted?: unknown
+    }
     const project = sanitizeProject(parsed.project ?? parsed)
     if (!project) return null
     const activePageId =
@@ -38,7 +42,9 @@ export function parsePersistedSession(raw: string | null): PersistedSession | nu
 }
 
 export function loadPersistedSession(
-  storage: Pick<Storage, 'getItem'> | null = typeof localStorage === 'undefined' ? null : localStorage,
+  storage: Pick<Storage, 'getItem'> | null = typeof localStorage === 'undefined'
+    ? null
+    : localStorage,
 ): PersistedSession | null {
   if (!storage) return null
   try {
@@ -50,7 +56,9 @@ export function loadPersistedSession(
 
 export function savePersistedSession(
   session: PersistedSession,
-  storage: Pick<Storage, 'setItem'> | null = typeof localStorage === 'undefined' ? null : localStorage,
+  storage: Pick<Storage, 'setItem'> | null = typeof localStorage === 'undefined'
+    ? null
+    : localStorage,
 ): boolean {
   if (!storage) return false
   try {
@@ -62,7 +70,9 @@ export function savePersistedSession(
 }
 
 export function clearPersistedSession(
-  storage: Pick<Storage, 'removeItem'> | null = typeof localStorage === 'undefined' ? null : localStorage,
+  storage: Pick<Storage, 'removeItem'> | null = typeof localStorage === 'undefined'
+    ? null
+    : localStorage,
 ): void {
   if (!storage) return
   try {

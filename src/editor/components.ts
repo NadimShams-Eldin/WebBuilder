@@ -38,7 +38,11 @@ function walkPages(project: Project, mapper: (node: Node) => Node): Project {
   }
 }
 
-function replaceMatching(node: Node, match: (item: Node) => boolean, next: (item: Node) => Node): Node {
+function replaceMatching(
+  node: Node,
+  match: (item: Node) => boolean,
+  next: (item: Node) => Node,
+): Node {
   if (match(node)) return next(node)
   let changed = false
   const children = node.children.map((child) => {
@@ -49,7 +53,10 @@ function replaceMatching(node: Node, match: (item: Node) => boolean, next: (item
   return changed ? { ...node, children } : node
 }
 
-export function findComponent(project: Project, id: string | undefined | null): ComponentDef | null {
+export function findComponent(
+  project: Project,
+  id: string | undefined | null,
+): ComponentDef | null {
   if (!id) return null
   return project.components.find((item) => item.id === id) ?? null
 }
@@ -98,12 +105,18 @@ export function createComponentFromNode(
   }
 
   const instance = cloneInstance(definitionRoot, id)
-  const nextRoot = replaceMatching(page.root, (node) => node.id === nodeId, () => instance)
+  const nextRoot = replaceMatching(
+    page.root,
+    (node) => node.id === nodeId,
+    () => instance,
+  )
   return {
     project: {
       ...project,
       components: [...project.components, component],
-      pages: project.pages.map((item) => (item.id === page.id ? { ...item, root: nextRoot } : item)),
+      pages: project.pages.map((item) =>
+        item.id === page.id ? { ...item, root: nextRoot } : item,
+      ),
     },
     component,
     node: instance,
@@ -212,7 +225,11 @@ export function detachInstance(
   }
 }
 
-export function renameComponent(project: Project, componentId: string, name: string): Project | null {
+export function renameComponent(
+  project: Project,
+  componentId: string,
+  name: string,
+): Project | null {
   const component = findComponent(project, componentId)
   if (!component) return null
   const nextName = uniqueComponentName(project, name, componentId)

@@ -57,7 +57,13 @@ export {
   type CollectedInteraction,
   type NamedNode,
 } from './interactions.ts'
-export { ALLOWED_CSS_PROPS, CSS_GROUPS, filterStyle, isAllowedCssProp, toKebabCase } from './cssWhitelist.ts'
+export {
+  ALLOWED_CSS_PROPS,
+  CSS_GROUPS,
+  filterStyle,
+  isAllowedCssProp,
+  toKebabCase,
+} from './cssWhitelist.ts'
 export {
   createId,
   createNode,

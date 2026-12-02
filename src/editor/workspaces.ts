@@ -71,7 +71,8 @@ export function isBuiltinWorkspaceId(id: string): boolean {
 }
 
 export function workspaceList(custom: EditorLayout | null): WorkspacePreset[] {
-  if (!custom) return BUILTIN_WORKSPACES.map((item) => ({ ...item, layout: cloneLayout(item.layout) }))
+  if (!custom)
+    return BUILTIN_WORKSPACES.map((item) => ({ ...item, layout: cloneLayout(item.layout) }))
   return [
     ...BUILTIN_WORKSPACES.map((item) => ({ ...item, layout: cloneLayout(item.layout) })),
     {
@@ -83,10 +84,7 @@ export function workspaceList(custom: EditorLayout | null): WorkspacePreset[] {
   ]
 }
 
-export function findWorkspace(
-  id: string,
-  custom: EditorLayout | null,
-): WorkspacePreset | null {
+export function findWorkspace(id: string, custom: EditorLayout | null): WorkspacePreset | null {
   return workspaceList(custom).find((item) => item.id === id) ?? null
 }
 

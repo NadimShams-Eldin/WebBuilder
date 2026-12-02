@@ -129,8 +129,7 @@ const ar: Record<string, string> = {
   'publish.unpublish': 'إلغاء النشر',
   'publish.loading': 'جارٍ فتح الموقع المنشور…',
   'publish.missingTitle': 'الموقع غير موجود',
-  'publish.missingBody':
-    'الرابط غير صالح أو النسخة المحفوظة في هذا المتصفح لم تعد موجودة.',
+  'publish.missingBody': 'الرابط غير صالح أو النسخة المحفوظة في هذا المتصفح لم تعد موجودة.',
   'publish.backEditor': 'العودة للمحرّر',
   'publish.openEditor': 'فتح في المحرّر',
   'publish.viewerHint': 'موقع منشور من قطمة',
@@ -283,7 +282,8 @@ const ar: Record<string, string> = {
   'menu.new': 'مشروع جديد',
   'menu.about': 'حول البرنامج',
   'menu.shortcuts': 'اختصارات لوحة المفاتيح',
-  'menu.aboutText': 'قطمة — محرّر مواقع مبني على صناديق البناء الأولية (Lego) ويصدّر HTML/CSS نظيفًا.',
+  'menu.aboutText':
+    'قطمة — محرّر مواقع مبني على صناديق البناء الأولية (Lego) ويصدّر HTML/CSS نظيفًا.',
   'menu.gridOverlay': 'شبكة الأدلة',
   'menu.panelLeft': 'لوحة الخصائص',
   'menu.panelRight': 'لوحة القطع',
@@ -362,7 +362,8 @@ const en: Record<string, string> = {
   'app.name': 'Qitma',
   'header.compose': 'Composer',
   'header.preview': 'Live preview',
-  'canvas.untrustedNotice': 'Untrusted content: strict sandbox active, evidence measurements disabled',
+  'canvas.untrustedNotice':
+    'Untrusted content: strict sandbox active, evidence measurements disabled',
   'header.undo': 'Undo',
   'header.redo': 'Redo',
   'header.publish': 'Publish',
@@ -641,7 +642,8 @@ const en: Record<string, string> = {
   'menu.new': 'New project',
   'menu.about': 'About',
   'menu.shortcuts': 'Keyboard shortcuts',
-  'menu.aboutText': 'Qitma — a website builder made of primitive Lego blocks that exports clean HTML/CSS.',
+  'menu.aboutText':
+    'Qitma — a website builder made of primitive Lego blocks that exports clean HTML/CSS.',
   'menu.gridOverlay': 'Guide grid',
   'menu.panelLeft': 'Properties panel',
   'menu.panelRight': 'Blocks panel',

@@ -27,7 +27,11 @@ export function FieldControl({
 
   if (kind === 'select') {
     return (
-      <select className={FIELD_CLASS} value={value} onChange={(event) => onChange(event.target.value)}>
+      <select
+        className={FIELD_CLASS}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
         <option value="">—</option>
         {(options ?? []).map((option) => (
           <option key={option.value} value={option.value}>

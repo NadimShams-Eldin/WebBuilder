@@ -57,12 +57,7 @@ export type NodeProps = {
 export type AnimationTrigger = 'scroll' | 'hover' | 'load'
 
 export type AnimationEffect =
-  | 'fade'
-  | 'slide-up'
-  | 'slide-down'
-  | 'slide-left'
-  | 'slide-right'
-  | 'zoom'
+  'fade' | 'slide-up' | 'slide-down' | 'slide-left' | 'slide-right' | 'zoom'
 
 export type AnimationKeyframe = {
   at: number

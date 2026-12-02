@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import {
-  flattenVisible,
-  matchingIdsWithAncestors,
-  rangeSelection,
-} from './outlineSelection.ts'
+import { flattenVisible, matchingIdsWithAncestors, rangeSelection } from './outlineSelection.ts'
 import type { Node, NodeType } from './types.ts'
 
 function node(id: string, type: NodeType, children: Node[] = []): Node {

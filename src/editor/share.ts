@@ -18,9 +18,7 @@ export type PublishedSite = {
   project: Project
 }
 
-export type ShareRequest =
-  | { kind: 'catalog'; id: string }
-  | { kind: 'payload'; payload: string }
+export type ShareRequest = { kind: 'catalog'; id: string } | { kind: 'payload'; payload: string }
 
 export type PublishHrefs = {
   localHref: string
@@ -29,8 +27,7 @@ export type PublishHrefs = {
 }
 
 export type PublishResult =
-  | { ok: true; site: PublishedSite; hrefs: PublishHrefs }
-  | { ok: false; error: 'quota' | 'encode' }
+  { ok: true; site: PublishedSite; hrefs: PublishHrefs } | { ok: false; error: 'quota' | 'encode' }
 
 function defaultStorage(): StorageLike | null {
   return typeof localStorage === 'undefined' ? null : localStorage
@@ -89,7 +86,9 @@ export async function decodeSharePayload(payload: string): Promise<Project | nul
 }
 
 export function parseShareLocation(search: string, hash = ''): ShareRequest | null {
-  const id = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get(SHARE_ID_PARAM)
+  const id = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get(
+    SHARE_ID_PARAM,
+  )
   if (id) return { kind: 'catalog', id }
   const raw = hash.startsWith('#') ? hash.slice(1) : hash
   if (raw.startsWith(SHARE_HASH_PREFIX)) {
@@ -144,7 +143,9 @@ export function parsePublishedCatalog(raw: string | null): PublishedSite[] {
   }
 }
 
-export function loadPublishedSites(storage: StorageLike | null = defaultStorage()): PublishedSite[] {
+export function loadPublishedSites(
+  storage: StorageLike | null = defaultStorage(),
+): PublishedSite[] {
   if (!storage) return []
   try {
     return parsePublishedCatalog(storage.getItem(PUBLISHED_STORAGE_KEY))

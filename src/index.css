@@ -22,7 +22,6 @@ body,
   margin: 0;
 }
 
-
 .q-panel .text-xs {
   font-size: calc(0.75rem * var(--q-panel-font-scale));
 }

@@ -50,7 +50,10 @@ describe('keyframes', () => {
 
     const moved = moveKeyframe(withMid, 'slide-up', 0.5, 0.7)
     assert.ok(moved.some((frame) => frame.at === 0.7))
-    assert.equal(moved.some((frame) => frame.at === 0.5), false)
+    assert.equal(
+      moved.some((frame) => frame.at === 0.5),
+      false,
+    )
 
     const removed = removeKeyframe(moved, 'slide-up', 0.7)
     assert.equal(removed.length, 2)

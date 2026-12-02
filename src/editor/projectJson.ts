@@ -28,14 +28,10 @@ import {
 
 export const PROJECT_JSON_VERSION = 1
 
-export type ProjectParseError =
-  | 'invalid-json'
-  | 'invalid-project'
-  | 'missing-pages'
+export type ProjectParseError = 'invalid-json' | 'invalid-project' | 'missing-pages'
 
 export type ProjectParseResult =
-  | { ok: true; project: Project }
-  | { ok: false; error: ProjectParseError }
+  { ok: true; project: Project } | { ok: false; error: ProjectParseError }
 
 const NODE_TYPE_SET = new Set<string>(NODE_TYPES)
 const INPUT_TYPES: readonly InputType[] = [
@@ -124,7 +120,8 @@ function sanitizeProps(value: unknown): NodeProps {
   if (ordered !== undefined) props.ordered = ordered
   if (typeof value.name === 'string') props.name = value.name
   if (typeof value.placeholder === 'string') props.placeholder = value.placeholder
-  if (INPUT_TYPES.includes(value.inputType as InputType)) props.inputType = value.inputType as InputType
+  if (INPUT_TYPES.includes(value.inputType as InputType))
+    props.inputType = value.inputType as InputType
   const options = asStringArray(value.options)
   if (options) props.options = options
   const checked = asBoolean(value.checked)

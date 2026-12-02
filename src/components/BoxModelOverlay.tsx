@@ -46,13 +46,7 @@ function StripLayer({
   )
 }
 
-export function BoxModelOverlay({
-  model,
-  name,
-}: {
-  model: BoxModel
-  name?: string
-}) {
+export function BoxModelOverlay({ model, name }: { model: BoxModel; name?: string }) {
   const { t } = useI18n()
   const marginStrips = hasBoxSides(model.margin)
     ? ringStrips(model.marginBox, model.borderBox, model.margin)

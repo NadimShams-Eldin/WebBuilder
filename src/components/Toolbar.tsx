@@ -20,8 +20,18 @@ function Icon({ children }: { children: ReactNode }) {
   )
 }
 
-const undoIcon = <Icon><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-4" /></Icon>
-const redoIcon = <Icon><path d="m15 14 5-5-5-5" /><path d="M20 9H9a5 5 0 0 0 0 10h4" /></Icon>
+const undoIcon = (
+  <Icon>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h11a5 5 0 0 1 0 10h-4" />
+  </Icon>
+)
+const redoIcon = (
+  <Icon>
+    <path d="m15 14 5-5-5-5" />
+    <path d="M20 9H9a5 5 0 0 0 0 10h4" />
+  </Icon>
+)
 const duplicateIcon = (
   <Icon>
     <rect x="9" y="9" width="11" height="11" rx="2" />
@@ -35,15 +45,30 @@ const deleteIcon = (
     <path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13" />
   </Icon>
 )
-const clearIcon = <Icon><path d="M4 20h16" /><path d="m7 16 9-9a2 2 0 0 1 3 3l-9 9H7z" /></Icon>
+const clearIcon = (
+  <Icon>
+    <path d="M4 20h16" />
+    <path d="m7 16 9-9a2 2 0 0 1 3 3l-9 9H7z" />
+  </Icon>
+)
 const gridIcon = (
   <Icon>
     <rect x="4" y="4" width="16" height="16" rx="2" />
     <path d="M4 10h16M4 15h16M10 4v16M15 4v16" />
   </Icon>
 )
-const panelLeftIcon = <Icon><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></Icon>
-const panelRightIcon = <Icon><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 4v16" /></Icon>
+const panelLeftIcon = (
+  <Icon>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M9 4v16" />
+  </Icon>
+)
+const panelRightIcon = (
+  <Icon>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M15 4v16" />
+  </Icon>
+)
 const timelineIcon = (
   <Icon>
     <path d="M4 6h16M4 12h16M4 18h10" />
@@ -58,10 +83,26 @@ const previewIcon = (
     <circle cx="12" cy="12" r="3" />
   </Icon>
 )
-const minusIcon = <Icon><path d="M5 12h14" /></Icon>
-const plusIcon = <Icon><path d="M12 5v14M5 12h14" /></Icon>
-const leftIcon = <Icon><path d="m15 18-6-6 6-6" /></Icon>
-const rightIcon = <Icon><path d="m9 18 6-6-6-6" /></Icon>
+const minusIcon = (
+  <Icon>
+    <path d="M5 12h14" />
+  </Icon>
+)
+const plusIcon = (
+  <Icon>
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+)
+const leftIcon = (
+  <Icon>
+    <path d="m15 18-6-6 6-6" />
+  </Icon>
+)
+const rightIcon = (
+  <Icon>
+    <path d="m9 18 6-6-6-6" />
+  </Icon>
+)
 const themeIcon = (
   <Icon>
     <circle cx="12" cy="12" r="4" />
@@ -156,7 +197,11 @@ export function Toolbar() {
         {redoIcon}
       </ToolButton>
       <Divider />
-      <ToolButton title={t('tools.duplicate')} onClick={() => duplicateSelected()} disabled={!canDelete}>
+      <ToolButton
+        title={t('tools.duplicate')}
+        onClick={() => duplicateSelected()}
+        disabled={!canDelete}
+      >
         {duplicateIcon}
       </ToolButton>
       <ToolButton title={t('tools.delete')} onClick={() => deleteSelected()} disabled={!canDelete}>
@@ -166,7 +211,11 @@ export function Toolbar() {
         {clearIcon}
       </ToolButton>
       <Divider />
-      <ToolButton title={t(`device.${prevDevice}`)} onClick={() => setDevice(prevDevice)} disabled={deviceIndex === 0}>
+      <ToolButton
+        title={t(`device.${prevDevice}`)}
+        onClick={() => setDevice(prevDevice)}
+        disabled={deviceIndex === 0}
+      >
         {leftIcon}
       </ToolButton>
       <span className="min-w-20 text-center text-xs text-neutral-500 dark:text-neutral-400">
@@ -180,7 +229,11 @@ export function Toolbar() {
         {rightIcon}
       </ToolButton>
       <Divider />
-      <ToolButton title={t('zoom.out')} onClick={() => setZoom(zoom - ZOOM_STEP)} disabled={zoom <= ZOOM_MIN}>
+      <ToolButton
+        title={t('zoom.out')}
+        onClick={() => setZoom(zoom - ZOOM_STEP)}
+        disabled={zoom <= ZOOM_MIN}
+      >
         {minusIcon}
       </ToolButton>
       <button
@@ -191,7 +244,11 @@ export function Toolbar() {
       >
         {Math.round(zoom * 100)}%
       </button>
-      <ToolButton title={t('zoom.in')} onClick={() => setZoom(zoom + ZOOM_STEP)} disabled={zoom >= ZOOM_MAX}>
+      <ToolButton
+        title={t('zoom.in')}
+        onClick={() => setZoom(zoom + ZOOM_STEP)}
+        disabled={zoom >= ZOOM_MAX}
+      >
         {plusIcon}
       </ToolButton>
       <Divider />
@@ -201,10 +258,18 @@ export function Toolbar() {
       <ToolButton title={t('tl.open')} onClick={toggleTimeline} active={timelineOpen}>
         {timelineIcon}
       </ToolButton>
-      <ToolButton title={t('menu.panelLeft')} onClick={() => togglePanel('left')} active={panels.left}>
+      <ToolButton
+        title={t('menu.panelLeft')}
+        onClick={() => togglePanel('left')}
+        active={panels.left}
+      >
         {panelLeftIcon}
       </ToolButton>
-      <ToolButton title={t('menu.panelRight')} onClick={() => togglePanel('right')} active={panels.right}>
+      <ToolButton
+        title={t('menu.panelRight')}
+        onClick={() => togglePanel('right')}
+        active={panels.right}
+      >
         {panelRightIcon}
       </ToolButton>
       <div className="ms-auto flex items-center gap-1">

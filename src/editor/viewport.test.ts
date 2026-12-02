@@ -45,7 +45,10 @@ describe('viewport prefs', () => {
       },
     }
     saveViewportPrefs({ device: 'tablet', zoom: 1.2 }, storage)
-    assert.equal(store.get(VIEWPORT_STORAGE_KEY), serializeViewportPrefs({ device: 'tablet', zoom: 1.2 }))
+    assert.equal(
+      store.get(VIEWPORT_STORAGE_KEY),
+      serializeViewportPrefs({ device: 'tablet', zoom: 1.2 }),
+    )
     assert.deepEqual(loadViewportPrefs(storage), { device: 'tablet', zoom: 1.2 })
   })
 

@@ -60,7 +60,11 @@ export function RightPanel() {
         <button type="button" onClick={() => setTab('extracted')} className={tabClass('extracted')}>
           {t('tabs.extracted')}
         </button>
-        <button type="button" onClick={() => setTab('components')} className={tabClass('components')}>
+        <button
+          type="button"
+          onClick={() => setTab('components')}
+          className={tabClass('components')}
+        >
           {t('tabs.components')}
         </button>
         <button type="button" onClick={() => setTab('assets')} className={tabClass('assets')}>
@@ -78,7 +82,9 @@ export function RightPanel() {
             ) : null}
             {BLOCK_GROUPS.map((group) => (
               <section key={group.id} className="mb-4">
-                <h3 className="mb-2 text-xs font-semibold text-neutral-400">{t(`group.${group.id}`)}</h3>
+                <h3 className="mb-2 text-xs font-semibold text-neutral-400">
+                  {t(`group.${group.id}`)}
+                </h3>
                 <div className="grid grid-cols-2 gap-2">
                   {group.items.map((item) => (
                     <BlockButton

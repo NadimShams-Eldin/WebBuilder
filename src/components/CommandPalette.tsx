@@ -289,9 +289,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const onKeyDown = (event: ReactKeyboardEvent) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
-      setActive((current) =>
-        nextCommandIndex(visible, current, event.key === 'ArrowDown' ? 1 : -1),
-      )
+      setActive((current) => nextCommandIndex(visible, current, event.key === 'ArrowDown' ? 1 : -1))
       return
     }
     if (event.key === 'Enter') {

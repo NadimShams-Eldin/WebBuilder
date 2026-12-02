@@ -57,10 +57,7 @@ export function resolveHref(project: Project, href: string | undefined): string 
   return page ? pageFileName(page) : '#'
 }
 
-export function addPageToProject(
-  project: Project,
-  name: string,
-): { project: Project; page: Page } {
+export function addPageToProject(project: Project, name: string): { project: Project; page: Page } {
   const page = createPage(name, uniqueSlug(project.pages, name))
   return {
     project: { ...project, pages: [...project.pages, page] },

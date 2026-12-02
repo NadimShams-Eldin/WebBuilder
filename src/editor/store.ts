@@ -1,10 +1,5 @@
 import { create } from 'zustand'
-import {
-  loadChromePrefs,
-  saveChromePrefs,
-  type EditorTheme,
-  type Locale,
-} from './chromePrefs.ts'
+import { loadChromePrefs, saveChromePrefs, type EditorTheme, type Locale } from './chromePrefs.ts'
 import {
   addAssetToProject,
   insertAssetImage,
@@ -249,9 +244,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
     )
     if (match && match.id !== state.activeWorkspaceId) set({ activeWorkspaceId: match.id })
   }
-  const demoMode = isDemoRequest(
-    typeof window === 'undefined' ? '' : window.location.search,
-  )
+  const demoMode = isDemoRequest(typeof window === 'undefined' ? '' : window.location.search)
   const persisted = demoMode ? null : loadPersistedSession()
   const initialProject = persisted?.project ?? createDemoProject()
   const persistProject = (session: { project: Project; activePageId: string | null }) => {
@@ -424,7 +417,8 @@ export const useEditorStore = create<EditorState>((set, get) => {
     },
     workspacePresets: () => workspaceList(customWorkspace),
     setDropPreview: (dropPreview) => set({ dropPreview }),
-    setTimelineOpen: (timelineOpen) => set({ timelineOpen, playhead: timelineOpen ? get().playhead : 0 }),
+    setTimelineOpen: (timelineOpen) =>
+      set({ timelineOpen, playhead: timelineOpen ? get().playhead : 0 }),
     toggleTimeline: () => {
       const open = !get().timelineOpen
       set({ timelineOpen: open, playhead: open ? get().playhead : 0 })

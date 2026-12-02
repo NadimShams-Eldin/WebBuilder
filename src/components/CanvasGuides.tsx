@@ -123,14 +123,7 @@ export function CanvasGuides({
 
   const columnSizes = parseTrackSizes(columnTemplate)
   const rowSizes = parseTrackSizes(rowTemplate)
-  const lines = gridOverlayLines(
-    rect,
-    columnTemplate,
-    rowTemplate,
-    columnGap,
-    rowGap,
-    rtl,
-  )
+  const lines = gridOverlayLines(rect, columnTemplate, rowTemplate, columnGap, rowGap, rtl)
 
   const endDrag = (event: ReactPointerEvent<HTMLElement>) => {
     const state = drag.current
@@ -152,26 +145,25 @@ export function CanvasGuides({
     }
   }
 
-  const startTrackDrag = (axis: 'column' | 'row', index: number) => (
-    event: ReactPointerEvent<HTMLDivElement>,
-  ) => {
-    event.preventDefault()
-    event.stopPropagation()
-    const sizes = axis === 'column' ? columnSizes : rowSizes
-    const template = axis === 'column' ? columnTemplate : rowTemplate
-    if (sizes.length < 2 || sizes[index] === undefined) return
-    event.currentTarget.setPointerCapture(event.pointerId)
-    drag.current = {
-      kind: 'track',
-      axis,
-      index,
-      startX: event.clientX,
-      startY: event.clientY,
-      sizes,
-      pending: template,
-      moved: false,
+  const startTrackDrag =
+    (axis: 'column' | 'row', index: number) => (event: ReactPointerEvent<HTMLDivElement>) => {
+      event.preventDefault()
+      event.stopPropagation()
+      const sizes = axis === 'column' ? columnSizes : rowSizes
+      const template = axis === 'column' ? columnTemplate : rowTemplate
+      if (sizes.length < 2 || sizes[index] === undefined) return
+      event.currentTarget.setPointerCapture(event.pointerId)
+      drag.current = {
+        kind: 'track',
+        axis,
+        index,
+        startX: event.clientX,
+        startY: event.clientY,
+        sizes,
+        pending: template,
+        moved: false,
+      }
     }
-  }
 
   const onTrackMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const state = drag.current
@@ -312,7 +304,9 @@ export function CanvasGuides({
             style={{ ...(rtl ? { right: 4 } : { left: 4 }), maxWidth: rect.width - 8 }}
           >
             <div className={CONTROL_CLASS}>
-              <span className="px-0.5 text-neutral-500 dark:text-neutral-400">{t('guides.columns')}</span>
+              <span className="px-0.5 text-neutral-500 dark:text-neutral-400">
+                {t('guides.columns')}
+              </span>
               <button
                 type="button"
                 className={BUTTON_CLASS}
@@ -334,7 +328,9 @@ export function CanvasGuides({
               </button>
             </div>
             <div className={CONTROL_CLASS}>
-              <span className="px-0.5 text-neutral-500 dark:text-neutral-400">{t('guides.rows')}</span>
+              <span className="px-0.5 text-neutral-500 dark:text-neutral-400">
+                {t('guides.rows')}
+              </span>
               <button
                 type="button"
                 className={BUTTON_CLASS}

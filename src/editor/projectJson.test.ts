@@ -45,7 +45,9 @@ describe('project json', () => {
             props: {},
             style: { display: 'block', evil: 'none' },
             animation: null,
-            children: [{ id: 'bad', type: 'script', name: 'x', props: {}, style: {}, children: [] }],
+            children: [
+              { id: 'bad', type: 'script', name: 'x', props: {}, style: {}, children: [] },
+            ],
           },
         },
       ],
@@ -71,10 +73,7 @@ describe('persist session', () => {
     const project = createProject()
     const added = {
       ...project,
-      pages: [
-        ...project.pages,
-        { ...project.pages[0], id: 'p2', name: 'About', slug: 'about' },
-      ],
+      pages: [...project.pages, { ...project.pages[0], id: 'p2', name: 'About', slug: 'about' }],
     }
     assert.equal(savePersistedSession({ project: added, activePageId: 'p2' }, storage), true)
     assert.ok(store.get(PROJECT_STORAGE_KEY))

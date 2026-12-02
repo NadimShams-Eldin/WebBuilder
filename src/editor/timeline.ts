@@ -1,11 +1,5 @@
 import { DEFAULT_ANIMATION, normalizeAnimation } from './animation.ts'
-import type {
-  AnimationEffect,
-  AnimationKeyframe,
-  Node,
-  NodeAnimation,
-  Page,
-} from './types.ts'
+import type { AnimationEffect, AnimationKeyframe, Node, NodeAnimation, Page } from './types.ts'
 
 export const TIMELINE_MAX = 5
 export const TIMELINE_MIN_DURATION = 0.1
@@ -131,9 +125,7 @@ export function scrubStyle(
   const local = playhead - animation.delay
   if (local <= 0) return styleFromPose(interpolateKeyframes(frames, 0))
   if (local >= animation.duration) return styleFromPose(interpolateKeyframes(frames, 1))
-  return styleFromPose(
-    interpolateKeyframes(frames, local / Math.max(animation.duration, 0.01)),
-  )
+  return styleFromPose(interpolateKeyframes(frames, local / Math.max(animation.duration, 0.01)))
 }
 
 function styleFromPose(pose: Required<Pick<AnimationKeyframe, 'opacity' | 'x' | 'y' | 'scale'>>) {
@@ -211,7 +203,9 @@ export function removeKeyframe(
   effect: AnimationEffect,
   at: number,
 ): AnimationKeyframe[] {
-  const next = normalizeKeyframes(keyframes, effect).filter((frame) => Math.abs(frame.at - at) >= 0.001)
+  const next = normalizeKeyframes(keyframes, effect).filter(
+    (frame) => Math.abs(frame.at - at) >= 0.001,
+  )
   return normalizeKeyframes(next, effect)
 }
 

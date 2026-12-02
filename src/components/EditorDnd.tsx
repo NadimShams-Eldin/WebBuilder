@@ -30,9 +30,7 @@ function resolvePreview(event: DragMoveEvent | DragEndEvent): DropIntent | null 
   const drag = getDragData(event.active)
   if (!drag) return null
   const draggedId = drag.kind === 'node' ? drag.id : null
-  const pointer = event.activatorEvent
-    ? pointerFromDelta(event.activatorEvent, event.delta)
-    : null
+  const pointer = event.activatorEvent ? pointerFromDelta(event.activatorEvent, event.delta) : null
   const overId = event.over ? String(event.over.id) : null
 
   if (overId === CANVAS_DROPPABLE_ID) {
@@ -62,7 +60,14 @@ function resolvePreview(event: DragMoveEvent | DragEndEvent): DropIntent | null 
     placement:
       targetId === page.root.id
         ? 'inside'
-        : placementFromPoint(rect, pointer.x, pointer.y, isContainerType(target.type), 'vertical', true),
+        : placementFromPoint(
+            rect,
+            pointer.x,
+            pointer.y,
+            isContainerType(target.type),
+            'vertical',
+            true,
+          ),
     axis: 'vertical',
     rtl: true,
   }
@@ -74,9 +79,7 @@ export function EditorDnd({ children }: { children: ReactNode }) {
   const dropBlock = useEditorStore((s) => s.dropBlock)
   const moveNodeTo = useEditorStore((s) => s.moveNodeTo)
   const [overlayLabel, setOverlayLabel] = useState<string | null>(null)
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-  )
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
   const onDragStart = useCallback((event: DragStartEvent) => {
     const drag = getDragData(event.active)

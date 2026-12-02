@@ -40,7 +40,13 @@ function inputToProp(key: string, raw: string): NodeProps {
   if (key === 'items' || key === 'options') {
     return { [key]: raw.split('\n') } as NodeProps
   }
-  if (key === 'ordered' || key === 'checked' || key === 'controls' || key === 'autoplay' || key === 'loop') {
+  if (
+    key === 'ordered' ||
+    key === 'checked' ||
+    key === 'controls' ||
+    key === 'autoplay' ||
+    key === 'loop'
+  ) {
     return { [key]: raw === 'true' } as NodeProps
   }
   if (key === 'level') {
@@ -93,7 +99,9 @@ function MediaSrcFields({
       </label>
       {mode === 'asset' ? (
         <label className="flex flex-col gap-1">
-          <span className="text-xs text-neutral-500 dark:text-neutral-400">{t('assets.label')}</span>
+          <span className="text-xs text-neutral-500 dark:text-neutral-400">
+            {t('assets.label')}
+          </span>
           <FieldControl
             kind="select"
             value={assetId}
@@ -122,7 +130,9 @@ function MediaSrcFields({
         </label>
       ) : (
         <label className="flex flex-col gap-1">
-          <span className="text-xs text-neutral-500 dark:text-neutral-400">{t('assets.custom')}</span>
+          <span className="text-xs text-neutral-500 dark:text-neutral-400">
+            {t('assets.custom')}
+          </span>
           <FieldControl kind="text" value={current ?? ''} onChange={onChange} />
         </label>
       )}
@@ -178,12 +188,10 @@ function LinkHrefFields({
         </label>
       ) : (
         <label className="flex flex-col gap-1">
-          <span className="text-xs text-neutral-500 dark:text-neutral-400">{t('pages.custom')}</span>
-          <FieldControl
-            kind="text"
-            value={node.props.href ?? ''}
-            onChange={onChange}
-          />
+          <span className="text-xs text-neutral-500 dark:text-neutral-400">
+            {t('pages.custom')}
+          </span>
+          <FieldControl kind="text" value={node.props.href ?? ''} onChange={onChange} />
         </label>
       )}
     </>
@@ -214,16 +222,16 @@ function AnimationFields({
         <input
           type="checkbox"
           checked={enabled}
-          onChange={(event) =>
-            onChange(event.target.checked ? createDefaultAnimation() : null)
-          }
+          onChange={(event) => onChange(event.target.checked ? createDefaultAnimation() : null)}
         />
         {t('anim.enable')}
       </label>
       {enabled ? (
         <>
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-neutral-500 dark:text-neutral-400">{t('anim.trigger')}</span>
+            <span className="text-xs text-neutral-500 dark:text-neutral-400">
+              {t('anim.trigger')}
+            </span>
             <FieldControl
               kind="select"
               value={current.trigger}
@@ -237,7 +245,9 @@ function AnimationFields({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-neutral-500 dark:text-neutral-400">{t('anim.effect')}</span>
+            <span className="text-xs text-neutral-500 dark:text-neutral-400">
+              {t('anim.effect')}
+            </span>
             <FieldControl
               kind="select"
               value={current.effect}
@@ -253,7 +263,9 @@ function AnimationFields({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-neutral-500 dark:text-neutral-400">{t('anim.duration')}</span>
+            <span className="text-xs text-neutral-500 dark:text-neutral-400">
+              {t('anim.duration')}
+            </span>
             <FieldControl
               kind="number"
               value={String(current.duration)}
@@ -261,7 +273,9 @@ function AnimationFields({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-neutral-500 dark:text-neutral-400">{t('anim.delay')}</span>
+            <span className="text-xs text-neutral-500 dark:text-neutral-400">
+              {t('anim.delay')}
+            </span>
             <FieldControl
               kind="number"
               value={String(current.delay)}
@@ -269,7 +283,9 @@ function AnimationFields({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-neutral-500 dark:text-neutral-400">{t('anim.easing')}</span>
+            <span className="text-xs text-neutral-500 dark:text-neutral-400">
+              {t('anim.easing')}
+            </span>
             <FieldControl
               kind="select"
               value={current.easing}
@@ -409,7 +425,9 @@ export function LeftPanel() {
       className="q-panel flex h-full shrink-0 flex-col border-r border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
     >
       <div className="border-b border-neutral-200 p-3 dark:border-neutral-800">
-        <p className="text-sm font-semibold text-neutral-700 dark:text-neutral-200">{t('panel.props')}</p>
+        <p className="text-sm font-semibold text-neutral-700 dark:text-neutral-200">
+          {t('panel.props')}
+        </p>
         {node ? (
           <p className="mt-1 truncate text-xs text-neutral-400">
             {node.name} · {t(`block.${node.type}`)}
@@ -424,10 +442,18 @@ export function LeftPanel() {
       ) : (
         <>
           <div className="flex gap-1 border-b border-neutral-200 p-2 text-sm dark:border-neutral-800">
-            <button type="button" onClick={() => setTab('content')} className={tabClass(tab === 'content')}>
+            <button
+              type="button"
+              onClick={() => setTab('content')}
+              className={tabClass(tab === 'content')}
+            >
               {t('tabs.content')}
             </button>
-            <button type="button" onClick={() => setTab('style')} className={tabClass(tab === 'style')}>
+            <button
+              type="button"
+              onClick={() => setTab('style')}
+              className={tabClass(tab === 'style')}
+            >
               {t('tabs.style')}
             </button>
             <button
@@ -450,7 +476,9 @@ export function LeftPanel() {
             {tab === 'content' ? (
               <div className="flex flex-col gap-3">
                 <label className="flex flex-col gap-1">
-                  <span className="text-xs text-neutral-500 dark:text-neutral-400">{t('panel.name')}</span>
+                  <span className="text-xs text-neutral-500 dark:text-neutral-400">
+                    {t('panel.name')}
+                  </span>
                   <FieldControl
                     kind="text"
                     value={node.name}
@@ -491,27 +519,27 @@ export function LeftPanel() {
                       !(node.type === 'video' && field.key === 'poster'),
                   )
                   .map((field) => (
-                  <label key={field.key} className="flex flex-col gap-1">
-                    <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                      {t(field.labelKey)}
-                    </span>
-                    <FieldControl
-                      kind={field.kind}
-                      value={propToInput(node, field.key)}
-                      options={field.optionKeys?.map((option) => ({
-                        value: option.value,
-                        label: option.label ?? (option.labelKey ? t(option.labelKey) : option.value),
-                      }))}
-                      onChange={(value) => updateSelected({ props: inputToProp(field.key, value) })}
-                    />
-                  </label>
-                ))}
+                    <label key={field.key} className="flex flex-col gap-1">
+                      <span className="text-xs text-neutral-500 dark:text-neutral-400">
+                        {t(field.labelKey)}
+                      </span>
+                      <FieldControl
+                        kind={field.kind}
+                        value={propToInput(node, field.key)}
+                        options={field.optionKeys?.map((option) => ({
+                          value: option.value,
+                          label:
+                            option.label ?? (option.labelKey ? t(option.labelKey) : option.value),
+                        }))}
+                        onChange={(value) =>
+                          updateSelected({ props: inputToProp(field.key, value) })
+                        }
+                      />
+                    </label>
+                  ))}
               </div>
             ) : tab === 'style' ? (
-              <StyleInspector
-                node={node}
-                onChange={(style) => updateSelected({ style })}
-              />
+              <StyleInspector node={node} onChange={(style) => updateSelected({ style })} />
             ) : tab === 'animation' ? (
               <AnimationFields
                 animation={node.animation}

@@ -21,8 +21,9 @@ const fields: StyleField[] = [
 ]
 
 const labelOf = (field: StyleField) =>
-  ({ 'style.padding': 'Padding', 'style.gap': 'Gap', 'style.display': 'Display' })[field.labelKey] ??
-  field.labelKey
+  ({ 'style.padding': 'Padding', 'style.gap': 'Gap', 'style.display': 'Display' })[
+    field.labelKey
+  ] ?? field.labelKey
 
 describe('isStyleUsed', () => {
   it('treats empty and whitespace as unused', () => {

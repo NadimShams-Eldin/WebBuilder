@@ -107,8 +107,14 @@ describe('history snapshots', () => {
 
   it('coalesces successive updates on the same node', () => {
     const id = 'h1'
-    assert.equal(shouldCoalesceUpdate({ kind: 'update', id, at: 1000 }, id, 1000 + UPDATE_COALESCE_MS), true)
-    assert.equal(shouldCoalesceUpdate({ kind: 'update', id, at: 1000 }, id, 1000 + UPDATE_COALESCE_MS + 1), false)
+    assert.equal(
+      shouldCoalesceUpdate({ kind: 'update', id, at: 1000 }, id, 1000 + UPDATE_COALESCE_MS),
+      true,
+    )
+    assert.equal(
+      shouldCoalesceUpdate({ kind: 'update', id, at: 1000 }, id, 1000 + UPDATE_COALESCE_MS + 1),
+      false,
+    )
     assert.equal(shouldCoalesceUpdate({ kind: 'update', id, at: 1000 }, 'other', 1100), false)
     assert.equal(shouldCoalesceUpdate(null, id, 1100), false)
   })

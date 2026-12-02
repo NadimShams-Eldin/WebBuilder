@@ -172,10 +172,34 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
     id: 'dimensions',
     labelKey: 'style.dimensions',
     fields: [
-      { prop: 'width', labelKey: 'style.width', kind: 'text', unit: true, quick: ['auto', '100%', '50%'] },
-      { prop: 'height', labelKey: 'style.height', kind: 'text', unit: true, quick: ['auto', '100%'] },
-      { prop: 'maxWidth', labelKey: 'style.maxWidth', kind: 'text', unit: true, quick: ['480px', '768px', '1200px'] },
-      { prop: 'minHeight', labelKey: 'style.minHeight', kind: 'text', unit: true, quick: ['0', '100vh'] },
+      {
+        prop: 'width',
+        labelKey: 'style.width',
+        kind: 'text',
+        unit: true,
+        quick: ['auto', '100%', '50%'],
+      },
+      {
+        prop: 'height',
+        labelKey: 'style.height',
+        kind: 'text',
+        unit: true,
+        quick: ['auto', '100%'],
+      },
+      {
+        prop: 'maxWidth',
+        labelKey: 'style.maxWidth',
+        kind: 'text',
+        unit: true,
+        quick: ['480px', '768px', '1200px'],
+      },
+      {
+        prop: 'minHeight',
+        labelKey: 'style.minHeight',
+        kind: 'text',
+        unit: true,
+        quick: ['0', '100vh'],
+      },
     ],
   },
   {
@@ -215,7 +239,12 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         kind: 'text',
         quick: ['400', '500', '600', '700'],
       },
-      { prop: 'lineHeight', labelKey: 'style.lineHeight', kind: 'text', quick: ['1', '1.25', '1.5', '2'] },
+      {
+        prop: 'lineHeight',
+        labelKey: 'style.lineHeight',
+        kind: 'text',
+        quick: ['1', '1.25', '1.5', '2'],
+      },
       {
         prop: 'textAlign',
         labelKey: 'style.textAlign',

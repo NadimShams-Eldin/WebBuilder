@@ -83,7 +83,9 @@ export function AppHeader() {
   return (
     <header className="flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-2 dark:border-neutral-800 dark:bg-neutral-900">
       <div className="flex items-center gap-4">
-        <span className="text-lg font-bold text-neutral-900 dark:text-neutral-100">{t('app.name')}</span>
+        <span className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
+          {t('app.name')}
+        </span>
         <nav className="flex items-center gap-1 text-sm">
           <button
             type="button"
@@ -114,55 +116,55 @@ export function AppHeader() {
 
       <div className="flex items-center gap-2">
         {preview ? null : (
-        <div className="flex items-center gap-1 rounded-md border border-neutral-200 dark:border-neutral-700">
-          <button
-            type="button"
-            className={
-              canDelete
-                ? 'px-2 py-1.5 text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950'
-                : 'px-2 py-1.5 text-xs text-neutral-300 dark:text-neutral-600'
-            }
-            title={t('tools.delete')}
-            disabled={!canDelete}
-            onClick={() => deleteSelected()}
-          >
-            {t('tools.delete')}
-          </button>
-          <button
-            type="button"
-            className={
-              canDelete
-                ? 'px-2 py-1.5 text-xs text-neutral-700 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800'
-                : 'px-2 py-1.5 text-xs text-neutral-300 dark:text-neutral-600'
-            }
-            title={`${t('tools.duplicate')} (Ctrl+D)`}
-            disabled={!canDelete}
-            onClick={() => duplicateSelected()}
-          >
-            {t('tools.duplicate')}
-          </button>
-          <button
-            type="button"
-            className={
-              canClear
-                ? 'px-2 py-1.5 text-xs text-neutral-700 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800'
-                : 'px-2 py-1.5 text-xs text-neutral-300 dark:text-neutral-600'
-            }
-            title={t('tools.clear')}
-            disabled={!canClear}
-            onClick={() => clearPage()}
-          >
-            {t('tools.clear')}
-          </button>
-          <button
-            type="button"
-            className="px-2 py-1.5 text-xs text-neutral-700 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800"
-            title={t('tools.demo')}
-            onClick={() => loadDemo()}
-          >
-            {t('tools.demo')}
-          </button>
-        </div>
+          <div className="flex items-center gap-1 rounded-md border border-neutral-200 dark:border-neutral-700">
+            <button
+              type="button"
+              className={
+                canDelete
+                  ? 'px-2 py-1.5 text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950'
+                  : 'px-2 py-1.5 text-xs text-neutral-300 dark:text-neutral-600'
+              }
+              title={t('tools.delete')}
+              disabled={!canDelete}
+              onClick={() => deleteSelected()}
+            >
+              {t('tools.delete')}
+            </button>
+            <button
+              type="button"
+              className={
+                canDelete
+                  ? 'px-2 py-1.5 text-xs text-neutral-700 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800'
+                  : 'px-2 py-1.5 text-xs text-neutral-300 dark:text-neutral-600'
+              }
+              title={`${t('tools.duplicate')} (Ctrl+D)`}
+              disabled={!canDelete}
+              onClick={() => duplicateSelected()}
+            >
+              {t('tools.duplicate')}
+            </button>
+            <button
+              type="button"
+              className={
+                canClear
+                  ? 'px-2 py-1.5 text-xs text-neutral-700 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800'
+                  : 'px-2 py-1.5 text-xs text-neutral-300 dark:text-neutral-600'
+              }
+              title={t('tools.clear')}
+              disabled={!canClear}
+              onClick={() => clearPage()}
+            >
+              {t('tools.clear')}
+            </button>
+            <button
+              type="button"
+              className="px-2 py-1.5 text-xs text-neutral-700 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800"
+              title={t('tools.demo')}
+              onClick={() => loadDemo()}
+            >
+              {t('tools.demo')}
+            </button>
+          </div>
         )}
         <div className="flex items-center gap-1 rounded-md border border-neutral-200 dark:border-neutral-700">
           <button
@@ -197,34 +199,34 @@ export function AppHeader() {
           </button>
         </div>
         {preview ? null : (
-        <div className="flex items-center gap-1 rounded-md border border-neutral-200 dark:border-neutral-700">
-          <button
-            type="button"
-            className={
-              canUndo
-                ? 'px-2 py-1.5 text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800'
-                : 'px-2 py-1.5 text-neutral-300 dark:text-neutral-600'
-            }
-            title={`${t('header.undo')} (Ctrl+Z)`}
-            disabled={!canUndo}
-            onClick={() => undo()}
-          >
-            ↷
-          </button>
-          <button
-            type="button"
-            className={
-              canRedo
-                ? 'px-2 py-1.5 text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800'
-                : 'px-2 py-1.5 text-neutral-300 dark:text-neutral-600'
-            }
-            title={`${t('header.redo')} (Ctrl+Y)`}
-            disabled={!canRedo}
-            onClick={() => redo()}
-          >
-            ↶
-          </button>
-        </div>
+          <div className="flex items-center gap-1 rounded-md border border-neutral-200 dark:border-neutral-700">
+            <button
+              type="button"
+              className={
+                canUndo
+                  ? 'px-2 py-1.5 text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800'
+                  : 'px-2 py-1.5 text-neutral-300 dark:text-neutral-600'
+              }
+              title={`${t('header.undo')} (Ctrl+Z)`}
+              disabled={!canUndo}
+              onClick={() => undo()}
+            >
+              ↷
+            </button>
+            <button
+              type="button"
+              className={
+                canRedo
+                  ? 'px-2 py-1.5 text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800'
+                  : 'px-2 py-1.5 text-neutral-300 dark:text-neutral-600'
+              }
+              title={`${t('header.redo')} (Ctrl+Y)`}
+              disabled={!canRedo}
+              onClick={() => redo()}
+            >
+              ↶
+            </button>
+          </div>
         )}
         <button
           type="button"

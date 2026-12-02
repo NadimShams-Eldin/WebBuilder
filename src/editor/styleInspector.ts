@@ -44,7 +44,8 @@ export type StyleBadge = { id: 'display' | 'gap' | 'columns'; value: string }
 export function styleBadges(node: Node): StyleBadge[] {
   const badges: StyleBadge[] = []
   const display = node.style.display
-  if (display !== undefined && display !== '') badges.push({ id: 'display', value: String(display) })
+  if (display !== undefined && display !== '')
+    badges.push({ id: 'display', value: String(display) })
   const gap = node.style.gap
   if (gap !== undefined && gap !== '') badges.push({ id: 'gap', value: String(gap) })
   const columns = gridColumnCount(node.style.gridTemplateColumns)

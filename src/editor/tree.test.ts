@@ -124,7 +124,10 @@ describe('getPathNodes', () => {
       getPathNodes(root, 't').map((node) => node.id),
       ['r', 'f', 't'],
     )
-    assert.deepEqual(getPathNodes(root, 'r').map((node) => node.id), ['r'])
+    assert.deepEqual(
+      getPathNodes(root, 'r').map((node) => node.id),
+      ['r'],
+    )
     assert.deepEqual(getPathNodes(root, 'missing'), [])
   })
 })
@@ -173,25 +176,46 @@ describe('drop and move', () => {
 
   it('inserts before, after, and inside a container', () => {
     const { root } = sample()
-    const before = insertAtDrop(root, createNode('button', 'x'), { targetId: 'a', placement: 'before' })
+    const before = insertAtDrop(root, createNode('button', 'x'), {
+      targetId: 'a',
+      placement: 'before',
+    })
     assert.ok(before)
-    assert.deepEqual(before.children.map((n) => n.id), ['x', 'a', 'inner'])
+    assert.deepEqual(
+      before.children.map((n) => n.id),
+      ['x', 'a', 'inner'],
+    )
 
-    const after = insertAtDrop(root, createNode('button', 'y'), { targetId: 'a', placement: 'after' })
+    const after = insertAtDrop(root, createNode('button', 'y'), {
+      targetId: 'a',
+      placement: 'after',
+    })
     assert.ok(after)
-    assert.deepEqual(after.children.map((n) => n.id), ['a', 'y', 'inner'])
+    assert.deepEqual(
+      after.children.map((n) => n.id),
+      ['a', 'y', 'inner'],
+    )
 
-    const inside = insertAtDrop(root, createNode('button', 'z'), { targetId: 'inner', placement: 'inside' })
+    const inside = insertAtDrop(root, createNode('button', 'z'), {
+      targetId: 'inner',
+      placement: 'inside',
+    })
     assert.ok(inside)
     const nextInner = findNode(inside, 'inner')
     assert.ok(nextInner)
-    assert.deepEqual(nextInner.children.map((n) => n.id), ['b', 'z'])
+    assert.deepEqual(
+      nextInner.children.map((n) => n.id),
+      ['b', 'z'],
+    )
   })
 
   it('rejects inside a leaf and before/after the root', () => {
     const { root } = sample()
     assert.equal(canDrop(root, { targetId: 'a', placement: 'inside' }), false)
-    assert.equal(insertAtDrop(root, createNode('text', 'n'), { targetId: 'a', placement: 'inside' }), null)
+    assert.equal(
+      insertAtDrop(root, createNode('text', 'n'), { targetId: 'a', placement: 'inside' }),
+      null,
+    )
     assert.equal(canDrop(root, { targetId: 'root', placement: 'before' }), false)
     assert.equal(canDrop(root, { targetId: 'root', placement: 'inside' }), true)
   })
@@ -200,7 +224,10 @@ describe('drop and move', () => {
     const { root } = sample()
     const reordered = moveNode(root, 'inner', { targetId: 'a', placement: 'before' })
     assert.ok(reordered)
-    assert.deepEqual(reordered.children.map((n) => n.id), ['inner', 'a'])
+    assert.deepEqual(
+      reordered.children.map((n) => n.id),
+      ['inner', 'a'],
+    )
 
     const nested = moveNode(root, 'a', { targetId: 'inner', placement: 'inside' })
     assert.ok(nested)
@@ -208,7 +235,10 @@ describe('drop and move', () => {
     assert.equal(nested.children[0].id, 'inner')
     const nextInner = findNode(nested, 'inner')
     assert.ok(nextInner)
-    assert.deepEqual(nextInner.children.map((n) => n.id), ['b', 'a'])
+    assert.deepEqual(
+      nextInner.children.map((n) => n.id),
+      ['b', 'a'],
+    )
   })
 
   it('rejects dropping a node onto itself or into its descendant', () => {

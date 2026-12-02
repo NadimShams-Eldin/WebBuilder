@@ -69,11 +69,7 @@ export function PanelCollapseStrip({ panel }: { panel: PanelId }) {
       className="flex h-full w-6 shrink-0 items-center justify-center border-neutral-200 bg-neutral-50 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
     >
       <svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor" aria-hidden="true">
-        {onRightEdge ? (
-          <path d="M10 3 5 8l5 5z" />
-        ) : (
-          <path d="M6 3l5 5-5 5z" />
-        )}
+        {onRightEdge ? <path d="M10 3 5 8l5 5z" /> : <path d="M6 3l5 5-5 5z" />}
       </svg>
     </button>
   )

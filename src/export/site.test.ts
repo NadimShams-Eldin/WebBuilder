@@ -108,13 +108,38 @@ describe('buildSite', () => {
           id: 'p1',
           name: 'Home',
           slug: 'index',
-          root: { id: 'r', type: 'container', name: 'root', props: {}, style: {}, animation: null, interactions: [], children: [] },
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            interactions: [],
+            children: [],
+          },
         },
       ],
       assets: [
-        { id: 'a1', name: 'evil.svg', mimeType: 'image/svg+xml', src: 'data:image/svg+xml,' + encodeURIComponent('<svg onload="alert(1)"></svg>') },
-        { id: 'a2', name: 'page.html', mimeType: 'text/html', src: 'data:text/html,<script>alert(2)</script>' },
-        { id: 'a3', name: 'ok.svg', mimeType: 'image/svg+xml', src: 'data:image/svg+xml,' + encodeURIComponent('<svg><rect width="10" height="10"/></svg>') },
+        {
+          id: 'a1',
+          name: 'evil.svg',
+          mimeType: 'image/svg+xml',
+          src: 'data:image/svg+xml,' + encodeURIComponent('<svg onload="alert(1)"></svg>'),
+        },
+        {
+          id: 'a2',
+          name: 'page.html',
+          mimeType: 'text/html',
+          src: 'data:text/html,<script>alert(2)</script>',
+        },
+        {
+          id: 'a3',
+          name: 'ok.svg',
+          mimeType: 'image/svg+xml',
+          src:
+            'data:image/svg+xml,' + encodeURIComponent('<svg><rect width="10" height="10"/></svg>'),
+        },
         { id: 'a4', name: 'ok.png', mimeType: 'image/png', src: PNG_DATA },
       ],
       components: [],
@@ -125,11 +150,23 @@ describe('buildSite', () => {
 
     const hostile = createProject()
     hostile.assets = [
-      { id: 'a1', name: 'evil.svg', mimeType: 'image/svg+xml', src: 'data:image/svg+xml,' + encodeURIComponent('<svg onload="alert(1)"></svg>') },
-      { id: 'a2', name: 'page.html', mimeType: 'text/html', src: 'data:text/html,<script>alert(2)</script>' },
+      {
+        id: 'a1',
+        name: 'evil.svg',
+        mimeType: 'image/svg+xml',
+        src: 'data:image/svg+xml,' + encodeURIComponent('<svg onload="alert(1)"></svg>'),
+      },
+      {
+        id: 'a2',
+        name: 'page.html',
+        mimeType: 'text/html',
+        src: 'data:text/html,<script>alert(2)</script>',
+      },
     ]
     const files = buildSite(hostile)
-    const assetPaths = files.filter((file) => file.path.startsWith('assets/')).map((file) => file.path)
+    const assetPaths = files
+      .filter((file) => file.path.startsWith('assets/'))
+      .map((file) => file.path)
     assert.deepEqual(assetPaths, [])
     const html = String(files.find((file) => file.path === 'index.html')?.content)
     assert.equal(html.includes('assets/'), false)
@@ -151,7 +188,11 @@ describe('buildSite', () => {
     assert.ok(files.some((file) => file.path === 'script.js'))
     const index = String(files.find((file) => file.path === 'index.html')?.content)
     assert.ok(index.includes('src="script.js"'))
-    assert.ok(String(files.find((file) => file.path === 'script.js')?.content).includes('IntersectionObserver'))
+    assert.ok(
+      String(files.find((file) => file.path === 'script.js')?.content).includes(
+        'IntersectionObserver',
+      ),
+    )
 
     heading.animation = {
       trigger: 'load',
@@ -161,6 +202,9 @@ describe('buildSite', () => {
       easing: 'ease',
     }
     const noScroll = buildSite(project)
-    assert.equal(noScroll.some((file) => file.path === 'script.js'), false)
+    assert.equal(
+      noScroll.some((file) => file.path === 'script.js'),
+      false,
+    )
   })
 })

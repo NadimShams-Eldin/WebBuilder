@@ -98,7 +98,12 @@ function LayerItem({
   const preview = dropPreview?.targetId === node.id ? dropPreview : null
   const badge = typeBadge(node.type)
 
-  const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef: setDragRef,
+    isDragging,
+  } = useDraggable({
     id: outlineDragId(node.id),
     data: { kind: 'node', id: node.id },
     disabled: disableDrag,

@@ -54,7 +54,9 @@ export function serializeViewportPrefs(prefs: ViewportPrefs): string {
 }
 
 export function loadViewportPrefs(
-  storage: Pick<Storage, 'getItem'> | null = typeof localStorage === 'undefined' ? null : localStorage,
+  storage: Pick<Storage, 'getItem'> | null = typeof localStorage === 'undefined'
+    ? null
+    : localStorage,
 ): ViewportPrefs {
   if (!storage) return { device: 'desktop', zoom: ZOOM_DEFAULT }
   try {
@@ -66,7 +68,9 @@ export function loadViewportPrefs(
 
 export function saveViewportPrefs(
   prefs: ViewportPrefs,
-  storage: Pick<Storage, 'setItem'> | null = typeof localStorage === 'undefined' ? null : localStorage,
+  storage: Pick<Storage, 'setItem'> | null = typeof localStorage === 'undefined'
+    ? null
+    : localStorage,
 ): void {
   if (!storage) return
   try {
