@@ -2,13 +2,18 @@ import { useDndContext } from '@dnd-kit/core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { boxModelFromRect, formatBoxSize, readBoxSides, type BoxModel } from '../editor/boxModel.ts'
 import {
-  asHtmlElement,
   collectEmptyContainerIds,
   gridOverlayLines,
   measureSegments,
 } from '../editor/canvasGuides.ts'
 import { registerCanvasIframe } from '../editor/dnd.ts'
 import { indicatorBox, type IndicatorBox } from '../editor/drop.ts'
+import {
+  buildClearPreviewRequest,
+  buildPreviewStyleRequest,
+  createMeasureClient,
+  type MeasuredNode,
+} from '../editor/measureBridge.ts'
 import { renderPageHtml } from '../editor/render.ts'
 import { DEVICE_WIDTHS, getActivePage, useEditorStore } from '../editor/store.ts'
 import { findNode, findParent } from '../editor/tree.ts'
@@ -34,48 +39,73 @@ type CanvasMessage = {
   y?: number
 }
 
-function queryNodeRect(doc: Document, id: string): OverlayRect | null {
-  const el = asHtmlElement(doc.querySelector(`[data-qid="${CSS.escape(id)}"]`))
-  if (!el) return null
-  const rect = el.getBoundingClientRect()
-  return {
-    top: rect.top,
-    left: rect.left,
-    width: Math.max(rect.width, 1),
-    height: Math.max(rect.height, 1),
-  }
+const MEASURE_STYLE_PROPS = [
+  'display',
+  'marginTop',
+  'marginRight',
+  'marginBottom',
+  'marginLeft',
+  'paddingTop',
+  'paddingRight',
+  'paddingBottom',
+  'paddingLeft',
+  'borderTopWidth',
+  'borderRightWidth',
+  'borderBottomWidth',
+  'borderLeftWidth',
+  'gridTemplateColumns',
+  'gridTemplateRows',
+  'columnGap',
+  'rowGap',
+]
+
+const ZERO_BOX_SIDES = {
+  margin: { top: 0, right: 0, bottom: 0, left: 0 },
+  padding: { top: 0, right: 0, bottom: 0, left: 0 },
+  border: { top: 0, right: 0, bottom: 0, left: 0 },
 }
+
+type MeasureClient = ReturnType<typeof createMeasureClient>
 
 function parseGap(value: string): number {
   const n = Number.parseFloat(value)
   return Number.isFinite(n) ? n : 0
 }
 
-function queryBoxModel(doc: Document, id: string, rect: OverlayRect): BoxModel | null {
-  const el = asHtmlElement(doc.querySelector(`[data-qid="${CSS.escape(id)}"]`))
-  if (!el) return null
-  try {
-    return boxModelFromRect(rect, readBoxSides(getComputedStyle(el)))
-  } catch {
-    return boxModelFromRect(rect, {
-      margin: { top: 0, right: 0, bottom: 0, left: 0 },
-      padding: { top: 0, right: 0, bottom: 0, left: 0 },
-      border: { top: 0, right: 0, bottom: 0, left: 0 },
-    })
+function readSides(styles: Record<string, string>): Parameters<typeof readBoxSides>[0] {
+  const pick = (prop: string) => styles[prop] ?? ''
+  return {
+    marginTop: pick('marginTop'),
+    marginRight: pick('marginRight'),
+    marginBottom: pick('marginBottom'),
+    marginLeft: pick('marginLeft'),
+    paddingTop: pick('paddingTop'),
+    paddingRight: pick('paddingRight'),
+    paddingBottom: pick('paddingBottom'),
+    paddingLeft: pick('paddingLeft'),
+    borderTopWidth: pick('borderTopWidth'),
+    borderRightWidth: pick('borderRightWidth'),
+    borderBottomWidth: pick('borderBottomWidth'),
+    borderLeftWidth: pick('borderLeftWidth'),
   }
 }
 
-function queryGridLines(doc: Document, id: string, rect: OverlayRect): GridLines | null {
-  const el = asHtmlElement(doc.querySelector(`[data-qid="${CSS.escape(id)}"]`))
-  if (!el) return null
-  const style = getComputedStyle(el)
-  if (style.display !== 'grid' && style.display !== 'inline-grid') return null
+function boxModelFromStyles(rect: OverlayRect, styles: Record<string, string>): BoxModel {
+  try {
+    return boxModelFromRect(rect, readBoxSides(readSides(styles)))
+  } catch {
+    return boxModelFromRect(rect, ZERO_BOX_SIDES)
+  }
+}
+
+function gridLinesFromStyles(rect: OverlayRect, styles: Record<string, string>): GridLines | null {
+  if (styles.display !== 'grid' && styles.display !== 'inline-grid') return null
   const lines = gridOverlayLines(
     rect,
-    style.gridTemplateColumns,
-    style.gridTemplateRows,
-    parseGap(style.columnGap),
-    parseGap(style.rowGap),
+    styles.gridTemplateColumns ?? '',
+    styles.gridTemplateRows ?? '',
+    parseGap(styles.columnGap ?? '0'),
+    parseGap(styles.rowGap ?? '0'),
   )
   if (lines.vertical.length === 0 && lines.horizontal.length === 0) return null
   return lines
@@ -99,6 +129,12 @@ export function Canvas() {
   const gridOverlay = useEditorStore((s) => s.gridOverlay)
   const preview = workspace === 'preview'
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const [selectedStyles, setSelectedStyles] = useState<Record<string, string>>({})
+  const measureRef = useRef<MeasureClient | null>(null)
+  const withMeasure = useCallback((run: (client: MeasureClient) => void) => {
+    const client = measureRef.current
+    if (client) run(client)
+  }, [])
   const { active } = useDndContext()
   const dragging = Boolean(active)
   const [frameHeight, setFrameHeight] = useState(720)
@@ -116,6 +152,12 @@ export function Canvas() {
   const [altDown, setAltDown] = useState(false)
   const [frameEl, setFrameEl] = useState<HTMLIFrameElement | null>(null)
   useTimelineScrub(preview ? null : frameEl)
+  const postToFrame = useCallback(
+    (message: unknown) => {
+      frameEl?.contentWindow?.postMessage(message, '*')
+    },
+    [frameEl],
+  )
 
   const page = getActivePage(project, activePageId)
   const selectedNode = page && selectedId ? findNode(page.root, selectedId) : null
@@ -128,85 +170,111 @@ export function Canvas() {
   const width = DEVICE_WIDTHS[device]
 
   const syncHeight = useCallback(() => {
-    const doc = iframeRef.current?.contentDocument
-    if (!doc?.documentElement) return
-    const next = Math.max(doc.documentElement.scrollHeight, doc.body?.scrollHeight ?? 0, 480)
-    setFrameHeight(next)
-  }, [])
+    withMeasure((client) => {
+      void client.requestDoc().then((doc) => {
+        if (!doc) return
+        setFrameHeight(Math.max(doc.scrollHeight, doc.bodyScrollHeight, 480))
+      })
+    })
+  }, [withMeasure])
 
   const syncOverlay = useCallback(() => {
-    const doc = iframeRef.current?.contentDocument
-    if (!doc || !selectedId || preview) {
+    if (!selectedId || preview) {
       setOverlay(null)
       setBoxModel(null)
       setParentOverlay(null)
       setGridLines(null)
+      setSelectedStyles({})
       return
     }
-    const rect = queryNodeRect(doc, selectedId)
-    setOverlay(rect)
-    setBoxModel(rect ? queryBoxModel(doc, selectedId, rect) : null)
-    setGridLines(rect ? queryGridLines(doc, selectedId, rect) : null)
-    const parent = page ? findParent(page.root, selectedId) : null
-    if (!parent || parent.id === selectedId) {
-      setParentOverlay(null)
-      return
-    }
-    const parentRect = queryNodeRect(doc, parent.id)
-    setParentOverlay(parentRect ? { rect: parentRect, name: parent.name } : null)
-  }, [selectedId, preview, page])
+    withMeasure((client) => {
+      void client.request(selectedId, MEASURE_STYLE_PROPS).then((measured: MeasuredNode | null) => {
+        if (!measured) {
+          setOverlay(null)
+          setBoxModel(null)
+          setGridLines(null)
+          setSelectedStyles({})
+          return
+        }
+        setOverlay(measured.rect)
+        setBoxModel(boxModelFromStyles(measured.rect, measured.styles))
+        setGridLines(gridLinesFromStyles(measured.rect, measured.styles))
+        setSelectedStyles(measured.styles)
+        const parent = page ? findParent(page.root, selectedId) : null
+        if (!parent || parent.id === selectedId) {
+          setParentOverlay(null)
+          return
+        }
+        void client.request(parent.id).then((parentMeasured) => {
+          setParentOverlay(parentMeasured ? { rect: parentMeasured.rect, name: parent.name } : null)
+        })
+      })
+    })
+  }, [selectedId, preview, page, withMeasure])
 
   const activeHoverId = preview || dragging ? null : hoveredId
   const syncHover = useCallback(() => {
-    const doc = iframeRef.current?.contentDocument
-    if (!doc || !activeHoverId || activeHoverId === selectedId) {
+    if (!activeHoverId || activeHoverId === selectedId) {
       setHoverRect(null)
       return
     }
-    setHoverRect(queryNodeRect(doc, activeHoverId))
-  }, [activeHoverId, selectedId])
+    withMeasure((client) => {
+      void client.request(activeHoverId).then((measured) => {
+        setHoverRect(measured ? measured.rect : null)
+      })
+    })
+  }, [activeHoverId, selectedId, withMeasure])
 
   const syncEmpty = useCallback(() => {
-    const doc = iframeRef.current?.contentDocument
-    if (!doc || !page || preview) {
+    if (!page || preview) {
       setEmptyRects([])
       return
     }
-    const rects: OverlayRect[] = []
-    for (const id of collectEmptyContainerIds(page.root)) {
-      if (id === selectedId) continue
-      const rect = queryNodeRect(doc, id)
-      if (rect) rects.push(rect)
-    }
-    setEmptyRects(rects)
-  }, [page, preview, selectedId])
+    const ids = collectEmptyContainerIds(page.root).filter((id) => id !== selectedId)
+    withMeasure((client) => {
+      void Promise.all(ids.map((id) => client.request(id))).then((measured) => {
+        const rects = measured
+          .map((item) => item?.rect ?? null)
+          .filter((rect): rect is OverlayRect => rect !== null)
+        setEmptyRects(rects)
+      })
+    })
+  }, [page, preview, selectedId, withMeasure])
 
   const syncDrop = useCallback(() => {
-    const doc = iframeRef.current?.contentDocument
-    if (!doc || !dropPreview || preview) {
+    if (!dropPreview || preview) {
       setDropBox(null)
       return
     }
-    const rect = queryNodeRect(doc, dropPreview.targetId)
-    if (!rect) {
-      setDropBox(null)
-      return
-    }
-    setDropBox(
-      indicatorBox(
-        rect,
-        dropPreview.placement,
-        dropPreview.axis ?? 'vertical',
-        dropPreview.rtl ?? true,
-      ),
-    )
-  }, [dropPreview, preview])
+    withMeasure((client) => {
+      void client.request(dropPreview.targetId).then((measured) => {
+        if (!measured) {
+          setDropBox(null)
+          return
+        }
+        setDropBox(
+          indicatorBox(
+            measured.rect,
+            dropPreview.placement,
+            dropPreview.axis ?? 'vertical',
+            dropPreview.rtl ?? true,
+          ),
+        )
+      })
+    })
+  }, [dropPreview, preview, withMeasure])
 
   useEffect(() => {
     const frame = iframeRef.current
     setFrameEl(frame)
     registerCanvasIframe(frame)
-    return () => registerCanvasIframe(null)
+    measureRef.current = createMeasureClient((message) => {
+      iframeRef.current?.contentWindow?.postMessage(message, '*')
+    })
+    return () => {
+      registerCanvasIframe(null)
+      measureRef.current = null
+    }
   }, [])
 
   useEffect(() => {
@@ -230,19 +298,19 @@ export function Canvas() {
   }, [srcDoc, syncHeight, syncOverlay, syncHover, syncEmpty, syncDrop])
 
   useEffect(() => {
-    syncOverlay()
+    void Promise.resolve().then(() => syncOverlay())
   }, [syncOverlay, zoom, device])
 
   useEffect(() => {
-    syncHover()
+    void Promise.resolve().then(() => syncHover())
   }, [syncHover, zoom, device])
 
   useEffect(() => {
-    syncEmpty()
+    void Promise.resolve().then(() => syncEmpty())
   }, [syncEmpty, zoom, device])
 
   useEffect(() => {
-    syncDrop()
+    void Promise.resolve().then(() => syncDrop())
   }, [syncDrop, zoom, device])
 
   useEffect(() => {
@@ -261,6 +329,11 @@ export function Canvas() {
   useEffect(() => {
     const onMessage = (event: MessageEvent<CanvasMessage>) => {
       if (event.source !== iframeRef.current?.contentWindow) return
+      let handled = false
+      withMeasure((client) => {
+        handled = client.handleMessage(event)
+      })
+      if (handled) return
       if (event.data?.source !== 'qitma-canvas') return
       if (event.data.type === 'navigate' && event.data.pageId) {
         setActivePage(event.data.pageId)
@@ -292,7 +365,16 @@ export function Canvas() {
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [preview, setSelectedId, setRightTab, setActivePage, openMenu, zoom, page?.root.id])
+  }, [
+    preview,
+    withMeasure,
+    setSelectedId,
+    setRightTab,
+    setActivePage,
+    openMenu,
+    zoom,
+    page?.root.id,
+  ])
 
   const showGuides = !preview && !dropBox
   const showGridLines = showGuides && gridOverlay
@@ -320,7 +402,7 @@ export function Canvas() {
           ref={iframeRef}
           title={t('header.preview')}
           srcDoc={srcDoc}
-          sandbox={projectTrusted ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
+          sandbox="allow-scripts"
           className="block h-full w-full border-0 bg-white dark:bg-neutral-900"
           data-device={device}
           data-width={width}
@@ -431,11 +513,13 @@ export function Canvas() {
             ) : null}
             {showGridLines && overlay && selectedNode ? (
               <CanvasGuides
-                frame={frameEl}
+                styles={selectedStyles}
                 node={selectedNode}
                 rect={overlay}
                 zoom={zoom}
                 rtl={rtl}
+                onPreview={(style) => postToFrame(buildPreviewStyleRequest(selectedNode.id, style))}
+                onPreviewClear={() => postToFrame(buildClearPreviewRequest(selectedNode.id))}
                 onCommit={(style) => updateNodeById(selectedNode.id, { style })}
               />
             ) : null}

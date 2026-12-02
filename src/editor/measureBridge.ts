@@ -48,6 +48,32 @@ export function buildDocMeasureRequest(requestId: string): MeasureDocRequest {
   return { source: PARENT_SOURCE, type: 'measure-doc', requestId }
 }
 
+export type PreviewStyleRequest = {
+  source: typeof PARENT_SOURCE
+  type: 'preview-style'
+  nodeId: string
+  style: Record<string, string>
+}
+
+export type ClearPreviewRequest = {
+  source: typeof PARENT_SOURCE
+  type: 'preview-clear'
+  nodeId: string
+}
+
+/** Applies a temporary inline style inside the canvas document (guide drag preview). */
+export function buildPreviewStyleRequest(
+  nodeId: string,
+  style: Record<string, string>,
+): PreviewStyleRequest {
+  return { source: PARENT_SOURCE, type: 'preview-style', nodeId, style }
+}
+
+/** Removes the temporary inline style applied by a previous preview request. */
+export function buildClearPreviewRequest(nodeId: string): ClearPreviewRequest {
+  return { source: PARENT_SOURCE, type: 'preview-clear', nodeId }
+}
+
 export function parseMeasureResponse(data: unknown): MeasureResponse | null {
   if (!data || typeof data !== 'object') return null
   const value = data as Partial<MeasureResponse>

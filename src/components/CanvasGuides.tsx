@@ -1,7 +1,6 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   addTrackTemplate,
-  asHtmlElement,
   gridOverlayLines,
   parseCssLength,
   parseTrackSizes,
@@ -45,14 +44,6 @@ const BUTTON_CLASS =
 const JUSTIFY_OPTIONS = ['flex-start', 'center', 'flex-end', 'space-between', 'space-around']
 const ALIGN_OPTIONS = ['stretch', 'flex-start', 'center', 'flex-end']
 
-function elementFor(frame: HTMLIFrameElement | null, id: string): HTMLElement | null {
-  try {
-    return asHtmlElement(frame?.contentDocument?.querySelector(`[data-qid="${CSS.escape(id)}"]`))
-  } catch {
-    return null
-  }
-}
-
 function FlexPreview({ value }: { value: string }) {
   const isStretch = value === 'stretch'
   return (
@@ -80,43 +71,39 @@ function FlexPreview({ value }: { value: string }) {
 }
 
 export function CanvasGuides({
-  frame,
+  styles,
   node,
   rect,
   zoom,
   rtl,
+  onPreview,
+  onPreviewClear,
   onCommit,
 }: {
-  frame: HTMLIFrameElement | null
+  styles: Record<string, string>
   node: Node
   rect: GuideRect
   zoom: number
   rtl: boolean
+  onPreview: (style: Record<string, string>) => void
+  onPreviewClear: () => void
   onCommit: (style: NodeStyle) => void
 }) {
   const { t } = useI18n()
   const drag = useRef<DragState | null>(null)
   const [hud, setHud] = useState<string | null>(null)
 
-  const el = elementFor(frame, node.id)
-  let display = String(node.style.display ?? '')
-  let columnTemplate = ''
-  let rowTemplate = ''
-  let columnGap = parseCssLength(String(node.style.columnGap ?? node.style.gap ?? '0'))
-  let rowGap = parseCssLength(String(node.style.rowGap ?? node.style.gap ?? '0'))
-
-  if (el) {
-    try {
-      const computed = getComputedStyle(el)
-      display = computed.display
-      columnTemplate = computed.gridTemplateColumns
-      rowTemplate = computed.gridTemplateRows === 'none' ? '' : computed.gridTemplateRows
-      columnGap = parseCssLength(computed.columnGap)
-      rowGap = parseCssLength(computed.rowGap)
-    } catch {
-      return null
-    }
-  }
+  const display = String(styles.display ?? node.style.display ?? '')
+  const columnTemplate =
+    styles.gridTemplateColumns && styles.gridTemplateColumns !== 'none'
+      ? styles.gridTemplateColumns
+      : ''
+  const rowTemplate =
+    styles.gridTemplateRows && styles.gridTemplateRows !== 'none' ? styles.gridTemplateRows : ''
+  const columnGap = parseCssLength(
+    String(styles.columnGap ?? node.style.columnGap ?? node.style.gap ?? '0'),
+  )
+  const rowGap = parseCssLength(String(styles.rowGap ?? node.style.rowGap ?? node.style.gap ?? '0'))
 
   const mode = display.includes('grid') ? 'grid' : display.includes('flex') ? 'flex' : null
   if (!mode) return null
@@ -125,7 +112,7 @@ export function CanvasGuides({
   const rowSizes = parseTrackSizes(rowTemplate)
   const lines = gridOverlayLines(rect, columnTemplate, rowTemplate, columnGap, rowGap, rtl)
 
-  const endDrag = (event: ReactPointerEvent<HTMLElement>) => {
+  const endDrag = (event: ReactPointerEvent<HTMLElement>, cancelled = false) => {
     const state = drag.current
     if (!state) return
     drag.current = null
@@ -133,7 +120,8 @@ export function CanvasGuides({
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
-    if (!state.moved) return
+    onPreviewClear()
+    if (cancelled || !state.moved) return
     if (state.kind === 'track') {
       onCommit(
         state.axis === 'column'
@@ -168,8 +156,6 @@ export function CanvasGuides({
   const onTrackMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const state = drag.current
     if (state?.kind !== 'track') return
-    const target = elementFor(frame, node.id)
-    if (!target) return
     const raw =
       state.axis === 'column'
         ? (event.clientX - state.startX) / zoom
@@ -180,8 +166,9 @@ export function CanvasGuides({
     if (!next) return
     const template = next.map((size) => `${Math.round(size)}px`).join(' ')
     drag.current = { ...state, pending: template, moved: true }
-    if (state.axis === 'column') target.style.gridTemplateColumns = template
-    else target.style.gridTemplateRows = template
+    onPreview(
+      state.axis === 'column' ? { gridTemplateColumns: template } : { gridTemplateRows: template },
+    )
     setHud(`${Math.round(next[state.index])} × ${Math.round(next[state.index + 1])}`)
   }
 
@@ -204,15 +191,13 @@ export function CanvasGuides({
   const onGapMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const state = drag.current
     if (state?.kind !== 'gap') return
-    const target = elementFor(frame, node.id)
-    if (!target) return
     const dx = snapValue((event.clientX - state.startX) / zoom, 4)
     const dy = snapValue((event.clientY - state.startY) / zoom, 4)
     if (state.axis === 'flex') {
       if (dx === 0) return
       const gap = Math.max(0, state.columnGap + dx)
       drag.current = { ...state, pending: { gap: `${gap}px` }, moved: true }
-      target.style.gap = `${gap}px`
+      onPreview({ gap: `${gap}px` })
       setHud(`${gap}px`)
       return
     }
@@ -224,8 +209,7 @@ export function CanvasGuides({
       pending: { columnGap: `${nextColumn}px`, rowGap: `${nextRow}px` },
       moved: true,
     }
-    target.style.columnGap = `${nextColumn}px`
-    target.style.rowGap = `${nextRow}px`
+    onPreview({ columnGap: `${nextColumn}px`, rowGap: `${nextRow}px` })
     setHud(`${nextColumn} / ${nextRow}`)
   }
 

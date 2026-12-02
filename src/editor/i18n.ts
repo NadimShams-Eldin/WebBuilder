@@ -4,7 +4,7 @@ const ar: Record<string, string> = {
   'app.name': 'قطمة',
   'header.compose': 'لوحة التركيب',
   'header.preview': 'معاينة حية',
-  'canvas.untrustedNotice': 'محتوى غير موثوق: العزل مشدّد والقياسات معطّلة',
+  'canvas.untrustedNotice': 'محتوى غير موثوق: يُشغّل بعزل مشدّد',
   'header.undo': 'تراجع',
   'header.redo': 'إعادة',
   'header.publish': 'نشر',
@@ -362,8 +362,7 @@ const en: Record<string, string> = {
   'app.name': 'Qitma',
   'header.compose': 'Composer',
   'header.preview': 'Live preview',
-  'canvas.untrustedNotice':
-    'Untrusted content: strict sandbox active, evidence measurements disabled',
+  'canvas.untrustedNotice': 'Untrusted content: running under a hardened sandbox',
   'header.undo': 'Undo',
   'header.redo': 'Redo',
   'header.publish': 'Publish',

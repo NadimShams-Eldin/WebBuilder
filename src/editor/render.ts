@@ -200,9 +200,85 @@ const POST_TO_PARENT = `  function postToParent(data) {
     window.parent.postMessage(data, origin && origin !== 'null' ? origin : '*');
   }`
 
+const MEASURE_HANDLER = `  var appliedPreviewProps = {};
+  function measureReply(requestId, ok, rect, styles, doc) {
+    postToParent({
+      source: 'qitma-canvas',
+      type: 'measure',
+      requestId: requestId,
+      ok: ok,
+      rect: rect,
+      styles: styles || {},
+      doc: doc || null
+    });
+  }
+  function styleSnapshot(el, props) {
+    var out = {};
+    if (!el || !props || !props.length) return out;
+    var computed = getComputedStyle(el);
+    for (var i = 0; i < props.length; i += 1) {
+      out[props[i]] = computed.getPropertyValue(props[i]);
+    }
+    return out;
+  }
+  window.addEventListener('message', function (event) {
+    var data = event.data;
+    if (!data || data.source !== 'qitma-parent') return;
+    if (data.type === 'preview-style') {
+      var previewEl = document.querySelector('[data-qid="' + data.nodeId + '"]');
+      if (previewEl && data.style) {
+        for (var prop in data.style) {
+          if (Object.prototype.hasOwnProperty.call(data.style, prop)) {
+            previewEl.style[prop] = data.style[prop];
+            appliedPreviewProps[prop] = true;
+          }
+        }
+      }
+      return;
+    }
+    if (data.type === 'preview-clear') {
+      var clearEl = document.querySelector('[data-qid="' + data.nodeId + '"]');
+      if (clearEl) {
+        for (var applied in appliedPreviewProps) {
+          clearEl.style[applied] = '';
+        }
+      }
+      appliedPreviewProps = {};
+      return;
+    }
+    if (data.type === 'measure-doc') {
+      measureReply(
+        data.requestId,
+        true,
+        null,
+        {},
+        {
+          scrollHeight: document.documentElement.scrollHeight,
+          bodyScrollHeight: document.body ? document.body.scrollHeight : 0
+        }
+      );
+      return;
+    }
+    if (data.type !== 'measure' || !data.requestId || !data.nodeId) return;
+    var el = document.querySelector('[data-qid="' + data.nodeId + '"]');
+    if (!el) {
+      measureReply(data.requestId, false, null, {}, null);
+      return;
+    }
+    var box = el.getBoundingClientRect();
+    measureReply(
+      data.requestId,
+      true,
+      { top: box.top, left: box.left, width: box.width, height: box.height },
+      styleSnapshot(el, data.styleProps),
+      null
+    );
+  });`
+
 const EDITOR_SCRIPT = `<script>
 (function () {
 ${POST_TO_PARENT}
+${MEASURE_HANDLER}
   document.documentElement.style.userSelect = 'none';
   document.documentElement.style.webkitUserSelect = 'none';
   document.addEventListener('click', function (event) {

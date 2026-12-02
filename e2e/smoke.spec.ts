@@ -110,19 +110,22 @@ test('untrusted content opens in the editor with a strict sandbox', async ({ pag
   await expect(page.locator('iframe').first()).toHaveAttribute('sandbox', 'allow-scripts')
 })
 
-test('a locally created project keeps same-origin for evidence measurement', async ({ page }) => {
+test('the editor measures the canvas without same-origin', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => localStorage.clear())
   await page.reload()
 
+  // The canvas runs with an opaque origin: no allow-same-origin anywhere.
   const canvas = page.locator('iframe').first()
-  await expect(canvas).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin')
+  await expect(canvas).toHaveAttribute('sandbox', 'allow-scripts')
   await expect(page.getByText('محتوى غير موثوق')).toHaveCount(0)
 
+  // Evidence measurement still works through the message bridge.
   const frame = page.frameLocator('iframe')
   const node = frame.locator('[data-qid]').nth(1)
   await node.click()
   const overlay = page.locator('[data-overlay="selection"]')
   await expect(overlay).toBeVisible()
   expect(await overlay.evaluate((el) => el.children.length)).toBeGreaterThan(0)
+  await expect(page.locator('.bg-blue-50').first()).toBeVisible()
 })
