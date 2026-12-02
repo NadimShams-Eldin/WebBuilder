@@ -22,18 +22,18 @@
 
 | Metric           | Current (2026-12-02, after A1 + E1–E8 fixes)                                                            | Target                               |
 | ---------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Tests            | 221/221                                                                                                 | لا ينزل                              |
+| Tests            | 229/229 unit + 5/5 e2e                                                              | لا ينزل                                    |
 | E2E tests        | 0                                                                                                       | ≥ 3 مسارات دخانية (C1)               |
-| Test coverage    | 95.26% أسطر / 81.14% فروعًا / 94.51% دوالًا (render.ts 100/95.65/100; projectJson.ts 92.22/64.04/94.74) | لا ينزل؛ ≥ 90% أسطر للمنطق المُختبَر |
+| Test coverage    | 95.31% أسطر / 81.30% فروعًا / 94.23% دوالًا (render.ts 100/95.65/100; sanitize.ts 100/91.92/100) | لا ينزل                                   |
 | Linter errors    | 0                                                                                                       | 0                                    |
 | Linter warnings  | 0                                                                                                       | 0                                    |
 | Type errors      | 0 نظيفة                                                                                                 | 0 (B1)                               |
 | Longest function | 663 سطرًا (`store.ts` creator callback) — لم يتغيّر                                                     | ≤ 120 سطرًا (E9)                     |
 | Largest file     | 867 سطرًا (`store.ts`) — لم يتغيّر                                                                      | ≤ 700 سطر (E9)                       |
-| Dependency vulns | 1 high (Vite 8.3.2)                                                                                     | 0 (A3)                               |
+| Dependency vulns | 0 (A3 أُغلقت)                                                                          | 0                                          |
 | Bundle size      | 484.99 kB JS / 142.56 kB gzip + 97.71 kB ZIP chunk                                                      | تقسيم الحزمة (C2)                    |
 | Node             | `>=20` بينما الاختبارات تطلوب 22.6+                                                                     | `>=22.12.0` (B2)                     |
-| Prettier         | 103 ملفًا يفشل التنسيق                                                                                  | 0 (D1)                               |
+| Prettier         | 0 ملفًا (D1)                                                                                | 0                                          |
 | Largest UI gap   | لم يُقَس                                                                                                | E2E + تقرير حدث                      |
 
 ### Audit Summary
