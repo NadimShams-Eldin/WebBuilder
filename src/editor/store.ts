@@ -1,14 +1,6 @@
 import { create } from 'zustand'
 import { loadChromePrefs, saveChromePrefs, type EditorTheme, type Locale } from './chromePrefs.ts'
 export type { EditorTheme, Locale } from './chromePrefs.ts'
-import {
-  addAssetToProject,
-  insertAssetImage,
-  readFileAsAsset,
-  removeAssetFromProject,
-  renameAssetInProject,
-  replaceAssetInProject,
-} from './assets.ts'
 import { createDemoProject } from './demoProject.ts'
 import { isDemoRequest } from './demoMode.ts'
 import {
@@ -28,9 +20,9 @@ import {
   workspaceList,
   type WorkspacePreset,
 } from './workspaces.ts'
+import type { PublishHrefs } from './share.ts'
 import { loadPersistedSession, savePersistedSession } from './persist.ts'
 import { parseProjectJson, serializeProject } from './projectJson.ts'
-import { publishProject, type PublishHrefs } from './share.ts'
 import {
   canRedo,
   canUndo,
@@ -76,6 +68,7 @@ import {
 } from './tree.ts'
 import type { Asset, NodeStyle, NodeType, Page, Project } from './types.ts'
 import { DEVICE_WIDTHS, loadViewportPrefs, type Device } from './viewport.ts'
+import { createAssetActions } from './storeAssets.ts'
 import { createChromeActions } from './storeChrome.ts'
 import { createViewportActions } from './storeViewport.ts'
 
@@ -253,6 +246,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
       customWorkspace: workspaceRef,
     }),
     ...createViewportActions(set, get),
+    ...createAssetActions(set, get, commit),
     project: initialProject,
     projectTrusted: persisted ? persisted.trusted === true : true,
     selectedId: null,
@@ -607,96 +601,6 @@ export const useEditorStore = create<EditorState>((set, get) => {
       return true
     },
     exportProjectJson: () => serializeProject(get().project),
-    exportSiteZip: async () => {
-      const { project, locale } = get()
-      try {
-        const { downloadSiteZip } = await import('../export/zip.ts')
-        await downloadSiteZip(project)
-        set({ lastInsertError: null })
-        return true
-      } catch {
-        set({ lastInsertError: translate(locale, 'error.export.failed') })
-        return false
-      }
-    },
-    publishSite: async () => {
-      const { project, locale } = get()
-      const origin = typeof window === 'undefined' ? '' : window.location.origin
-      const pathname = typeof window === 'undefined' ? '/' : window.location.pathname
-      try {
-        const result = await publishProject(project, { origin, pathname })
-        if (!result.ok) {
-          set({ lastInsertError: translate(locale, 'error.publish.quota'), publishOpen: true })
-          return false
-        }
-        set({
-          lastInsertError: null,
-          publishOpen: true,
-          lastPublish: { siteId: result.site.id, hrefs: result.hrefs },
-        })
-        return true
-      } catch {
-        set({ lastInsertError: translate(locale, 'error.publish.failed'), publishOpen: true })
-        return false
-      }
-    },
-    addAsset: async (file) => {
-      const locale = get().locale
-      const result = await readFileAsAsset(file)
-      if (!result.ok) {
-        set({ lastInsertError: translate(locale, `error.asset.${result.error}`) })
-        return null
-      }
-      const { project } = get()
-      const next = addAssetToProject(project, result.asset)
-      const asset = next.assets[next.assets.length - 1]
-      commit({ project: next, lastInsertError: null })
-      return asset
-    },
-    removeAsset: (assetId) => {
-      const { project } = get()
-      if (!project.assets.some((asset) => asset.id === assetId)) return false
-      commit({ project: removeAssetFromProject(project, assetId) })
-      return true
-    },
-    renameAsset: (assetId, name) => {
-      const { project } = get()
-      const next = renameAssetInProject(project, assetId, name)
-      if (!next) return false
-      commit({ project: next })
-      return true
-    },
-    replaceAsset: async (assetId, file) => {
-      const locale = get().locale
-      const result = await readFileAsAsset(file)
-      if (!result.ok) {
-        set({ lastInsertError: translate(locale, `error.asset.${result.error}`) })
-        return false
-      }
-      const { project } = get()
-      if (!project.assets.some((asset) => asset.id === assetId)) return false
-      const next = replaceAssetInProject(project, assetId, {
-        mimeType: result.asset.mimeType,
-        src: result.asset.src,
-      })
-      if (!next) return false
-      commit({ project: next, lastInsertError: null })
-      return true
-    },
-    insertAsset: (assetId) => {
-      const { project, selectedId, activePageId, locale } = get()
-      const result = insertAssetImage(project, assetId, selectedId, activePageId)
-      if (!result) {
-        set({ lastInsertError: translate(locale, 'error.insert') })
-        return false
-      }
-      commit({
-        project: result.project,
-        selectedId: result.node.id,
-        lastInsertError: null,
-      })
-      return true
-    },
     undo: () => {
       const state = get()
       const result = undoHistory(
