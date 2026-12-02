@@ -1,0 +1,45 @@
+# Deployment Conventions
+
+## Environments
+
+| Environment | Purpose                | URL / Access            | Deploy Method               |
+| ----------- | ---------------------- | ----------------------- | --------------------------- |
+| Local       | Development            | `http://localhost:5173` | `npm run dev` / `start.bat` |
+| Preview     | Production build check | `http://localhost:4173` | `npm run preview`           |
+| Docker      | Self-hosted production | `http://localhost:8080` | `docker compose up --build` |
+
+## CI/CD Pipeline
+
+- **Platform:** GitHub Actions
+- **Config:** `.github/workflows/ci.yml`
+- **Node:** 22 (project requires 22.12+)
+- **Stages:** `npm ci` → `npm test` → `npm run lint` → `npx tsc -b` → `npm run build`
+- Add coverage, test type-check, and E2E stages in tasks B2 and C1.
+
+## Containerization
+
+- **Dockerfile:** multi-stage — `node:22-alpine` build, `nginx:1.27-alpine` runtime.
+- **Compose:** `docker-compose.yml`, port `8080:80`, `restart: unless-stopped`.
+- **Nginx config:** `docker/nginx.conf`; SPA fallback to `index.html`, immutable caching for `/assets/`.
+- Security headers belong in `docker/nginx.conf` (task B4).
+- Pin base image versions; prefer digests for release builds.
+
+## Release Process
+
+- **Version strategy:** semantic versioning. `package.json` is currently `0.0.0`; task D2 sets the v1 release version.
+- **Changelog:** conventional commits; add release notes when tagging.
+- **Rollback:** redeploy the previous image tag or revert the release commit.
+
+## Environment Variables
+
+- None today. All state is client-side (`localStorage`).
+- Do not introduce secrets into the static bundle. A future backend must supply secrets through environment variables, never `VITE_*` values that ship to the browser.
+
+## Do / Don't
+
+| Do                                  | Don't                                           |
+| ----------------------------------- | ----------------------------------------------- |
+| Build once, serve the same artifact | Build a different bundle per environment        |
+| Keep nginx SPA fallback             | Break deep links on refresh                     |
+| Add cache headers for hashed assets | Cache `index.html` long-term                    |
+| Pin Node 22.12+ in CI and docs      | Claim Node 20 support while tests require 22.6+ |

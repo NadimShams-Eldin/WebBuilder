@@ -1,0 +1,20 @@
+{
+  "github.copilot.chat.codeGeneration.useInstructionFiles": true,
+  "github.copilot.chat.reviewSelection.instructions": [
+    { "file": ".ai/rules/code-style.md" },
+    { "file": ".ai/rules/quality.md" },
+    { "file": ".ai/rules/security.md" }
+  ],
+  "github.copilot.chat.testGeneration.instructions": [{ "file": ".ai/rules/testing.md" }],
+  "github.copilot.chat.commitMessageGeneration.instructions": [
+    {
+      "text": "Conventional commit format: <type>(<scope>): <subject>. Types: feat, fix, refactor, test, chore, docs, perf, ci. Under 72 chars. Include 'Task <ID> from tasks/BACKLOG.md' in the body."
+    }
+  ],
+  "editor.formatOnSave": true,
+  "editor.rulers": [100],
+  "files.eol": "\n",
+  "files.encoding": "utf8",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true
+}

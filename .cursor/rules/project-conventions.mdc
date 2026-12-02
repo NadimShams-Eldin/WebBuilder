@@ -1,0 +1,47 @@
+---
+description: Qitma project coding conventions and quality standards
+globs:
+alwaysApply: true
+---
+
+# قطمة (Qitma) — WebBuilder
+
+> محرّر مواقع ويب يبني HTML/CSS/JS من عناصر أولية، مع كانفا ومعاينة وتصدير ونشر محلي.
+
+## Rules
+
+All coding conventions are in `.ai/rules/`. Read these files before making changes:
+
+- `.ai/rules/project.md` — structure, modules, dependencies
+- `.ai/rules/code-style.md` — formatting, naming, imports
+- `.ai/rules/testing.md` — test framework, coverage
+- `.ai/rules/security.md` — untrusted project data, CSS/URL sanitization, iframes
+- `.ai/rules/quality.md` — complexity limits, hotspots
+- `.ai/rules/deployment.md` — Docker, nginx, CI
+- `.ai/rules/i18n.md` — Arabic/English, RTL, exported language
+
+## Quick Reference
+
+| Action | Command |
+| --- | --- |
+| Build | `npm run build` |
+| Test | `npm test` |
+| Lint | `npm run lint` |
+| Format | `npx prettier --check "src/**/*.{ts,tsx,css}"` |
+| Type check | `npx tsc -b` |
+| Coverage | `node --experimental-strip-types --experimental-test-coverage --test src/editor/*.test.ts src/export/*.test.ts` |
+
+## Quality Limits
+
+- Max function length: 120 lines
+- Max file length: 700 lines
+- Max nesting: 4 levels
+- Max parameters: 4
+- Coverage must not decrease (baseline 94.73% lines)
+- Zero linter warnings
+
+## Security
+
+Treat imported projects and `#q=` share links as untrusted. Sanitize CSS values and URL schemes; never grant `allow-same-origin` to a sandbox running untrusted content.
+
+Tasks: `tasks/BACKLOG.md`.

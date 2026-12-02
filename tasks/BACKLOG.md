@@ -1,0 +1,264 @@
+# Project Tasks
+
+> قطمة (Qitma) — محرّر مواقع ويب عربي/إنجليزي يبني HTML/CSS/JS من عناصر أولية، مع كانفا ومعاينة وتصدير ZIP ونشر محلي.
+> Each task = 1 PR with clear acceptance criteria.
+
+---
+
+## Task Status Legend
+
+| Status | Meaning                    |
+| ------ | -------------------------- |
+| `[ ]`  | not-started                |
+| `[~]`  | in-progress                |
+| `[x]`  | completed                  |
+| `[!]`  | blocked (needs discussion) |
+
+---
+
+## Quality Baseline
+
+قياسات مأخوذة من التدقيق الفعلي في 2026-12-02، وليست من `PROJECT_REPORT.md` وحده.
+
+| Metric           | Current (2026-12-02, after A1 + E1–E8 fixes)                                                       | Target                                     |
+| ---------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Tests            | 221/221                                                                                              | لا ينزل                                    |
+| E2E tests        | 0                                                                                                    | ≥ 3 مسارات دخانية (C1)                     |
+| Test coverage    | 95.26% أسطر / 81.14% فروعًا / 94.51% دوالًا (render.ts 100/95.65/100; projectJson.ts 92.22/64.04/94.74) | لا ينزل؛ ≥ 90% أسطر للمنطق المُختبَر        |
+| Linter errors    | 0                                                                                                    | 0                                          |
+| Linter warnings  | 0                                                                                                    | 0                                          |
+| Type errors      | 0 نظيفة                                                                                             | 0 (B1)                                     |
+| Longest function | 663 سطرًا (`store.ts` creator callback) — لم يتغيّر                                                | ≤ 120 سطرًا (E9)             |
+| Largest file     | 867 سطرًا (`store.ts`) — لم يتغيّر                                                                  | ≤ 700 سطر (E9)                        |
+| Dependency vulns | 1 high (Vite 8.3.2)                                                                                | 0 (A3)                                     |
+| Bundle size      | 484.99 kB JS / 142.56 kB gzip + 97.71 kB ZIP chunk                                                  | تقسيم الحزمة (C2)                  |
+| Node             | `>=20` بينما الاختبارات تطلوب 22.6+                                                                | `>=22.12.0` (B2)                           |
+| Prettier         | 103 ملفًا يفشل التنسيق                                                                            | 0 (D1)                                     |
+| Largest UI gap   | لم يُقَس                                                                                            | E2E + تقرير حدث                             |
+
+### Audit Summary
+
+| Priority | Count | Highlights                                                                                |
+| -------- | ----: | ----------------------------------------------------------------------------------------- |
+| Critical |     2 | XSS عبر `#q=`؛ فشل حفظ صامت عند امتلاء `localStorage`                                     |
+| High     |     7 | عزل iframe/postMessage؛ ثغرة Vite؛ strict؛ أنواع الاختبارات؛ Node؛ لا E2E؛ فك ضغط بلا سقف |
+| Medium   |     6 | تغطية/تنسيق بلا بوابة؛ الحزمة؛ `lang`؛ مخطط بلا إصدار؛ حجم store؛ توثيق قديم              |
+| Low      |     5 | Prettier؛ مكونات ميتة؛ `.editorconfig`؛ إصدار 0.0.0؛ صور Docker                           |
+
+> التقرير الأصلي دقيق وظيفيًا وإحصائيًا، لكنه ليس تدقيق أمان/جودة: لا يذكر XSS ولا فشل الحفظ ولا `npm audit` ولا غياب E2E.
+> A3 مصنفة `High` في `npm audit` لكنها مجدولة في الموجة A لأنها الثغرة الاعتمادية الوحيدة؛ جدول المهام يرفع أولويتها إلى Critical لأغراض الترتيب.
+
+---
+
+## Current Tasks
+
+### Wave A — Critical: تأمين البيانات والعرض
+
+_إغلاق مسارات تنفيذ السكربت وفقدان العمل والثغرة الاعتمادية قبل أي تحسين._
+
+| Status | ID   | Task                                                                | Priority | Size | Dependencies |
+| ------ | ---- | ------------------------------------------------------------------- | -------- | ---- | ------------ |
+| `[ ]`  | `A1` | [تأمين عرض المشاريع غير الموثوقة](A1-secure-untrusted-rendering.md) | Critical | L    | None         |
+| `[ ]`  | `A2` | [حفظ آمن عند نفاد مساحة التخزين](A2-autosave-quota-safety.md)       | Critical | M    | None         |
+| `[ ]`  | `A3` | [ترقية Vite وإغلاق ثغرة audit](A3-upgrade-vite-audit.md)            | Critical | S    | None         |
+
+### Wave B — High: بوابات الجودة والحدود
+
+_فرض الأنواع والتغطية وإصدار Node وسقف المشاركة ورؤوس الأمان._
+
+| Status | ID   | Task                                                          | Priority | Size | Dependencies |
+| ------ | ---- | ------------------------------------------------------------- | -------- | ---- | ------------ |
+| `[ ]`  | `B1` | [تفعيل strict وفحص أنواع الاختبارات](B1-strict-test-types.md) | High     | M    | A1           |
+| `[ ]`  | `B2` | [مواءمة Node وبوابة التغطية](B2-node-coverage-gate.md)        | High     | M    | None         |
+| `[ ]`  | `B3` | [سقف حجم حمولة المشاركة](B3-share-payload-limit.md)           | High     | S    | None         |
+| `[ ]`  | `B4` | [رؤوس أمان وCSP لصورة الإنتاج](B4-security-headers-csp.md)    | High     | M    | A1           |
+
+### Wave C — Medium: أساس قابل للتوسع
+
+_اختبار واجهة حقيقي، فصل حزم، لغة الصفحة المصدَّرة، وتوثيق مطابق للواقع._
+
+| Status | ID   | Task                                                      | Priority | Size | Dependencies          |
+| ------ | ---- | --------------------------------------------------------- | -------- | ---- | --------------------- |
+| `[ ]`  | `C1` | [اختبار E2E دخاني للمحرّر والعارض](C1-e2e-smoke-tests.md) | Medium   | L    | A1, B2                |
+| `[ ]`  | `C2` | [فصل حزمة المحرّر عن حزمة العارض](C2-lazy-site-viewer.md) | Medium   | S    | A1, C1                |
+| `[ ]`  | `C3` | [لغة الصفحة المصدَّرة](C3-exported-page-lang.md)          | Medium   | S    | A1                    |
+| `[ ]`  | `C4` | [تحديث التوثيق بعد التدقيق](C4-refresh-project-docs.md)   | Medium   | S    | A1–A3, B1, B2, C1, C3 |
+
+### Wave D — Low: تنظيف وتقوية (تسلسلي)
+
+_تُنفَّذ بعد A–C. D1 يجب أن تُدمج أولًا لأنها تعيد تنسيق كل الملفات._
+
+| Status | ID   | Task                                                                        | Priority | Size | Dependencies        |
+| ------ | ---- | --------------------------------------------------------------------------- | -------- | ---- | ------------------- |
+| `[ ]`  | `D1` | [توحيد تنسيق Prettier وLF](D1-prettier-normalization.md)                    | Low      | M    | A1–A3, B1–B4, C1–C4 |
+| `[ ]`  | `D2` | [إصدار مخطط المشروع وتوثيق المكونات المهجورة](D2-schema-version-release.md) | Low      | M    | A2, D1              |
+| `[ ]`  | `D3` | [حاجز أخطاء للواجهة](D3-error-boundary.md)                                  | Low      | M    | C1, C2, D1          |
+
+---
+
+## Dependency Graph
+
+```mermaid
+graph LR
+  subgraph "Wave A — Critical"
+    A1
+    A2
+    A3
+  end
+  subgraph "Wave B — High"
+    B1
+    B2
+    B3
+    B4
+  end
+  subgraph "Wave C — Medium"
+    C1
+    C2
+    C3
+    C4
+  end
+  subgraph "Wave D — Low"
+    D1
+    D2
+    D3
+  end
+
+  A1 --> B1
+  A1 --> B4
+  A1 --> C1
+  A1 --> C2
+  A1 --> C3
+  A1 --> C4
+  A2 --> C4
+  A3 --> C4
+  B1 --> C4
+  B2 --> C1
+  B2 --> C4
+  C1 --> C2
+  C1 --> C4
+  C1 --> D3
+  C2 --> D3
+  C3 --> C4
+  A1 --> D1
+  A2 --> D1
+  A3 --> D1
+  B1 --> D1
+  B2 --> D1
+  B3 --> D1
+  B4 --> D1
+  C1 --> D1
+  C2 --> D1
+  C3 --> D1
+  C4 --> D1
+  A2 --> D2
+  D1 --> D2
+  D1 --> D3
+```
+
+> `D1` تعتمد على كل مهام A–C لأنها تعيد تنسيق ملفاتها. `D2` و`D3` مستقلتان عن بعضهما بعد `D1`.
+> **تداخل مرتّب:** `D1` و`D2` كلتاهما تعدّل `package.json`، لكن `D2` تعتمد على `D1` صراحةً، لذا تُدمج `D1` أولًا ولا تُنفَّذ الموجة D بالتوازي.
+
+---
+
+## Verification Commands Reference
+
+```bash
+npm test
+npm run test:coverage      # بعد B2
+npm run test:e2e           # بعد C1
+npm run lint
+npx tsc -b
+npm run format:check       # بعد D1
+npm run build
+npm audit
+```
+
+---
+
+## Guardrails
+
+### PR Size Limits
+
+| Rule                           | Limit     | Action                                                |
+| ------------------------------ | --------- | ----------------------------------------------------- |
+| Max files changed per PR       | 8         | Split into subtasks                                   |
+| Max diff lines (added+removed) | 500       | Split into subtasks                                   |
+| XL task detected               | > 8 files | **STOP and split before coding**                      |
+| Mechanical formatting          | D1 فقط    | استثناء موثق: التغيير كله `prettier --write` بلا منطق |
+
+### Quality Gates (must pass before PR)
+
+| Check        | Command                          | Enforcement                              |
+| ------------ | -------------------------------- | ---------------------------------------- |
+| Linter       | `npm run lint`                   | Zero new warnings                        |
+| Formatter    | `npm run format:check` (بعد D1)  | No unformatted files                     |
+| Type checker | `npx tsc -b`                     | Zero new errors (بعد B1 يشمل الاختبارات) |
+| Build        | `npm run build`                  | Must pass                                |
+| Tests        | `npm test`                       | Must pass                                |
+| Coverage     | `npm run test:coverage` (بعد B2) | No decrease                              |
+| E2E          | `npm run test:e2e` (بعد C1)      | Must pass                                |
+| Security     | `npm audit`                      | 0 high/critical                          |
+
+### Code Complexity Limits
+
+| Metric                 | Limit     | Action                             |
+| ---------------------- | --------- | ---------------------------------- |
+| Function/method length | 120 lines | Extract helper functions           |
+| File length            | 700 lines | Split into modules                 |
+| Nesting depth          | 4 levels  | Use early returns, extract methods |
+| Function parameters    | 4 params  | Use options/config object          |
+| Cyclomatic complexity  | 10 per fn | Simplify branching logic           |
+
+> القيم الحالية في `store.ts` (663/879) و`i18n.ts` (725) تتجاوز الحدود. لا تزدها؛ التفكيك في Future Work.
+
+### Process
+
+| Rule                    | Value                         | Action                                     |
+| ----------------------- | ----------------------------- | ------------------------------------------ |
+| Code review required    | All PRs                       | Required before merge                      |
+| Ambiguity detected      | Missing info                  | **STOP and ask user**                      |
+| Delete components/files | Needs explicit owner approval | Document in `docs/DEPRECATIONS.md` instead |
+| New dependency          | Needs justification           | Check bundle/license/maintenance           |
+| Untrusted project data  | Always sanitize               | CSS values + URL schemes + iframe sandbox  |
+
+---
+
+## Future Work
+
+مرتبة بالأثر، وليست جزءًا من الموجات الحالية:
+
+1. **تفكيك `store.ts`** إلى slices (project/UI/history/persist). المتطلب السابق: اختبارات characterization للأفعال، لأن الملف 879 سطرًا والـ callback 663 سطرًا.
+2. **إزالة `allow-same-origin` من كانفا المحرّر** عبر نقل قياس الأدلة إلى `postMessage` بدل `contentDocument`.
+3. **CSP بدون `'unsafe-inline'`** باستخدام nonce/hash للسكربتات المولّدة داخل `srcdoc`.
+4. **حقل `Project.language`** مستقل عن `theme.direction` (يحل محل حل C3 المؤقت).
+5. **تفكيك `i18n.ts`** (725 سطرًا) إلى ملفات locale، و`demoProject.ts` (587) و`LeftPanel.tsx` (534).
+6. **اختبارات مكوّنات** بـ DOM test runner بعد E2E، خاصة `Canvas` و`LeftPanel` و`MenuBar`.
+7. **حذف المكونات المهجورة** (`AppHeader`, `PageSwitcher`, `ProjectIO`) بعد موافقة المالك؛ D2 يوثّقها فقط.
+8. **نشر سحابي حقيقي** بدل `localStorage`/الرابط المحلي، مع حسابات ومشاركة متعددة.
+9. **قطع إضافية:** Toggle، Tabs، Modal، Carousel.
+10. **تثبيت صور Docker بـ digest** بدل وسوم `node:22-alpine`/`nginx:1.27-alpine`.
+11. **تحديث `PROJECT_REPORT.md`** ليعكس النتائج الأمنية والبوابات الجديدة (الملف خارج المستودع).
+12. **تحسين الأداء** بعد فصل الحزم: قياس LCP/TBT وربما تقسيم إضافي للمكوّنات الثقيلة.
+
+
+---
+
+## Wave E — الإصلاحات الحرجة المستجدة (2026-12-02)
+
+_مراجعة كاملة بأربعة مراجعين متوازيين + تحقّق مستقل بالمتصفح والبوابات. الأسطر `[~]` مُنفّذة في العمل على فرع `hotfix/a1-secure-untrusted-rendering` وغير ملتزمة._
+
+| Status | ID   | Task                                                                 | Priority | Size | Dependencies |
+| ------ | ---- | -------------------------------------------------------------------- | -------- | ---- | ------------ |
+| `[~]` | `E1` | تعقيم معرّفات العُرَّة عند الاستيراد + دفاع في العرض (class/CSS/animation) | Critical | M    | —           |
+| `[~]` | `E2` | عزل معتمِد: إزالة allow-same-origin للمحتوى غير الموثوق (علم ثقة محفوظ + إشعار) | Critical | M    | —           |
+| `[~]` | `E3` | قائمة سماح لأنواع الأصول عند الاستيراد والتصدير + رؤوس أمان في nginx | Critical | M    | —           |
+| `[~]` | `E4` | تعقيم action النموذج (javascript:) | High | S | — |
+| `[~]` | `E5` | سقوف التعشيق وأحجام النصوص/المصفوفات | High | S | — |
+| `[~]` | `E6` | إلغاء المشروع القديم بعد await في addAsset/replaceAsset | High | S | — |
+| `[~]` | `E7` | رفض الإدراج لتحديد عتق من صفحة أخرى بدلاً من العودة الصامتة للجذر | High | S | — |
+| `[~]` | `E8` | تفريغ حالة النوافذ عند دخول المعاينة + ترتيب حرس الاختصارات | Medium | S | — |
+| `[ ]` | `E9` | بوابات الجودة: تقسيم المتجر والمكوّنات + عدم إعادة الرسم لكل كلمة | High | L | — |
+| `[ ]` | `E10` | تصادم معرّفات النشر + عدم حذف مواقع منشورة عند امتلاء الحصة | High | S | — |
+| `[ ]` | `E11` | التربيع في renderExportedPages (حساب renderCss مرة واحدة) | Medium | S | — |
+| `[ ]` | `E12` | إتاحة: مقابض قابلة للوحة المفاتيح + دوالّ الرمح + رؤوس ARIA | Medium | M | — |
+| `[ ]` | `E13` | فحص المراجعة على النموذج المحلّي ollama/qwen2.5-coder:14b قبل اعتماد مهارات التحقّق | Medium | S | — |
