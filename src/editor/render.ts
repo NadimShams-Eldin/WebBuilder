@@ -367,6 +367,7 @@ export function renderPageHtml(
   node: Node,
   mode: PageHtmlMode = 'export',
   page?: Page,
+  precomputedCss?: string,
 ): string {
   const title = page?.name || project.name
   const resolveLinks = mode === 'export'
@@ -382,7 +383,7 @@ export function renderPageHtml(
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${escapeHtml(title)}</title>
 <style>
-${renderCss(project)}${editorChrome}
+${precomputedCss ?? renderCss(project)}${editorChrome}
 </style>
 </head>
 <body>
@@ -426,8 +427,10 @@ export type ExportedPage = {
 }
 
 export function renderExportedPages(project: Project): ExportedPage[] {
+  // The stylesheet is identical for every page: walk the tree once instead of per page.
+  const css = renderCss(project)
   return project.pages.map((page) => ({
     fileName: pageFileName(page),
-    html: renderPageHtml(project, page.root, 'export', page),
+    html: renderPageHtml(project, page.root, 'export', page, css),
   }))
 }

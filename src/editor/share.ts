@@ -34,7 +34,9 @@ function defaultStorage(): StorageLike | null {
 }
 
 export function createPublishId(now = Date.now()): string {
-  return `s${now.toString(36)}`
+  const stamp = now.toString(36)
+  const salt = Math.random().toString(36).slice(2, 6)
+  return `s${stamp}${salt}`
 }
 
 export function bytesToBase64Url(bytes: Uint8Array): string {
@@ -166,6 +168,7 @@ function writeCatalog(sites: PublishedSite[], storage: StorageLike): boolean {
     storage.setItem(PUBLISHED_STORAGE_KEY, JSON.stringify({ sites }))
     return true
   } catch {
+    // Storage is full: never silently drop an existing published site to make room.
     return false
   }
 }
@@ -195,8 +198,7 @@ export function upsertPublishedSite(
       }
   const next = [site, ...sites.filter((item) => item.id !== site.id)].slice(0, MAX_PUBLISHED_SITES)
   if (writeCatalog(next, storage)) return site
-  const trimmed = next.slice(0, Math.max(1, next.length - 1))
-  if (writeCatalog(trimmed, storage)) return site
+  // Report the quota failure to the caller instead of deleting a published site behind the user's back.
   return null
 }
 
