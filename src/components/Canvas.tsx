@@ -89,6 +89,7 @@ function queryGridLines(doc: Document, id: string, rect: OverlayRect): GridLines
 export function Canvas() {
   const { t } = useI18n()
   const project = useEditorStore((s) => s.project)
+  const projectTrusted = useEditorStore((s) => s.projectTrusted)
   const activePageId = useEditorStore((s) => s.activePageId)
   const device = useEditorStore((s) => s.device)
   const zoom = useEditorStore((s) => s.zoom)
@@ -259,6 +260,7 @@ export function Canvas() {
 
   useEffect(() => {
     const onMessage = (event: MessageEvent<CanvasMessage>) => {
+      if (event.source !== iframeRef.current?.contentWindow) return
       if (event.data?.source !== 'qitma-canvas') return
       if (event.data.type === 'navigate' && event.data.pageId) {
         setActivePage(event.data.pageId)
@@ -318,12 +320,17 @@ export function Canvas() {
           ref={iframeRef}
           title={t('header.preview')}
           srcDoc={srcDoc}
-          sandbox="allow-scripts allow-same-origin"
+          sandbox={projectTrusted ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
           className="block h-full w-full border-0 bg-white dark:bg-neutral-900"
           data-device={device}
           data-width={width}
           style={{ pointerEvents: dragging ? 'none' : 'auto' }}
         />
+        {projectTrusted ? null : (
+          <p className="absolute inset-x-0 bottom-0 bg-amber-100 px-2 py-1 text-center text-[11px] text-amber-900">
+            {t('canvas.untrustedNotice')}
+          </p>
+        )}
         {preview ? null : (
         <div
           className="pointer-events-none absolute inset-0 z-[5]"

@@ -103,6 +103,9 @@ export type WorkspaceMode = 'compose' | 'preview'
 
 export type EditorState = {
   project: Project
+  /** true only for projects created inside the app; imported/shared/persisted-unknown
+   *  content is untrusted and must render without iframe allow-same-origin. */
+  projectTrusted: boolean
   selectedId: string | null
   activePageId: string | null
   paletteOpen: boolean
@@ -253,11 +256,12 @@ export const useEditorStore = create<EditorState>((set, get) => {
   const initialProject = persisted?.project ?? createDemoProject()
   const persistProject = (session: { project: Project; activePageId: string | null }) => {
     if (demoMode) return
-    savePersistedSession(session)
+    savePersistedSession({ ...session, trusted: get().projectTrusted })
   }
 
   return {
     project: initialProject,
+    projectTrusted: persisted ? persisted.trusted === true : true,
     selectedId: null,
     activePageId: persisted?.activePageId ?? initialProject.pages[0]?.id ?? null,
     paletteOpen: false,
@@ -291,6 +295,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
         selectedId: null,
         lastInsertError: null,
       })
+      set({ projectTrusted: true })
     },
     setSelectedId: (selectedId) => {
       coalesce = null
@@ -318,6 +323,14 @@ export const useEditorStore = create<EditorState>((set, get) => {
     },
     setWorkspace: (workspace) => {
       coalesce = null
+      if (workspace === 'preview') {
+        set({
+          paletteOpen: false,
+          shortcutsOpen: false,
+          publishOpen: false,
+          styleClipboard: null,
+        })
+      }
       if (workspace === 'preview') {
         set({
           workspace,
@@ -710,6 +723,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
         lastInsertError: null,
         dropPreview: null,
       })
+      set({ projectTrusted: true })
     },
     importProjectJson: (raw) => {
       const { locale } = get()
@@ -725,6 +739,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
         lastInsertError: null,
         dropPreview: null,
       })
+      set({ projectTrusted: false })
       return true
     },
     exportProjectJson: () => serializeProject(get().project),
@@ -762,12 +777,13 @@ export const useEditorStore = create<EditorState>((set, get) => {
       }
     },
     addAsset: async (file) => {
-      const { project, locale } = get()
+      const locale = get().locale
       const result = await readFileAsAsset(file)
       if (!result.ok) {
         set({ lastInsertError: translate(locale, `error.asset.${result.error}`) })
         return null
       }
+      const { project } = get()
       const next = addAssetToProject(project, result.asset)
       const asset = next.assets[next.assets.length - 1]
       commit({ project: next, lastInsertError: null })
@@ -787,12 +803,14 @@ export const useEditorStore = create<EditorState>((set, get) => {
       return true
     },
     replaceAsset: async (assetId, file) => {
-      const { project, locale } = get()
+      const locale = get().locale
       const result = await readFileAsAsset(file)
       if (!result.ok) {
         set({ lastInsertError: translate(locale, `error.asset.${result.error}`) })
         return false
       }
+      const { project } = get()
+      if (!project.assets.some((asset) => asset.id === assetId)) return false
       const next = replaceAssetInProject(project, assetId, {
         mimeType: result.asset.mimeType,
         src: result.asset.src,

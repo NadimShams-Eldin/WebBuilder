@@ -6,19 +6,24 @@ export const PROJECT_STORAGE_KEY = 'qitma-project'
 export type PersistedSession = {
   project: Project
   activePageId: string | null
+  /** true only when the project was produced inside the app and never entered
+   *  from an untrusted source (imported file, share link, published catalog).
+   *  Missing or false means the canvas must run without allow-same-origin. */
+  trusted?: boolean
 }
 
 export function serializeSession(session: PersistedSession): string {
   return JSON.stringify({
     project: session.project,
     activePageId: session.activePageId,
+    trusted: session.trusted === true,
   })
 }
 
 export function parsePersistedSession(raw: string | null): PersistedSession | null {
   if (!raw) return null
   try {
-    const parsed = JSON.parse(raw) as { project?: unknown; activePageId?: unknown }
+    const parsed = JSON.parse(raw) as { project?: unknown; activePageId?: unknown; trusted?: unknown }
     const project = sanitizeProject(parsed.project ?? parsed)
     if (!project) return null
     const activePageId =
@@ -26,7 +31,7 @@ export function parsePersistedSession(raw: string | null): PersistedSession | nu
       project.pages.some((page) => page.id === parsed.activePageId)
         ? parsed.activePageId
         : (project.pages[0]?.id ?? null)
-    return { project, activePageId }
+    return { project, activePageId, trusted: parsed.trusted === true }
   } catch {
     return null
   }
