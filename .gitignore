@@ -30,3 +30,7 @@ dist-ssr
 
 # Platform temp files
 .monkeycode-tmp-files/
+
+test-results/
+playwright-report/
+blob-report/
