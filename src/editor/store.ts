@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { loadChromePrefs, saveChromePrefs, type EditorTheme, type Locale } from './chromePrefs.ts'
+export type { EditorTheme, Locale } from './chromePrefs.ts'
 import {
   addAssetToProject,
   insertAssetImage,
@@ -11,10 +12,6 @@ import {
 import { createDemoProject } from './demoProject.ts'
 import { isDemoRequest } from './demoMode.ts'
 import {
-  clampPanelFontScale,
-  clampPanelWidth,
-  cloneLayout,
-  DEFAULT_LAYOUT,
   loadLayoutPrefs,
   saveLayoutPrefs,
   type Density,
@@ -26,11 +23,8 @@ import {
   type RightTab,
 } from './layoutPrefs.ts'
 import {
-  CUSTOM_WORKSPACE_ID,
-  findWorkspace,
   loadWorkspacesPrefs,
   matchingWorkspaceId,
-  saveWorkspacesPrefs,
   workspaceList,
   type WorkspacePreset,
 } from './workspaces.ts'
@@ -82,6 +76,7 @@ import {
 } from './tree.ts'
 import type { Asset, NodeStyle, NodeType, Page, Project } from './types.ts'
 import { DEVICE_WIDTHS, loadViewportPrefs, type Device } from './viewport.ts'
+import { createChromeActions } from './storeChrome.ts'
 import { createViewportActions } from './storeViewport.ts'
 
 export type { Device }
@@ -192,6 +187,7 @@ export type EditorState = {
 let coalesce: CoalesceState = null
 
 export const useEditorStore = create<EditorState>((set, get) => {
+  const workspaceRef: { current: EditorLayout | null } = { current: null }
   const commit = (
     patch: { project: Project; selectedId?: string | null; activePageId?: string | null } & Record<
       string,
@@ -216,7 +212,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
   const initialChrome = loadChromePrefs()
   const initialLayout = loadLayoutPrefs()
   const initialWorkspaces = loadWorkspacesPrefs()
-  let customWorkspace = initialWorkspaces.custom
+  const customWorkspaceInit = initialWorkspaces.custom
   const activeWorkspaceId =
     matchingWorkspaceId(initialLayout, initialWorkspaces.custom) ?? initialWorkspaces.activeId
   const persistChrome = (theme: EditorTheme, locale: Locale) => {
@@ -234,7 +230,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
   const persistLayout = (state: EditorState) => {
     const layout = layoutOf(state)
     saveLayoutPrefs(layout)
-    const match = workspaceList(customWorkspace).find(
+    const match = workspaceList(customWorkspaceInit).find(
       (item) => JSON.stringify(item.layout) === JSON.stringify(layout),
     )
     if (match && match.id !== state.activeWorkspaceId) set({ activeWorkspaceId: match.id })
@@ -248,6 +244,14 @@ export const useEditorStore = create<EditorState>((set, get) => {
   }
 
   return {
+    ...createChromeActions(set, get, {
+      persistLayout,
+      persistChrome,
+      resetCoalesce: () => {
+        coalesce = null
+      },
+      customWorkspace: workspaceRef,
+    }),
     ...createViewportActions(set, get),
     project: initialProject,
     projectTrusted: persisted ? persisted.trusted === true : true,
@@ -270,7 +274,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
     density: initialLayout.density,
     panelFontScale: initialLayout.panelFontScale,
     activeWorkspaceId,
-    hasCustomWorkspace: customWorkspace !== null,
+    hasCustomWorkspace: customWorkspaceInit !== null,
     dropPreview: null,
     timelineOpen: false,
     playhead: 0,
@@ -290,9 +294,6 @@ export const useEditorStore = create<EditorState>((set, get) => {
       coalesce = null
       set({ selectedId, lastInsertError: null })
     },
-    setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
-    setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
-    setPublishOpen: (publishOpen) => set({ publishOpen }),
     setActivePage: (pageId) => {
       const state = get()
       const page = resolvePage(state.project, pageId)
@@ -300,124 +301,6 @@ export const useEditorStore = create<EditorState>((set, get) => {
       coalesce = null
       set({ activePageId: page.id, selectedId: null, lastInsertError: null, dropPreview: null })
       persistProject({ project: state.project, activePageId: page.id })
-    },
-    setWorkspace: (workspace) => {
-      coalesce = null
-      if (workspace === 'preview') {
-        set({
-          paletteOpen: false,
-          shortcutsOpen: false,
-          publishOpen: false,
-          styleClipboard: null,
-        })
-      }
-      if (workspace === 'preview') {
-        set({
-          workspace,
-          selectedId: null,
-          dropPreview: null,
-          lastInsertError: null,
-          timelineOpen: false,
-          playhead: 0,
-        })
-        return
-      }
-      set({ workspace })
-    },
-    setRightTab: (rightTab) => {
-      set({ rightTab })
-      persistLayout(get())
-    },
-    setLeftTab: (leftTab) => {
-      set({ leftTab })
-      persistLayout(get())
-    },
-    setPanelVisible: (panel, visible) => {
-      set({ panels: { ...get().panels, [panel]: visible } })
-      persistLayout(get())
-    },
-    setPanelWidth: (panel, width) => {
-      const panelWidths = { ...get().panelWidths, [panel]: clampPanelWidth(width) }
-      set({ panelWidths })
-      persistLayout(get())
-    },
-    togglePanel: (panel) => {
-      const panels = get().panels
-      set({ panels: { ...panels, [panel]: !panels[panel] } })
-      persistLayout(get())
-    },
-    setGridOverlay: (gridOverlay) => {
-      set({ gridOverlay })
-      persistLayout(get())
-    },
-    toggleGridOverlay: () => {
-      set({ gridOverlay: !get().gridOverlay })
-      persistLayout(get())
-    },
-    resetLayout: () => {
-      const layout = cloneLayout(DEFAULT_LAYOUT)
-      set({
-        panels: layout.panels,
-        panelWidths: layout.widths,
-        gridOverlay: layout.gridOverlay,
-        leftTab: layout.leftTab,
-        rightTab: layout.rightTab,
-        density: layout.density,
-        panelFontScale: layout.panelFontScale,
-        activeWorkspaceId: matchingWorkspaceId(layout, customWorkspace) ?? 'design',
-      })
-      persistLayout(get())
-    },
-    setDensity: (density) => {
-      set({ density })
-      persistLayout(get())
-    },
-    setPanelFontScale: (scale) => {
-      set({ panelFontScale: clampPanelFontScale(scale) })
-      persistLayout(get())
-    },
-    applyWorkspace: (id) => {
-      const preset = findWorkspace(id, customWorkspace)
-      if (!preset) return false
-      const layout = cloneLayout(preset.layout)
-      set({
-        panels: layout.panels,
-        panelWidths: layout.widths,
-        gridOverlay: layout.gridOverlay,
-        leftTab: layout.leftTab,
-        rightTab: layout.rightTab,
-        density: layout.density,
-        panelFontScale: layout.panelFontScale,
-        activeWorkspaceId: preset.id,
-      })
-      persistLayout(get())
-      saveWorkspacesPrefs({ activeId: preset.id, custom: customWorkspace })
-      return true
-    },
-    saveCustomWorkspace: () => {
-      customWorkspace = cloneLayout(layoutOf(get()))
-      set({
-        hasCustomWorkspace: true,
-        activeWorkspaceId: CUSTOM_WORKSPACE_ID,
-      })
-      saveWorkspacesPrefs({ activeId: CUSTOM_WORKSPACE_ID, custom: customWorkspace })
-    },
-    workspacePresets: () => workspaceList(customWorkspace),
-    setDropPreview: (dropPreview) => set({ dropPreview }),
-    setTimelineOpen: (timelineOpen) =>
-      set({ timelineOpen, playhead: timelineOpen ? get().playhead : 0 }),
-    toggleTimeline: () => {
-      const open = !get().timelineOpen
-      set({ timelineOpen: open, playhead: open ? get().playhead : 0 })
-    },
-    setPlayhead: (seconds) => set({ playhead: Math.max(0, seconds) }),
-    setTheme: (theme) => {
-      persistChrome(theme, get().locale)
-      set({ theme })
-    },
-    setLocale: (locale) => {
-      persistChrome(get().theme, locale)
-      set({ locale })
     },
     addBlock: (type) => {
       const { project, selectedId, activePageId, locale } = get()
