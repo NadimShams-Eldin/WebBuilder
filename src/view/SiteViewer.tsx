@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { loadChromePrefs, localeDir } from '../editor/chromePrefs.ts'
 import { translate } from '../editor/i18n.ts'
 import { resolvePage } from '../editor/pages.ts'
@@ -24,6 +24,7 @@ export function SiteViewer() {
   )
   const [project, setProject] = useState<Project | null>(null)
   const [pageId, setPageId] = useState<string | null>(null)
+  const iframeRef = useRef<HTMLIFrameElement>(null)
 
   useEffect(() => {
     const root = document.documentElement
@@ -66,6 +67,7 @@ export function SiteViewer() {
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
+      if (event.source !== iframeRef.current?.contentWindow) return
       const data = event.data as { source?: string; type?: string; pageId?: string }
       if (data?.source !== 'qitma-canvas' || data.type !== 'navigate' || !data.pageId) return
       setPageId(data.pageId)
@@ -126,9 +128,10 @@ export function SiteViewer() {
       ) : null}
       {status === 'ready' && srcdoc ? (
         <iframe
+          ref={iframeRef}
           title={page?.name ?? project?.name ?? t('app.name')}
           className="min-h-0 w-full flex-1 border-0 bg-white"
-          sandbox="allow-scripts allow-same-origin allow-forms"
+          sandbox="allow-scripts allow-forms"
           srcDoc={srcdoc}
         />
       ) : null}
