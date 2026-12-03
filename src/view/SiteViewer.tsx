@@ -4,10 +4,7 @@ import { translate } from '../editor/i18n.ts'
 import { resolvePage } from '../editor/pages.ts'
 import { savePersistedSession } from '../editor/persist.ts'
 import { renderPageHtml } from '../editor/render.ts'
-import { decodeSharePayload, findPublishedSite, parseShareLocation } from '../editor/share.ts'
-import type { Project } from '../editor/types.ts'
-
-type Status = 'loading' | 'ready' | 'missing'
+import { useSharedProject } from './useSharedProject.ts'
 
 export function SiteViewer() {
   const locale = loadChromePrefs().locale
@@ -15,10 +12,6 @@ export function SiteViewer() {
   const t = (key: string) => translate(locale, key)
   const search = typeof window === 'undefined' ? '' : window.location.search
   const hash = typeof window === 'undefined' ? '' : window.location.hash
-  const [status, setStatus] = useState<Status>(() =>
-    parseShareLocation(search, hash) ? 'loading' : 'missing',
-  )
-  const [project, setProject] = useState<Project | null>(null)
   const [pageId, setPageId] = useState<string | null>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
 
@@ -28,38 +21,8 @@ export function SiteViewer() {
     root.dir = dir
   }, [locale, dir])
 
-  useEffect(() => {
-    const request = parseShareLocation(search, hash)
-    if (!request) return
-    let cancelled = false
-    const load = async () => {
-      if (request.kind === 'catalog') {
-        const site = findPublishedSite(request.id)
-        if (cancelled) return
-        if (!site) {
-          setStatus('missing')
-          return
-        }
-        setProject(site.project)
-        setPageId(site.project.pages[0]?.id ?? null)
-        setStatus('ready')
-        return
-      }
-      const decoded = await decodeSharePayload(request.payload)
-      if (cancelled) return
-      if (!decoded) {
-        setStatus('missing')
-        return
-      }
-      setProject(decoded)
-      setPageId(decoded.pages[0]?.id ?? null)
-      setStatus('ready')
-    }
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [search, hash])
+  const { status, project } = useSharedProject(search, hash)
+  const activePageId = pageId ?? project?.pages[0]?.id ?? null
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -71,8 +34,9 @@ export function SiteViewer() {
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   }, [])
+  void activePageId
 
-  const page = project ? resolvePage(project, pageId) : undefined
+  const page = project ? resolvePage(project, activePageId) : undefined
   const srcdoc = useMemo(() => {
     if (!project || !page) return ''
     return renderPageHtml(project, page.root, 'preview', page)
