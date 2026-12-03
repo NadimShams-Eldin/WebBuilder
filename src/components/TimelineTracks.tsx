@@ -1,4 +1,5 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useI18n } from '../editor/useI18n.ts'
 import {
   addKeyframe,
   moveKeyframe,
@@ -129,6 +130,7 @@ export function TimelineTracks({
   onKeyframes: (track: TimelineTrack, keyframes: AnimationKeyframe[]) => void
   labels: { empty: ReactNode; playhead: ReactNode }
 }) {
+  const { t } = useI18n()
   const rulerRef = useRef<HTMLDivElement>(null)
 
   if (tracks.length === 0) {
@@ -188,7 +190,7 @@ export function TimelineTracks({
               onSelect={() => onSelect(track.id)}
               onTiming={(delay, durationValue) => onTiming(track, delay, durationValue)}
               onKeyframes={(keyframes) => onKeyframes(track, keyframes)}
-              t={(key: string) => key}
+              t={t}
             />
           ))}
           <div
