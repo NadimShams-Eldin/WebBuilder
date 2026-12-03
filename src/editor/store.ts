@@ -37,7 +37,9 @@ import { type DropIntent, type NodePatch } from './tree.ts'
 import type { Asset, NodeStyle, NodeType, Page, Project } from './types.ts'
 import { DEVICE_WIDTHS, loadViewportPrefs, type Device } from './viewport.ts'
 import { createAssetActions } from './storeAssets.ts'
+import { createNodeActions } from './storeNodes.ts'
 import { createProjectActions } from './storeProject.ts'
+import { createSelectionActions } from './storeSelection.ts'
 import { createChromeActions } from './storeChrome.ts'
 import { createViewportActions } from './storeViewport.ts'
 
@@ -225,6 +227,8 @@ export const useEditorStore = create<EditorState>((set, get) => {
     }),
     ...createViewportActions(set, get),
     ...createAssetActions(set, get, commit),
+    ...createNodeActions({ set, get, commit }),
+    ...createSelectionActions({ set, get, commit }),
     ...createProjectActions({
       set,
       get,

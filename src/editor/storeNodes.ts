@@ -1,9 +1,8 @@
 import { translate } from './i18n.ts'
-import { resolvePage } from './pages.ts'
 import { updateComponentInstances } from './components.ts'
+import { resolvePage } from './pages.ts'
 import {
   addNodeToProject,
-  clearPageInProject,
   duplicateNodeInProject,
   findNode,
   findParent,
@@ -33,7 +32,8 @@ export type NodeDeps = {
   commit: CommitFn
 }
 
-/** Everything that adds, moves, duplicates, updates, wraps or deletes nodes. */
+/** Everything that adds, drops, moves, duplicates, updates, wraps or deletes
+ *  nodes: the tree mutations. */
 export function createNodeActions({ set, get, commit }: NodeDeps) {
   return {
     addBlock: (type: NodeType) => {
@@ -97,13 +97,6 @@ export function createNodeActions({ set, get, commit }: NodeDeps) {
         dropPreview: null,
       })
       return true
-    },
-
-    setMultiIds: (ids: string[]) => set({ multiIds: ids }),
-
-    updateSelected: (patch: NodePatch) => {
-      const { selectedId } = get()
-      if (selectedId) get().updateNodeById(selectedId, patch)
     },
 
     updateNodeById: (id: string, patch: NodePatch) => {
@@ -189,58 +182,6 @@ export function createNodeActions({ set, get, commit }: NodeDeps) {
       commit({
         project: result.project,
         selectedId: result.wrapper.id,
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      return true
-    },
-    selectParentOfSelected: () => {
-      const { project, activePageId, selectedId } = get()
-      if (!selectedId) return false
-      const page = resolvePage(project, activePageId)
-      if (!page || page.root.id === selectedId) return false
-      const parent = findParent(page.root, selectedId)
-      if (!parent) return false
-      set({ selectedId: parent.id, lastInsertError: null, dropPreview: null })
-      return true
-    },
-
-    selectFirstChildOfSelected: () => {
-      const { project, activePageId, selectedId } = get()
-      if (!selectedId) return false
-      const page = resolvePage(project, activePageId)
-      const node = page ? findNode(page.root, selectedId) : null
-      const child = node?.children[0]
-      if (!child) return false
-      set({ selectedId: child.id, lastInsertError: null, dropPreview: null })
-      return true
-    },
-
-    copySelectedStyle: () => {
-      const { project, selectedId, activePageId } = get()
-      const page = resolvePage(project, activePageId)
-      const node = page && selectedId ? findNode(page.root, selectedId) : null
-      if (!node) return false
-      set({ styleClipboard: { ...node.style } })
-      return true
-    },
-
-    pasteStyleToSelected: () => {
-      const { styleClipboard, selectedId } = get()
-      if (!styleClipboard || !selectedId) return false
-      get().updateNodeById(selectedId, { style: { ...styleClipboard } })
-      return true
-    },
-
-    clearPage: () => {
-      const { project, activePageId } = get()
-      const page = resolvePage(project, activePageId)
-      if (!page) return false
-      const next = clearPageInProject(project, page.id)
-      if (!next) return false
-      commit({
-        project: next,
-        selectedId: page.root.id,
         lastInsertError: null,
         dropPreview: null,
       })
