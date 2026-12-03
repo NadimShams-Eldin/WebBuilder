@@ -231,9 +231,11 @@ export function sanitizeProject(value: unknown): Project | null {
   }
   const version = asNumber(value.version)
   if (version !== undefined && version > PROJECT_JSON_VERSION) return null
+  const language = value.language === 'ar' || value.language === 'en' ? value.language : undefined
   return {
     id,
     version: PROJECT_JSON_VERSION,
+    language,
     name: asString(value.name, 'Qitma'),
     theme: sanitizeTheme(value.theme),
     pages,

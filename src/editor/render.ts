@@ -13,6 +13,7 @@ import { sanitizeCssValue, sanitizeFontFamily, sanitizeHref, sanitizeMediaSrc } 
 import type { Node, NodeStyle, Page, Project } from './types.ts'
 
 function projectLang(project: Project): 'ar' | 'en' {
+  if (project.language === 'ar' || project.language === 'en') return project.language
   return project.theme.direction === 'ltr' ? 'en' : 'ar'
 }
 

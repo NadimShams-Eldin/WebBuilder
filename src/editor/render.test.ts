@@ -517,6 +517,14 @@ describe('page language', () => {
     assert.equal(html.includes('lang="ar"'), false)
   })
 
+  it('prefers an explicit project language over the direction', () => {
+    const project = projectWith(tree())
+    project.theme = { ...project.theme, direction: 'ltr' }
+    project.language = 'ar'
+    const html = renderPageHtml(project, project.pages[0].root, 'export', project.pages[0])
+    assert.ok(html.includes('<html lang="ar" dir="ltr">'))
+  })
+
   it('applies the same rule to linked pages', () => {
     const project = projectWith(tree())
     const linked = renderLinkedPageHtml(project, project.pages[0], { stylesheetHref: 'styles.css' })

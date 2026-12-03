@@ -131,11 +131,15 @@ export type ComponentDef = {
   root: Node
 }
 
+export type ProjectLanguage = 'ar' | 'en'
+
 export type Project = {
   id: string
   name: string
   /** Schema version written on export/import; absent in older files (upgraded to 1). */
   version?: number
+  /** Content language; falls back to the theme direction when absent. */
+  language?: ProjectLanguage
   theme: Theme
   pages: Page[]
   assets: Asset[]
