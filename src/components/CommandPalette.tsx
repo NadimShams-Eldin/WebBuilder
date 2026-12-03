@@ -50,6 +50,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const listId = useId()
 
   const commands = useMemo<Command[]>(() => {
     const insertCommands: Command[] = NODE_TYPES.map((type) => ({
@@ -326,10 +327,23 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
             onKeyDown={onKeyDown}
             placeholder={t('palette.placeholder')}
             aria-label={t('palette.placeholder')}
+            role="combobox"
+            aria-expanded={visible.length > 0}
+            aria-controls={listId}
+            aria-activedescendant={
+              visible[active] ? `${listId}-option-${visible[active].id}` : undefined
+            }
+            autoComplete="off"
             className="w-full rounded-lg bg-transparent px-3 py-2 text-sm outline-none placeholder:text-neutral-400"
           />
         </div>
-        <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto p-1" role="listbox">
+        <div
+          ref={listRef}
+          id={listId}
+          className="min-h-0 flex-1 overflow-y-auto p-1"
+          role="listbox"
+          aria-label={t('palette.title')}
+        >
           {visible.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-neutral-500">{t('palette.empty')}</p>
           ) : (

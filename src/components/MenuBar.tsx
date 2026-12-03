@@ -23,6 +23,13 @@ export function MenuBar() {
   const { t } = useI18n()
   const [open, setOpen] = useState<string | null>(null)
   const [aboutOpen, setAboutOpen] = useState(false)
+
+  // When a menu opens, move focus to its first enabled item so arrow keys work.
+  useEffect(() => {
+    if (!open) return
+    const item = barRef.current?.querySelector<HTMLElement>('[role="menu"] button:not([disabled])')
+    item?.focus()
+  }, [open])
   const barRef = useRef<HTMLDivElement>(null)
 
   const undo = useEditorStore((s) => s.undo)
@@ -310,6 +317,8 @@ export function MenuBar() {
         <div key={menu.id} className="relative">
           <button
             type="button"
+            aria-haspopup="menu"
+            aria-expanded={open === menu.id}
             className={
               open === menu.id
                 ? 'rounded bg-neutral-100 px-2 py-1 text-xs font-medium text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100'
@@ -317,11 +326,32 @@ export function MenuBar() {
             }
             onClick={() => setOpen(open === menu.id ? null : menu.id)}
             onMouseEnter={() => (open ? setOpen(menu.id) : undefined)}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                setOpen(menu.id)
+              }
+            }}
           >
             {menu.label}
           </button>
           {open === menu.id ? (
-            <div className="absolute start-0 mt-1 min-w-52 rounded-md border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-900">
+            <div
+              role="menu"
+              aria-label={menu.label}
+              className="absolute start-0 mt-1 min-w-52 rounded-md border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
+              onKeyDown={(event) => {
+                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+                event.preventDefault()
+                const items = [...event.currentTarget.querySelectorAll('button:not([disabled])')]
+                const index = items.indexOf(document.activeElement as HTMLButtonElement)
+                const next =
+                  event.key === 'ArrowDown'
+                    ? (items[(index + 1) % items.length] as HTMLElement | undefined)
+                    : (items[(index - 1 + items.length) % items.length] as HTMLElement | undefined)
+                next?.focus()
+              }}
+            >
               {menu.items.map((item, index) =>
                 item.kind === 'separator' ? (
                   <div
@@ -332,6 +362,7 @@ export function MenuBar() {
                   <button
                     key={`${menu.id}-${index}`}
                     type="button"
+                    role="menuitem"
                     disabled={item.disabled}
                     className={
                       item.disabled

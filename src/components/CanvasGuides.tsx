@@ -249,11 +249,22 @@ export function CanvasGuides({
           {lines.vertical.map((left, index) => (
             <div
               key={`divider-${index}`}
-              role="separator"
+              role="slider"
               aria-orientation="vertical"
               aria-label={t('guides.resizeColumn')}
+              aria-valuenow={Math.round(columnSizes[index] ?? 0)}
+              aria-valuemin={24}
+              aria-valuemax={Math.round(rect.width)}
+              tabIndex={0}
               title={t('guides.resizeColumn')}
               data-guide="grid-divider"
+              onKeyDown={(event) => {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                event.preventDefault()
+                const sign = event.key === 'ArrowLeft' ? -1 : 1
+                const sizes = columnSizes.map((size, i) => (i === index ? size + sign * 8 : size))
+                onPreview({ gridTemplateColumns: sizes.map((s) => `${Math.round(s)}px`).join(' ') })
+              }}
               onPointerDown={startTrackDrag('column', index)}
               onPointerMove={onTrackMove}
               onPointerUp={endDrag}
@@ -267,11 +278,22 @@ export function CanvasGuides({
           {lines.horizontal.map((top, index) => (
             <div
               key={`divider-row-${index}`}
-              role="separator"
+              role="slider"
               aria-orientation="horizontal"
               aria-label={t('guides.resizeRow')}
+              aria-valuenow={Math.round(rowSizes[index] ?? 0)}
+              aria-valuemin={24}
+              aria-valuemax={Math.round(rect.height)}
+              tabIndex={0}
               title={t('guides.resizeRow')}
               data-guide="grid-divider-row"
+              onKeyDown={(event) => {
+                if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+                event.preventDefault()
+                const sign = event.key === 'ArrowUp' ? -1 : 1
+                const sizes = rowSizes.map((size, i) => (i === index ? size + sign * 8 : size))
+                onPreview({ gridTemplateRows: sizes.map((s) => `${Math.round(s)}px`).join(' ') })
+              }}
               onPointerDown={startTrackDrag('row', index)}
               onPointerMove={onTrackMove}
               onPointerUp={endDrag}
@@ -339,6 +361,16 @@ export function CanvasGuides({
               className={`${CONTROL_CLASS} cursor-col-resize`}
               role="slider"
               aria-label={t('guides.gap')}
+              aria-valuenow={Math.round(columnGap)}
+              aria-valuemin={0}
+              aria-valuemax={96}
+              tabIndex={0}
+              onKeyDown={(event) => {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                event.preventDefault()
+                const sign = event.key === 'ArrowLeft' ? -1 : 1
+                onPreview({ gap: String(Math.max(0, columnGap + sign * 8)) + 'px' })
+              }}
               title={t('guides.gap')}
               onPointerDown={startGapDrag('grid')}
               onPointerMove={onGapMove}
@@ -397,6 +429,16 @@ export function CanvasGuides({
             className={`${CONTROL_CLASS} cursor-col-resize`}
             role="slider"
             aria-label={t('guides.gap')}
+            aria-valuenow={Math.round(columnGap)}
+            aria-valuemin={0}
+            aria-valuemax={96}
+            tabIndex={0}
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+              event.preventDefault()
+              const sign = event.key === 'ArrowLeft' ? -1 : 1
+              onPreview({ gap: String(Math.max(0, columnGap + sign * 8)) + 'px' })
+            }}
             title={t('guides.gap')}
             onPointerDown={startGapDrag('flex')}
             onPointerMove={onGapMove}

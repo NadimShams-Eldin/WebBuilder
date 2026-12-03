@@ -15,6 +15,9 @@ export function PanelResizer({ panel }: { panel: PanelId }) {
   const togglePanel = useEditorStore((s) => s.togglePanel)
   const dragging = useRef(false)
   const start = useRef({ x: 0, width })
+  const step = (delta: number) => {
+    setPanelWidth(panel, clampPanelWidth(width + delta * widthSign(panel, locale)))
+  }
 
   const finish = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!dragging.current) return
@@ -31,7 +34,17 @@ export function PanelResizer({ panel }: { panel: PanelId }) {
       role="separator"
       aria-orientation="vertical"
       aria-label={t('panel.resize')}
+      aria-valuenow={Math.round(width)}
+      aria-valuemin={260}
+      aria-valuemax={520}
+      tabIndex={0}
       title={t('panel.resize')}
+      onKeyDown={(event) => {
+        const sign = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+        if (sign === 0) return
+        event.preventDefault()
+        step(sign * 16)
+      }}
       onPointerDown={(event) => {
         event.preventDefault()
         event.currentTarget.setPointerCapture(event.pointerId)
