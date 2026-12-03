@@ -60,7 +60,7 @@ if (isSafeHref) {
 ### Type Checker
 
 - TypeScript 6; `npx tsc -b`.
-- `strict` is the target (task B1). Tests get their own config and CI command (task B2).
+- `strict` is enabled (B1) and type-checks tests through `tsconfig.test.json`; CI runs `npm run test:coverage` and `npm run test:e2e` (B2/C1).
 
 ## Coverage Policy
 

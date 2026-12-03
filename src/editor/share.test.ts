@@ -6,6 +6,7 @@ import {
   buildPublishHrefs,
   bytesToBase64Url,
   compressToBase64Url,
+  createPublishId,
   decodeSharePayload,
   decompressFromBase64Url,
   encodeSharePayload,
@@ -140,6 +141,42 @@ describe('share location', () => {
     const local = buildPublishHrefs('https://app.example', '/editor/', 's1', 'too-long', 3)
     assert.equal(local.shareHref, 'https://app.example/editor/?p=s1')
     assert.equal(local.portable, false)
+  })
+})
+
+describe('published catalog quota', () => {
+  it('keeps existing sites when storage is full and reports the failure', () => {
+    const stored = new Map<string, string>()
+    const quotaStorage = {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        // The catalog already exists: every further publish hits the quota.
+        if (stored.size > 0) {
+          const error = new Error('quota')
+          error.name = 'QuotaExceededError'
+          throw error
+        }
+        stored.set(key, value)
+      },
+      removeItem: (key: string) => {
+        stored.delete(key)
+      },
+    }
+    const first = upsertPublishedSite(createProject('موقع ممتلئ'), quotaStorage)
+    assert.ok(first)
+
+    const overflowed = upsertPublishedSite(createProject('موقع ثانٍ'), quotaStorage)
+    assert.equal(overflowed, null)
+
+    const storedSites = loadPublishedSites(quotaStorage)
+    assert.equal(storedSites.length, 1)
+    assert.equal(storedSites[0].name, 'موقع ممتلئ')
+  })
+
+  it('produces a unique id for each publish', () => {
+    const now = 1_700_000_000_000
+    const ids = new Set(Array.from({ length: 50 }, () => createPublishId(now)))
+    assert.equal(ids.size, 50)
   })
 })
 

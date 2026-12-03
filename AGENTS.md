@@ -4,15 +4,16 @@
 
 ## Quick Reference
 
-| Action     | Command                                                                                                         |
-| ---------- | --------------------------------------------------------------------------------------------------------------- |
-| Dev        | `npm run dev`                                                                                                   |
-| Build      | `npm run build`                                                                                                 |
-| Test       | `npm test`                                                                                                      |
-| Lint       | `npm run lint`                                                                                                  |
-| Format     | `npx prettier --check "src/**/*.{ts,tsx,css}"`                                                                  |
-| Type check | `npx tsc -b`                                                                                                    |
-| Coverage   | `node --experimental-strip-types --experimental-test-coverage --test src/editor/*.test.ts src/export/*.test.ts` |
+| Action     | Command                                                                  |
+| ---------- | ------------------------------------------------------------------------ |
+| Dev        | `npm run dev`                                                            |
+| Build      | `npm run build`                                                          |
+| Test       | `npm test`                                                               |
+| Coverage   | `npm run test:coverage` (gates 90% lines / 75% branches / 90% functions) |
+| E2E        | `npm run test:e2e` (Playwright)                                          |
+| Lint       | `npm run lint`                                                           |
+| Format     | `npx prettier --check .`                                                 |
+| Type check | `npx tsc -b` (strict, tests included)                                    |
 
 Requires Node 22.12+.
 
@@ -42,10 +43,10 @@ Before every commit, run all quality checks. Key limits:
 - Max file length: 700 lines
 - Max nesting: 4 levels
 - Max parameters: 4
-- Coverage must not decrease (baseline: 94.73% lines for tested logic)
-- Zero linter warnings; `strict` TypeScript is the target (task B1)
+- Coverage must not decrease (current: 95.26% lines / 80.27% branches for tested logic)
+- Zero linter warnings; `strict` TypeScript is on and type-checks tests too (B1)
 
-**Security:** treat imported projects and `#q=` share links as untrusted. Sanitize CSS values and URL schemes, and never grant `allow-same-origin` to a sandbox running untrusted project content.
+**Security:** treat imported projects and `#q=` share links as untrusted. Sanitize CSS values and URL schemes, cap payload sizes, and never grant `allow-same-origin` to a sandbox running untrusted project content — the share viewer runs without it; the editor canvas keeps it only for `contentDocument` evidence measurement (Future Work).
 
 ## Tasks
 

@@ -34,13 +34,18 @@ Project JSON is untrusted input. It can arrive from a file import, a `#q=` share
 - Run `npm audit` before releases and after dependency upgrades.
 - Patch high/critical vulnerabilities in the current cycle; do not merge with a known high vulnerability.
 
-## Current Gaps (fix in Wave A)
+## Verified Controls (2026-12)
 
-- Raw CSS values can break out of `<style>` (task A1).
-- The share viewer uses `allow-scripts allow-same-origin` (task A1).
-- `postMessage` uses `'*'` and the parent checks only a `source` string (task A1).
-- Autosave ignores quota failures (task A2).
-- `npm audit` reports one high Vite advisory (task A3).
+Closed with tests (unit + browser) — do not reintroduce:
+
+- CSS/theme/URL sanitization and node-id validation on import and render (A1): `src/editor/sanitize.ts` is the single gate; a hostile `#q=` link renders no script, and node ids cannot break out of `class` or CSS selectors.
+- The share viewer runs without `allow-same-origin`, and every `message` consumer validates `event.source` (A1/E2); the editor canvas moved to a message bridge and no longer requests same-origin at all (E2).
+- Share payloads are bounded on both ends: `MAX_SHARE_HASH_LENGTH` on the hash and `MAX_SHARE_DECODED_BYTES` on decompression, so a gzip bomb returns `null` instead of freezing the tab (B3).
+- Autosave failures surface in the status bar with an export action (A2); publishing never deletes an existing site to make room (E10).
+- `npm audit` reports 0 high vulnerabilities (A3).
+- Production image sends nosniff, Referrer-Policy, Permissions-Policy, `X-Frame-Options SAMEORIGIN` and a CSP (B4); `script-src`/`style-src` keep `'unsafe-inline'` only because generated `srcdoc` documents inherit the policy — nonces/hashes are Future Work.
+
+Still open (Future Work in `tasks/BACKLOG.md`): moving the canvas `contentDocument` evidence measurement is done; async/event-handler errors are not yet caught by the boundary (D3 covers render errors only).
 
 ## Do / Don't
 

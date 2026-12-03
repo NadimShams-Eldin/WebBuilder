@@ -13,8 +13,8 @@
 - **Platform:** GitHub Actions
 - **Config:** `.github/workflows/ci.yml`
 - **Node:** 22 (project requires 22.12+)
-- **Stages:** `npm ci` → `npm test` → `npm run lint` → `npx tsc -b` → `npm run build`
-- Add coverage, test type-check, and E2E stages in tasks B2 and C1.
+- **Stages:** `npm ci` → `npm run test:coverage` → `npm run lint` → `npx tsc -b` → `npm run build` → `npm audit --omit=dev` → `npx playwright install --with-deps chromium` → `npm run test:e2e`
+- Format gate (`npx prettier --check .`) joins CI with D1.
 
 ## Containerization
 
