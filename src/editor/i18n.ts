@@ -5,6 +5,12 @@ const ar: Record<string, string> = {
   'header.compose': 'لوحة التركيب',
   'header.preview': 'معاينة حية',
   'canvas.untrustedNotice': 'محتوى غير موثوق: يُشغّل بعزل مشدّد',
+  'error.boundary.title': 'حدث خطأ غير متوقّع في الواجهة',
+  'error.boundary.body':
+    'تعذّرت الواجهة عن العمل بعد خطأ. يمكنك إعادة المحاولة، أو تنزيل نسخة احتياطية من مشروعك حتى لا تفقده.',
+  'action.reload': 'إعادة التحميل',
+  'action.downloadBackup': 'تنزيل نسخة احتياطية',
+  'action.retry': 'المحاولة مرة أخرى',
   'error.save.quota':
     'تعذّر حفظ المشروع تلقائيًا: مساحة التخزين المحلية ممتلئة. صدّر نسخة حتى لا تفقد العمل.',
   'error.save.unavailable':
@@ -371,6 +377,12 @@ const en: Record<string, string> = {
   'header.compose': 'Composer',
   'header.preview': 'Live preview',
   'canvas.untrustedNotice': 'Untrusted content: running under a hardened sandbox',
+  'error.boundary.title': 'The interface hit an unexpected error',
+  'error.boundary.body':
+    'The interface stopped after an error. You can retry, or download a backup of your project so it is not lost.',
+  'action.reload': 'Reload',
+  'action.downloadBackup': 'Download backup',
+  'action.retry': 'Try again',
   'error.save.quota':
     'Saving stopped: browser storage is full. Export a copy so your work is not lost.',
   'error.save.unavailable':
