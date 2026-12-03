@@ -3,7 +3,7 @@ import { describe, it, beforeEach } from 'node:test'
 import { filterStyle, isAllowedCssProp, toKebabCase } from './cssWhitelist.ts'
 import { createNode, isContainerType, resetNodeIdSeq } from './createNode.ts'
 import { createProject } from './createProject.ts'
-import { renderCss, renderHtml, renderPageHtml } from './render.ts'
+import { renderCss, renderHtml, renderLinkedPageHtml, renderPageHtml } from './render.ts'
 import type { Node, Project } from './types.ts'
 
 function tree(): Node {
@@ -499,6 +499,32 @@ describe('untrusted rendering', () => {
     assert.equal(html.includes('<script>alert(1)</script>'), false)
     assert.equal(html.includes('javascript:'), false)
     assert.equal(html.includes('</style><script>'), false)
+  })
+})
+
+describe('page language', () => {
+  it('marks an RTL project as Arabic', () => {
+    const project = projectWith(tree())
+    const html = renderPageHtml(project, project.pages[0].root, 'export', project.pages[0])
+    assert.ok(html.includes('<html lang="ar" dir="rtl">'))
+  })
+
+  it('marks an LTR project as English', () => {
+    const project = projectWith(tree())
+    project.theme = { ...project.theme, direction: 'ltr' }
+    const html = renderPageHtml(project, project.pages[0].root, 'export', project.pages[0])
+    assert.ok(html.includes('<html lang="en" dir="ltr">'))
+    assert.equal(html.includes('lang="ar"'), false)
+  })
+
+  it('applies the same rule to linked pages', () => {
+    const project = projectWith(tree())
+    const linked = renderLinkedPageHtml(project, project.pages[0], { stylesheetHref: 'styles.css' })
+    assert.ok(linked.includes('<html lang="ar" dir="rtl">'))
+    const ltr = { ...project, theme: { ...project.theme, direction: 'ltr' as const } }
+    const ltrLinked = renderLinkedPageHtml(ltr, ltr.pages[0], { stylesheetHref: 'styles.css' })
+    assert.ok(ltrLinked.includes('<html lang="en" dir="ltr">'))
+    assert.equal(ltrLinked.includes('lang="ar"'), false)
   })
 })
 

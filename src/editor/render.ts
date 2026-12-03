@@ -12,6 +12,10 @@ import { pageFileName, resolveHref } from './pages.ts'
 import { sanitizeCssValue, sanitizeFontFamily, sanitizeHref, sanitizeMediaSrc } from './sanitize.ts'
 import type { Node, NodeStyle, Page, Project } from './types.ts'
 
+function projectLang(project: Project): 'ar' | 'en' {
+  return project.theme.direction === 'ltr' ? 'en' : 'ar'
+}
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
@@ -377,7 +381,7 @@ export function renderPageHtml(
       ? '\nhtml, body { user-select: none; -webkit-user-select: none; cursor: default; }'
       : ''
   return `<!DOCTYPE html>
-<html lang="ar" dir="${project.theme.direction}">
+<html lang="${projectLang(project)}" dir="${project.theme.direction}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -408,7 +412,7 @@ export function renderLinkedPageHtml(
     ? `<script src="${escapeAttr(options.scriptHref)}"></script>\n`
     : ''
   return `<!DOCTYPE html>
-<html lang="ar" dir="${project.theme.direction}">
+<html lang="${projectLang(project)}" dir="${project.theme.direction}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
