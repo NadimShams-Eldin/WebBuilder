@@ -72,17 +72,15 @@ export function Canvas() {
     device,
     dropPreview,
     srcDoc,
-    actions: {
-      // selecting in the canvas also reveals the outline, so the selection is
-      // visible in the tree as well as on the page
-      onSelect: (id) => {
-        setSelectedId(id)
-        if (id) setRightTab('outline')
-      },
-      onHover: () => {},
-      onNavigate: (pageId) => setActivePage(pageId),
-      onContextMenu: (id, x, y) => openMenu(id, x, y),
+    // selecting in the canvas also reveals the outline, so the selection is
+    // visible in the tree as well as on the page
+    onSelect: (id: string | null) => {
+      setSelectedId(id)
+      if (id) setRightTab('outline')
     },
+    onHover: () => {},
+    onNavigate: (pageId: string) => setActivePage(pageId),
+    onContextMenu: (id: string | null, x: number, y: number) => openMenu(id, x, y),
   })
   useTimelineScrub(preview ? null : frameEl)
 

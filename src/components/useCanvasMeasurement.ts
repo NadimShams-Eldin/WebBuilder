@@ -1,12 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useDndContext } from '@dnd-kit/core'
 import { boxModelFromRect, readBoxSides, type BoxModel } from '../editor/boxModel.ts'
 import { collectEmptyContainerIds, gridOverlayLines } from '../editor/canvasGuides.ts'
-import { registerCanvasIframe } from '../editor/dnd.ts'
 import { indicatorBox, type IndicatorBox } from '../editor/drop.ts'
-import { createMeasureClient, type MeasuredNode } from '../editor/measureBridge.ts'
+import type { MeasuredNode } from '../editor/measureBridge.ts'
 import { findParent, type DropIntent } from '../editor/tree.ts'
 import type { Node } from '../editor/types.ts'
+import { useCanvasMessages } from './useCanvasMessages'
+import { useMeasureClient } from './useMeasureClient'
+
+/** What the canvas asks the shell to do when the document sends an event. */
+export type CanvasActions = {
+  onSelect: (id: string | null) => void
+  onHover: (id: string | null) => void
+  onNavigate: (pageId: string) => void
+  onContextMenu: (id: string | null, x: number, y: number) => void
+}
 
 export type OverlayRect = { top: number; left: number; width: number; height: number }
 
@@ -47,8 +56,6 @@ const ZERO_BOX_SIDES = {
   padding: { top: 0, right: 0, bottom: 0, left: 0 },
   border: { top: 0, right: 0, bottom: 0, left: 0 },
 }
-
-type MeasureClient = ReturnType<typeof createMeasureClient>
 
 function parseGap(value: string): number {
   const n = Number.parseFloat(value)
@@ -94,14 +101,6 @@ function gridLinesFromStyles(rect: OverlayRect, styles: Record<string, string>):
   return lines
 }
 
-/** What the canvas asks the app to do when the document sends an event. */
-export type CanvasActions = {
-  onSelect: (id: string | null) => void
-  onHover: (id: string | null) => void
-  onNavigate: (pageId: string) => void
-  onContextMenu: (id: string | null, x: number, y: number) => void
-}
-
 export type CanvasMeasurement = {
   frameEl: HTMLIFrameElement | null
   postToFrame: (message: unknown) => void
@@ -121,12 +120,10 @@ export type CanvasMeasurement = {
 }
 
 /**
- * Everything the canvas learns from the document inside the iframe.
- *
- * The iframe is sandboxed without allow-same-origin, so every rectangle comes
- * from the postMessage bridge in measureBridge.ts: this hook owns the client,
- * keeps the measured rectangles, and re-measures when the document, the
- * selection, the hover, the drop preview or the zoom change.
+ * Keeps the rectangles the canvas overlays draw, measured from the sandboxed
+ * document through useMeasureClient. Each pass re-runs when its inputs change
+ * (document reload, selection, hover, drop preview, zoom), because a reload
+ * replaces the document the rectangles came from.
  */
 export function useCanvasMeasurement({
   page,
@@ -136,7 +133,9 @@ export function useCanvasMeasurement({
   device,
   dropPreview,
   srcDoc,
-  actions,
+  onSelect,
+  onNavigate,
+  onContextMenu,
 }: {
   page: { root: Node } | null | undefined
   selectedId: string | null
@@ -145,12 +144,16 @@ export function useCanvasMeasurement({
   device: 'desktop' | 'tablet' | 'phone'
   dropPreview: DropIntent | null
   srcDoc: string
-  actions: CanvasActions
+  onSelect: (id: string | null) => void
+  onHover: (id: string | null) => void
+  onNavigate: (pageId: string) => void
+  onContextMenu: (id: string | null, x: number, y: number) => void
 }): CanvasMeasurement {
-  const iframeRef = useRef<HTMLIFrameElement>(null)
+  const { active } = useDndContext()
+  const dragging = Boolean(active)
+  const { frameEl, withMeasure, postToFrame, iframeRef } = useMeasureClient(dragging)
+
   const [selectedStyles, setSelectedStyles] = useState<Record<string, string>>({})
-  const measureRef = useRef<MeasureClient | null>(null)
-  const [frameEl, setFrameEl] = useState<HTMLIFrameElement | null>(null)
   const [frameHeight, setFrameHeight] = useState(720)
   const [overlay, setOverlay] = useState<OverlayRect | null>(null)
   const [boxModel, setBoxModel] = useState<BoxModel | null>(null)
@@ -164,21 +167,7 @@ export function useCanvasMeasurement({
   const [gridLines, setGridLines] = useState<GridLines | null>(null)
   const [dropBox, setDropBox] = useState<IndicatorBox | null>(null)
   const [altDown, setAltDown] = useState(false)
-  const { active } = useDndContext()
-  const dragging = Boolean(active)
   const activeHoverId = preview || dragging ? null : hoveredId
-
-  const withMeasure = useCallback((run: (client: MeasureClient) => void) => {
-    const client = measureRef.current
-    if (client) run(client)
-  }, [])
-
-  const postToFrame = useCallback(
-    (message: unknown) => {
-      frameEl?.contentWindow?.postMessage(message, '*')
-    },
-    [frameEl],
-  )
 
   const syncHeight = useCallback(() => {
     withMeasure((client) => {
@@ -189,7 +178,7 @@ export function useCanvasMeasurement({
     })
   }, [withMeasure])
 
-  const syncOverlay = useCallback(() => {
+  const syncSelection = useCallback(() => {
     if (!selectedId || preview) {
       setOverlay(null)
       setBoxModel(null)
@@ -274,27 +263,13 @@ export function useCanvasMeasurement({
     })
   }, [dropPreview, preview, withMeasure])
 
-  // the measure client lives as long as the iframe does
+  // the document reloaded: every rectangle is stale, so measure everything again
   useEffect(() => {
-    const frame = iframeRef.current
-    setFrameEl(frame)
-    registerCanvasIframe(frame)
-    measureRef.current = createMeasureClient((message) => {
-      iframeRef.current?.contentWindow?.postMessage(message, '*')
-    })
-    return () => {
-      registerCanvasIframe(null)
-      measureRef.current = null
-    }
-  }, [iframeRef])
-
-  useEffect(() => {
-    const iframe = iframeRef.current
+    const iframe = frameEl
     if (!iframe) return
-
     const syncAll = () => {
       syncHeight()
-      syncOverlay()
+      syncSelection()
       syncHover()
       syncEmpty()
       syncDrop()
@@ -306,11 +281,15 @@ export function useCanvasMeasurement({
     iframe.addEventListener('load', onLoad)
     onLoad()
     return () => iframe.removeEventListener('load', onLoad)
-  }, [srcDoc, syncHeight, syncOverlay, syncHover, syncEmpty, syncDrop])
+    // frameEl is the same element for the life of the document; srcDoc is what
+    // actually changes it, so it is the reload signal
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [srcDoc, syncHeight, syncSelection, syncHover, syncEmpty, syncDrop])
 
+  // zoom and device change the frame's box, so re-measure on the next tick
   useEffect(() => {
-    void Promise.resolve().then(() => syncOverlay())
-  }, [syncOverlay, zoom, device])
+    void Promise.resolve().then(() => syncSelection())
+  }, [syncSelection, zoom, device])
 
   useEffect(() => {
     void Promise.resolve().then(() => syncHover())
@@ -337,45 +316,30 @@ export function useCanvasMeasurement({
     }
   }, [])
 
+  // the measure client settles its own replies first, so it is checked before
+  // the document events are interpreted
+  useCanvasMessages({
+    iframeRef,
+    preview,
+    zoom,
+    pageRootId: page?.root.id,
+    onSelect,
+    onHover: setHoveredId,
+    onNavigate,
+    onContextMenu,
+    onModifier: setAltDown,
+  })
+
+  // the measure client settles its own replies first: a message that answers a
+  // pending request must not also be treated as a canvas event
   useEffect(() => {
-    const onMessage = (event: MessageEvent<CanvasMessage>) => {
+    const onReply = (event: MessageEvent<CanvasMessage>) => {
       if (event.source !== iframeRef.current?.contentWindow) return
-      let handled = false
-      withMeasure((client) => {
-        handled = client.handleMessage(event)
-      })
-      if (handled) return
-      if (event.data?.source !== 'qitma-canvas') return
-      if (event.data.type === 'navigate' && event.data.pageId) {
-        actions.onNavigate(event.data.pageId)
-        return
-      }
-      if (preview) return
-      if (event.data.type === 'modifier') {
-        setAltDown(Boolean(event.data.alt))
-        return
-      }
-      if (event.data.type === 'contextmenu') {
-        const frame = iframeRef.current
-        if (!frame) return
-        const bounds = frame.getBoundingClientRect()
-        actions.onContextMenu(
-          event.data.id ?? page?.root.id ?? null,
-          bounds.left + (event.data.x ?? 0) * zoom,
-          bounds.top + (event.data.y ?? 0) * zoom,
-        )
-        return
-      }
-      if (event.data.type === 'hover') {
-        setHoveredId(event.data.id ?? null)
-        return
-      }
-      if (event.data.type !== 'select') return
-      actions.onSelect(event.data.id ?? null)
+      withMeasure((client) => client.handleMessage(event))
     }
-    window.addEventListener('message', onMessage)
-    return () => window.removeEventListener('message', onMessage)
-  }, [preview, withMeasure, actions, zoom, page?.root.id])
+    window.addEventListener('message', onReply)
+    return () => window.removeEventListener('message', onReply)
+  }, [iframeRef, withMeasure])
 
   return {
     frameEl,
@@ -395,6 +359,3 @@ export function useCanvasMeasurement({
     iframeRef,
   }
 }
-
-/** The measure client is created once per iframe: it must not outlive the
- *  document it talks to, so the hook owns its lifetime. */
