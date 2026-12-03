@@ -21,7 +21,7 @@
 - **Dockerfile:** multi-stage — `node:22-alpine` build, `nginx:1.27-alpine` runtime.
 - **Compose:** `docker-compose.yml`, port `8080:80`, `restart: unless-stopped`.
 - **Nginx config:** `docker/nginx.conf`; SPA fallback to `index.html`, immutable caching for `/assets/`.
-- Security headers belong in `docker/nginx.conf` (task B4).
+- Security headers live in `docker/security-headers.conf` and are included from `docker/nginx.conf` at the server level AND inside `location /assets/` (nginx does not inherit add_header when a location defines its own). The CSP keeps `'unsafe-inline'` for scripts and styles because the canvas and the share viewer generate srcdoc documents that inherit the policy; replacing it with nonces/hashes is Future Work (B4).
 - Pin base image versions; prefer digests for release builds.
 
 ## Release Process

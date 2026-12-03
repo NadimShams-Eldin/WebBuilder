@@ -20,21 +20,21 @@
 
 قياسات مأخوذة من التدقيق الفعلي في 2026-12-02، وليست من `PROJECT_REPORT.md` وحده.
 
-| Metric           | Current (2026-12-02, after A1 + E1–E8 fixes)                                                     | Target                 |
-| ---------------- | ------------------------------------------------------------------------------------------------ | ---------------------- |
-|| Tests            | 262/262 وحدة + 5/5 e2e                                                              | لا ينزل                                    |
-| E2E tests        | 0                                                                                                | ≥ 3 مسارات دخانية (C1) |
-|| Test coverage    | 95.66% أسطر / 80.09% فروعًا / 92.86% دوالًا (persist.ts 86.02/66.67/85.71) | لا ينزل                                   |
-| Linter errors    | 0                                                                                                | 0                      |
-| Linter warnings  | 0                                                                                                | 0                      |
-| Type errors      | 0 نظيفة                                                                                          | 0 (B1)                 |
-| Longest function | 663 سطرًا (`store.ts` creator callback) — لم يتغيّر                                              | ≤ 120 سطرًا (E9)       |
-| Largest file     | 867 سطرًا (`store.ts`) — لم يتغيّر                                                               | ≤ 700 سطر (E9)         |
-| Dependency vulns | 0 (A3 أُغلقت)                                                                                    | 0                      |
-| Bundle size      | 484.99 kB JS / 142.56 kB gzip + 97.71 kB ZIP chunk                                               | تقسيم الحزمة (C2)      |
-| Node             | `>=20` بينما الاختبارات تطلوب 22.6+                                                              | `>=22.12.0` (B2)       |
-| Prettier         | 0 ملفًا (D1)                                                                                     | 0                      |
-| Largest UI gap   | لم يُقَس                                                                                         | E2E + تقرير حدث        |
+| Metric           | Current (2026-12-02, after A1 + E1–E8 fixes)        | Target                                                                     |
+| ---------------- | --------------------------------------------------- | -------------------------------------------------------------------------- |
+|                  | Tests                                               | 262/262 وحدة + 5/5 e2e                                                     | لا ينزل |
+| E2E tests        | 0                                                   | ≥ 3 مسارات دخانية (C1)                                                     |
+|                  | Test coverage                                       | 95.66% أسطر / 80.09% فروعًا / 92.86% دوالًا (persist.ts 86.02/66.67/85.71) | لا ينزل |
+| Linter errors    | 0                                                   | 0                                                                          |
+| Linter warnings  | 0                                                   | 0                                                                          |
+| Type errors      | 0 نظيفة                                             | 0 (B1)                                                                     |
+| Longest function | 663 سطرًا (`store.ts` creator callback) — لم يتغيّر | ≤ 120 سطرًا (E9)                                                           |
+| Largest file     | 867 سطرًا (`store.ts`) — لم يتغيّر                  | ≤ 700 سطر (E9)                                                             |
+| Dependency vulns | 0 (A3 أُغلقت)                                       | 0                                                                          |
+| Bundle size      | 484.99 kB JS / 142.56 kB gzip + 97.71 kB ZIP chunk  | تقسيم الحزمة (C2)                                                          |
+| Node             | `>=20` بينما الاختبارات تطلوب 22.6+                 | `>=22.12.0` (B2)                                                           |
+| Prettier         | 0 ملفًا (D1)                                        | 0                                                                          |
+| Largest UI gap   | لم يُقَس                                            | E2E + تقرير حدث                                                            |
 
 ### Audit Summary
 
@@ -56,22 +56,22 @@
 
 _إغلاق مسارات تنفيذ السكربت وفقدان العمل والثغرة الاعتمادية قبل أي تحسين._
 
-| Status | ID   | Task                                                                | Priority | Size | Dependencies |
-| ------ | ---- | ------------------------------------------------------------------- | -------- | ---- | ------------ |
-| `[ ]`  | `A1` | [تأمين عرض المشاريع غير الموثوقة](A1-secure-untrusted-rendering.md) | Critical | L    | None         |
-| `[ ]`  || `[x]` | `A2` | [حفظ آمن عند نفاد مساحة التخزين](A2-autosave-quota-safety.md)       | Critical | M    | None         |
-| `[ ]`  | `A3` | [ترقية Vite وإغلاق ثغرة audit](A3-upgrade-vite-audit.md)            | Critical | S    | None         |
+| Status | ID   | Task                                                                | Priority | Size                                                          | Dependencies |
+| ------ | ---- | ------------------------------------------------------------------- | -------- | ------------------------------------------------------------- | ------------ |
+| `[ ]`  | `A1` | [تأمين عرض المشاريع غير الموثوقة](A1-secure-untrusted-rendering.md) | Critical | L                                                             | None         |
+| `[ ]`  |      | `[x]`                                                               | `A2`     | [حفظ آمن عند نفاد مساحة التخزين](A2-autosave-quota-safety.md) | Critical     | M   | None |
+| `[ ]`  | `A3` | [ترقية Vite وإغلاق ثغرة audit](A3-upgrade-vite-audit.md)            | Critical | S                                                             | None         |
 
 ### Wave B — High: بوابات الجودة والحدود
 
 _فرض الأنواع والتغطية وإصدار Node وسقف المشاركة ورؤوس الأمان._
 
-| Status | ID   | Task                                                          | Priority | Size | Dependencies |
-| ------ | ---- | ------------------------------------------------------------- | -------- | ---- | ------------ |
-| `[ ]`  | `B1` | [تفعيل strict وفحص أنواع الاختبارات](B1-strict-test-types.md) | High     | M    | A1           |
-| `[ ]`  | `B2` | [مواءمة Node وبوابة التغطية](B2-node-coverage-gate.md)        | High     | M    | None         |
-| `[ ]`  || `[x]` | `B3` | [سقف حجم حمولة المشاركة](B3-share-payload-limit.md)           | High     | S    | None         |
-| `[ ]`  | `B4` | [رؤوس أمان وCSP لصورة الإنتاج](B4-security-headers-csp.md)    | High     | M    | A1           |
+| Status | ID   | Task                                                          | Priority | Size                                                | Dependencies |
+| ------ | ---- | ------------------------------------------------------------- | -------- | --------------------------------------------------- | ------------ |
+| `[ ]`  | `B1` | [تفعيل strict وفحص أنواع الاختبارات](B1-strict-test-types.md) | High     | M                                                   | A1           |
+| `[ ]`  | `B2` | [مواءمة Node وبوابة التغطية](B2-node-coverage-gate.md)        | High     | M                                                   | None         |
+| `[ ]`  |      | `[x]`                                                         | `B3`     | [سقف حجم حمولة المشاركة](B3-share-payload-limit.md) | High         | S   | None |
+| `[ ]`  || `[x]` | `B4` | [رؤوس أمان وCSP لصورة الإنتاج](B4-security-headers-csp.md)    | High     | M                                                   | A1           |
 
 ### Wave C — Medium: أساس قابل للتوسع
 
