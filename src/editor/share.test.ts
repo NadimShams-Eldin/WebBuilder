@@ -12,6 +12,7 @@ import {
   findPublishedSite,
   isShareRequest,
   loadPublishedSites,
+  MAX_SHARE_HASH_LENGTH,
   parseShareLocation,
   publishProject,
   removePublishedSite,
@@ -36,6 +37,49 @@ function memoryStorage(initial: Record<string, string> = {}): {
     },
   }
 }
+
+describe('share payload limits', () => {
+  it('accepts a hash payload exactly at the limit', () => {
+    const payload = 'a'.repeat(MAX_SHARE_HASH_LENGTH)
+    const request = parseShareLocation('', `#${SHARE_HASH_PREFIX}${payload}`)
+    assert.deepEqual(request, { kind: 'payload', payload })
+  })
+
+  it('rejects a hash payload beyond the limit', () => {
+    const request = parseShareLocation(
+      '',
+      `#${SHARE_HASH_PREFIX}${'a'.repeat(MAX_SHARE_HASH_LENGTH + 1)}`,
+    )
+    assert.equal(request, null)
+    assert.equal(
+      isShareRequest('', `#${SHARE_HASH_PREFIX}${'a'.repeat(MAX_SHARE_HASH_LENGTH + 1)}`),
+      false,
+    )
+  })
+
+  it('refuses to decode a payload beyond the hash limit', async () => {
+    const payload = 'a'.repeat(MAX_SHARE_HASH_LENGTH + 1)
+    assert.equal(await decodeSharePayload(payload), null)
+  })
+
+  it('refuses to decompress output beyond a custom byte limit', async () => {
+    const encoded = await compressToBase64Url('مرحبا Qitma '.repeat(100))
+    await assert.rejects(() => decompressFromBase64Url(encoded, 10), /limit|exceed/i)
+  })
+
+  it('rejects a gzip bomb that inflates past the decoded byte limit', async () => {
+    const encoded = await compressToBase64Url('A'.repeat(200_000))
+    assert.equal(await decodeSharePayload(encoded), null)
+  })
+
+  it('still round-trips a normal payload within the limits', async () => {
+    const project = createProject('موقع مشترك')
+    const payload = await encodeSharePayload(project)
+    const decoded = await decodeSharePayload(payload)
+    assert.ok(decoded)
+    assert.equal(decoded.name, 'موقع مشترك')
+  })
+})
 
 describe('share encoding', () => {
   it('round-trips gzip base64url payloads', async () => {
