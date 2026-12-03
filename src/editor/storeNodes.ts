@@ -16,7 +16,7 @@ import {
   type DropIntent,
   type NodePatch,
 } from './tree.ts'
-import type { NodeType, Project } from './types.ts'
+import type { Node, NodeType, Project } from './types.ts'
 import type { EditorState } from './store.ts'
 
 type SetState = (patch: Partial<EditorState>) => void
@@ -25,6 +25,51 @@ type CommitFn = (
   patch: { project: Project } & Record<string, unknown>,
   coalesceId?: string | null,
 ) => void
+
+/**
+ * Removes every id, deepest first: removing a parent first would take its
+ * descendants with it and the later removals would silently do nothing.
+ * Returns the project and whether anything was actually removed.
+ */
+function removeNodesDeepestFirst(
+  project: Project,
+  ids: string[],
+  activePageId: string | null,
+): { project: Project; removed: boolean } {
+  const page = resolvePage(project, activePageId)
+  const root = page?.root ?? null
+  const ordered = root
+    ? [...ids].sort((a, b) => getAncestorIds(root, b).length - getAncestorIds(root, a).length)
+    : [...ids]
+  let next = project
+  let removed = false
+  for (const id of ordered) {
+    const result = removeNodeInProject(next, id, activePageId)
+    if (result) {
+      next = result.project
+      removed = true
+    }
+  }
+  return { project: next, removed }
+}
+
+/** The node the selection should move to after its node was deleted: the
+ *  parent when it survived, otherwise nothing. */
+function survivingParentId(
+  page: Node | null,
+  after: Project,
+  primaryId: string,
+  activePageId: string | null,
+): string | null {
+  if (!page) return null
+  const parentCandidate = findParent(page, primaryId)
+  const nextPage = resolvePage(after, activePageId)
+  const survived =
+    parentCandidate && nextPage && findNode(nextPage.root, parentCandidate.id)
+      ? parentCandidate
+      : null
+  return survived?.id ?? null
+}
 
 export type NodeDeps = {
   set: SetState
@@ -140,34 +185,18 @@ export function createNodeActions({ set, get, commit }: NodeDeps) {
     deleteNodes: (ids: string[]) => {
       const { project, activePageId, locale } = get()
       if (ids.length === 0) return false
-      const page = resolvePage(project, activePageId)
-      const root = page?.root ?? null
-      const ordered = root
-        ? [...ids].sort((a, b) => getAncestorIds(root, b).length - getAncestorIds(root, a).length)
-        : [...ids]
-      let next = project
-      let removed = false
-      for (const id of ordered) {
-        const result = removeNodeInProject(next, id, activePageId)
-        if (result) {
-          next = result.project
-          removed = true
-        }
-      }
-      if (!removed) {
+      const page = resolvePage(project, activePageId)?.root ?? null
+      const removed = removeNodesDeepestFirst(project, ids, activePageId)
+      if (!removed.removed) {
         set({ lastInsertError: translate(locale, 'error.deleteRoot') })
         return false
       }
       const primaryId = ids[ids.length - 1]
-      const parentCandidate = page && primaryId ? findParent(page.root, primaryId) : null
-      const nextPage = resolvePage(next, activePageId)
-      const parent =
-        parentCandidate && nextPage && findNode(nextPage.root, parentCandidate.id)
-          ? parentCandidate
-          : null
       commit({
-        project: next,
-        selectedId: parent?.id ?? null,
+        project: removed.project,
+        selectedId: primaryId
+          ? survivingParentId(page, removed.project, primaryId, activePageId)
+          : null,
         lastInsertError: null,
         dropPreview: null,
       })
