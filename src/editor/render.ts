@@ -354,6 +354,11 @@ ${POST_TO_PARENT}
 })();
 </script>`
 
+/** Exported for the CSP hash generator (scripts/generate-csp-hashes.mjs). */
+export const CANVAS_EDITOR_SCRIPT: string = EDITOR_SCRIPT
+/** Exported for the CSP hash generator (scripts/generate-csp-hashes.mjs). */
+export const CANVAS_PREVIEW_SCRIPT: string = PREVIEW_SCRIPT
+
 function pageRuntimeScript(node: Node): string {
   const scroll = hasScrollAnimation(node)
   const ix = hasInteractions(node)

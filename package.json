@@ -12,7 +12,9 @@
     "check": "npm run test:coverage && npm run lint && tsc -b",
     "setup": "npm install",
     "test:coverage": "node --experimental-strip-types --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=75 --test-coverage-functions=90 --test src/editor/*.test.ts src/export/*.test.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "csp:generate": "node --experimental-strip-types scripts/generate-csp-hashes.mjs",
+    "csp:check": "node --experimental-strip-types scripts/generate-csp-hashes.mjs --check"
   },
   "engines": {
     "node": ">=22.12.0"
