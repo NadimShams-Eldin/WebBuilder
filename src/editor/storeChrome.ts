@@ -44,6 +44,22 @@ export type ChromeDeps = {
 
 /** Modals, workspace mode, tabs, panels, layout, workspaces, timeline and theme. */
 export function createChromeActions(set: SetState, get: GetState, deps: ChromeDeps) {
+  /** Applies a whole layout, naming the workspace it belongs to. Declared
+   *  inside the factory so it can read deps.customWorkspace without taking it
+   *  as another parameter. */
+  const applyLayout = (layout: EditorLayout, workspaceId: string) => {
+    set({
+      panels: layout.panels,
+      panelWidths: layout.widths,
+      gridOverlay: layout.gridOverlay,
+      leftTab: layout.leftTab,
+      rightTab: layout.rightTab,
+      density: layout.density,
+      panelFontScale: layout.panelFontScale,
+      activeWorkspaceId: workspaceId,
+    })
+  }
+
   return {
     setPaletteOpen: (paletteOpen: boolean) => set({ paletteOpen }),
     setShortcutsOpen: (shortcutsOpen: boolean) => set({ shortcutsOpen }),
@@ -103,16 +119,7 @@ export function createChromeActions(set: SetState, get: GetState, deps: ChromeDe
     },
     resetLayout: () => {
       const layout = cloneLayout(DEFAULT_LAYOUT)
-      set({
-        panels: layout.panels,
-        panelWidths: layout.widths,
-        gridOverlay: layout.gridOverlay,
-        leftTab: layout.leftTab,
-        rightTab: layout.rightTab,
-        density: layout.density,
-        panelFontScale: layout.panelFontScale,
-        activeWorkspaceId: matchingWorkspaceId(layout, deps.customWorkspace.current) ?? 'design',
-      })
+      applyLayout(layout, matchingWorkspaceId(layout, deps.customWorkspace.current) ?? 'design')
       deps.persistLayout(get())
     },
     setDensity: (density: Density) => {
@@ -126,17 +133,7 @@ export function createChromeActions(set: SetState, get: GetState, deps: ChromeDe
     applyWorkspace: (id: string) => {
       const preset = findWorkspace(id, deps.customWorkspace.current)
       if (!preset) return false
-      const layout = cloneLayout(preset.layout)
-      set({
-        panels: layout.panels,
-        panelWidths: layout.widths,
-        gridOverlay: layout.gridOverlay,
-        leftTab: layout.leftTab,
-        rightTab: layout.rightTab,
-        density: layout.density,
-        panelFontScale: layout.panelFontScale,
-        activeWorkspaceId: preset.id,
-      })
+      applyLayout(cloneLayout(preset.layout), preset.id)
       deps.persistLayout(get())
       saveWorkspacesPrefs({ activeId: preset.id, custom: deps.customWorkspace.current })
       return true
