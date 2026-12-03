@@ -12,6 +12,27 @@ function Logo() {
   )
 }
 
+/** The demo badge, with the exit that returns to the real editor. */
+function DemoBadge() {
+  const { t } = useI18n()
+  return (
+    <span className="me-2 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+      {t('demo.badge')}
+      <button
+        type="button"
+        title={t('demo.exitHint')}
+        className="rounded-full px-1.5 py-0.5 text-[10px] text-blue-700 underline underline-offset-2 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-blue-900"
+        onClick={() => {
+          const url = withoutDemoHref(window.location.href)
+          window.location.replace(url)
+        }}
+      >
+        {t('demo.exit')}
+      </button>
+    </span>
+  )
+}
+
 export function MenuBar() {
   const { t } = useI18n()
   const [open, setOpen] = useState<string | null>(null)
@@ -53,22 +74,7 @@ export function MenuBar() {
       <span className="me-2 text-xs font-semibold text-neutral-700 dark:text-neutral-200">
         {t('app.name')}
       </span>
-      {demoMode ? (
-        <span className="me-2 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-          {t('demo.badge')}
-          <button
-            type="button"
-            title={t('demo.exitHint')}
-            className="rounded-full px-1.5 py-0.5 text-[10px] text-blue-700 underline underline-offset-2 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-blue-900"
-            onClick={() => {
-              const url = withoutDemoHref(window.location.href)
-              window.location.replace(url)
-            }}
-          >
-            {t('demo.exit')}
-          </button>
-        </span>
-      ) : null}
+      {demoMode ? <DemoBadge /> : null}
 
       {menus.map((menu) => (
         <div key={menu.id} className="relative">
