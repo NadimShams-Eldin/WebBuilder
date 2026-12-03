@@ -12,4 +12,19 @@ export default defineConfig({
     host: true,
     allowedHosts: ['.monkeycode-ai.live'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Keep the vendor runtime and the locale dictionary out of the entry
+        // chunk so the shell can start parsing app code sooner.
+        manualChunks(id) {
+          if (id.includes('node_modules/react') || id.includes('node_modules/scheduler'))
+            return 'vendor-react'
+          if (id.includes('node_modules/zustand')) return 'vendor-state'
+          if (id.includes('src/editor/i18n.ts')) return 'i18n'
+          return undefined
+        },
+      },
+    },
+  },
 })
