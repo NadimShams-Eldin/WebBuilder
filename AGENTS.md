@@ -39,11 +39,11 @@ Read the relevant rule files before changing code.
 
 Before every commit, run all quality checks. Key limits:
 
-- Max function length: 120 lines
-- Max file length: 700 lines
+- Max function length: 120 lines (all components and store slices are inside it as of 2026-12-03)
+- Max file length: 700 lines (largest: nodeDefaults.ts, 156)
 - Max nesting: 4 levels
 - Max parameters: 4
-- Coverage must not decrease (current: 95.26% lines / 80.27% branches for tested logic)
+- Coverage must not decrease (current: 96.18% lines / 81.59% branches / 93.70% functions)
 - Zero linter warnings; `strict` TypeScript is on and type-checks tests too (B1)
 
 **Security:** treat imported projects and `#q=` share links as untrusted. Sanitize CSS values and URL schemes, cap payload sizes, and never grant `allow-same-origin` to a sandbox running untrusted project content — the share viewer runs without it; the editor canvas keeps it only for `contentDocument` evidence measurement (Future Work).
