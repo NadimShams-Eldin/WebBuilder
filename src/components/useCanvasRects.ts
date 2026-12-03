@@ -38,6 +38,7 @@ function parseGap(value: string): number {
   return Number.isFinite(n) ? n : 0
 }
 
+/** Picks the twelve box-model sides out of a measured style map. */
 function readSides(styles: Record<string, string>): Parameters<typeof readBoxSides>[0] {
   const pick = (prop: string) => styles[prop] ?? ''
   return {

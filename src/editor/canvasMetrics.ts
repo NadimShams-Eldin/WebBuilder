@@ -1,0 +1,63 @@
+import { boxModelFromRect, readBoxSides, type BoxModel } from './boxModel.ts'
+import { gridOverlayLines } from './canvasGuides.ts'
+
+export type OverlayRect = { top: number; left: number; width: number; height: number }
+
+export type GridLines = { vertical: number[]; horizontal: number[] }
+
+const ZERO_BOX_SIDES = {
+  margin: { top: 0, right: 0, bottom: 0, left: 0 },
+  padding: { top: 0, right: 0, bottom: 0, left: 0 },
+  border: { top: 0, right: 0, bottom: 0, left: 0 },
+}
+
+/** Reads a css length as a number, treating anything unparseable as 0. */
+export function parseCssGap(value: string): number {
+  const parsed = Number.parseFloat(value)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+/** Picks the twelve box-model sides out of a measured style map. */
+export function readBoxSidesFrom(
+  styles: Record<string, string>,
+): Parameters<typeof readBoxSides>[0] {
+  const pick = (prop: string) => styles[prop] ?? ''
+  return {
+    marginTop: pick('marginTop'),
+    marginRight: pick('marginRight'),
+    marginBottom: pick('marginBottom'),
+    marginLeft: pick('marginLeft'),
+    paddingTop: pick('paddingTop'),
+    paddingRight: pick('paddingRight'),
+    paddingBottom: pick('paddingBottom'),
+    paddingLeft: pick('paddingLeft'),
+    borderTopWidth: pick('borderTopWidth'),
+    borderRightWidth: pick('borderRightWidth'),
+    borderBottomWidth: pick('borderBottomWidth'),
+    borderLeftWidth: pick('borderLeftWidth'),
+  }
+}
+
+/** The box model for a measured rect, falling back to zero sides when the
+ *  browser reports something readBoxSides cannot parse. */
+export function boxModelFrom(rect: OverlayRect, styles: Record<string, string>): BoxModel {
+  try {
+    return boxModelFromRect(rect, readBoxSides(readBoxSidesFrom(styles)))
+  } catch {
+    return boxModelFromRect(rect, ZERO_BOX_SIDES)
+  }
+}
+
+/** Guide lines for a measured rect, or null when it is not a grid at all. */
+export function gridLinesFrom(rect: OverlayRect, styles: Record<string, string>): GridLines | null {
+  if (styles.display !== 'grid' && styles.display !== 'inline-grid') return null
+  const lines = gridOverlayLines(
+    rect,
+    styles.gridTemplateColumns ?? '',
+    styles.gridTemplateRows ?? '',
+    parseCssGap(styles.columnGap ?? '0'),
+    parseCssGap(styles.rowGap ?? '0'),
+  )
+  if (lines.vertical.length === 0 && lines.horizontal.length === 0) return null
+  return lines
+}
