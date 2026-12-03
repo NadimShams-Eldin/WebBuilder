@@ -1,17 +1,11 @@
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from 'react'
+import { useId, useMemo, useRef } from 'react'
 import { localeDir } from '../editor/chromePrefs.ts'
-import { filterCommands, nextCommandIndex } from '../editor/commands.ts'
 import { useEditorStore } from '../editor/store.ts'
 import { useI18n } from '../editor/useI18n.ts'
 import { useProjectIO } from './useProjectIO.ts'
 import { buildPaletteCommands } from './paletteCommands.ts'
+import { PaletteResults } from './PaletteResults'
+import { usePalette } from './usePalette.ts'
 
 export function CommandPalette() {
   const open = useEditorStore((s) => s.paletteOpen)
@@ -21,8 +15,9 @@ export function CommandPalette() {
 }
 
 function PaletteDialog({ onClose }: { onClose: () => void }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const io = useProjectIO()
+  const project = useEditorStore((s) => s.project)
   const addBlock = useEditorStore((s) => s.addBlock)
   const addPage = useEditorStore((s) => s.addPage)
   const togglePanel = useEditorStore((s) => s.togglePanel)
@@ -30,25 +25,18 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const toggleTimeline = useEditorStore((s) => s.toggleTimeline)
   const setWorkspace = useEditorStore((s) => s.setWorkspace)
   const setZoom = useEditorStore((s) => s.setZoom)
-  const locale = useEditorStore((s) => s.locale)
   const applyWorkspace = useEditorStore((s) => s.applyWorkspace)
   const saveCustomWorkspace = useEditorStore((s) => s.saveCustomWorkspace)
   const workspacePresets = useEditorStore((s) => s.workspacePresets)
   const setDensity = useEditorStore((s) => s.setDensity)
-  const project = useEditorStore((s) => s.project)
   const insertComponent = useEditorStore((s) => s.insertComponent)
   const insertAsset = useEditorStore((s) => s.insertAsset)
   const createComponentFromSelected = useEditorStore((s) => s.createComponentFromSelected)
   const setRightTab = useEditorStore((s) => s.setRightTab)
   const setLeftTab = useEditorStore((s) => s.setLeftTab)
   const setPanelVisible = useEditorStore((s) => s.setPanelVisible)
-
-  const [query, setQuery] = useState('')
-  const [active, setActive] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const titleId = useId()
-  const listId = useId()
 
   const commands = useMemo(
     () =>
@@ -103,45 +91,10 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
     ],
   )
 
-  const visible = useMemo(() => filterCommands(commands, query), [commands, query])
-
-  useEffect(() => {
-    inputRef.current?.focus()
-  }, [])
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        onClose()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  useEffect(() => {
-    const item = listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)
-    item?.scrollIntoView({ block: 'nearest' })
-  }, [active])
-
-  const runAt = (index: number) => {
-    const command = visible[index]
-    if (!command || command.disabled) return
-    command.run()
-  }
-
-  const onKeyDown = (event: ReactKeyboardEvent) => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault()
-      setActive((current) => nextCommandIndex(visible, current, event.key === 'ArrowDown' ? 1 : -1))
-      return
-    }
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      runAt(active)
-    }
-  }
+  const palette = usePalette(commands, onClose, (command) => command.run(), inputRef, listRef)
+  const visible = palette.visible
+  const listId = useId()
+  const titleId = useId()
 
   return (
     <div
@@ -163,19 +116,16 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
         <div className="border-b border-neutral-200 p-2 dark:border-neutral-700">
           <input
             ref={inputRef}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value)
-              setActive(0)
-            }}
-            onKeyDown={onKeyDown}
+            value={palette.query}
+            onChange={(event) => palette.changeQuery(event.target.value)}
+            onKeyDown={palette.onKeyDown}
             placeholder={t('palette.placeholder')}
             aria-label={t('palette.placeholder')}
             role="combobox"
             aria-expanded={visible.length > 0}
             aria-controls={listId}
             aria-activedescendant={
-              visible[active] ? `${listId}-option-${visible[active].id}` : undefined
+              visible[palette.active] ? `${listId}-option-${visible[palette.active].id}` : undefined
             }
             autoComplete="off"
             className="w-full rounded-lg bg-transparent px-3 py-2 text-sm outline-none placeholder:text-neutral-400"
@@ -188,51 +138,13 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
           role="listbox"
           aria-label={t('palette.title')}
         >
-          {visible.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-neutral-500">{t('palette.empty')}</p>
-          ) : (
-            visible.map((command, index) => (
-              <button
-                key={command.id}
-                type="button"
-                role="option"
-                aria-selected={index === active}
-                data-index={index}
-                disabled={command.disabled}
-                onPointerEnter={() => setActive(index)}
-                onClick={() => runAt(index)}
-                className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-start text-sm ${
-                  index === active
-                    ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
-                    : 'text-neutral-700 dark:text-neutral-200'
-                } disabled:opacity-40`}
-              >
-                <span className="flex-1 truncate">{command.label}</span>
-                {command.group ? (
-                  <span
-                    className={`shrink-0 text-[11px] ${
-                      index === active
-                        ? 'text-white/70 dark:text-neutral-900/60'
-                        : 'text-neutral-400'
-                    }`}
-                  >
-                    {command.group}
-                  </span>
-                ) : null}
-                {command.shortcut ? (
-                  <kbd
-                    className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] ${
-                      index === active
-                        ? 'border-white/40 text-white/80 dark:border-neutral-900/40 dark:text-neutral-900/70'
-                        : 'border-neutral-300 text-neutral-500 dark:border-neutral-600'
-                    }`}
-                  >
-                    {command.shortcut}
-                  </kbd>
-                ) : null}
-              </button>
-            ))
-          )}
+          <PaletteResults
+            commands={visible}
+            active={palette.active}
+            emptyLabel={t('palette.empty')}
+            onRun={palette.runAt}
+            onActiveChange={palette.setActive}
+          />
         </div>
       </div>
     </div>
