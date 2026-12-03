@@ -3,7 +3,7 @@ import type { MouseEvent as ReactMouseEvent } from 'react'
 import { outlineDragId } from '../editor/dnd.ts'
 import { useI18n } from '../editor/useI18n.ts'
 import type { DropIntent } from '../editor/tree.ts'
-import type { Node, NodeType } from '../editor/types.ts'
+import type { Node } from '../editor/types.ts'
 import { typeBadge } from './layerBadge.ts'
 
 /** One row of the layer tree: collapse toggle, badge, label and dnd handles. */
@@ -159,5 +159,3 @@ export function LayerRow({
     </div>
   )
 }
-
-export type { NodeType }

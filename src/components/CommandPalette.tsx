@@ -91,7 +91,13 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
     ],
   )
 
-  const palette = usePalette(commands, onClose, (command) => command.run(), inputRef, listRef)
+  const palette = usePalette({
+    commands,
+    onClose,
+    onRun: (command) => command.run(),
+    inputRef,
+    listRef,
+  })
   const visible = palette.visible
   const listId = useId()
   const titleId = useId()

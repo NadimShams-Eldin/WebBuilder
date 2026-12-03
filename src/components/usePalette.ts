@@ -12,13 +12,19 @@ import { filterCommands, nextCommandIndex, type CommandItem } from '../editor/co
  * active row stays scrolled into view. The filtered list is derived here
  * because the query lives here.
  */
-export function usePalette<T extends CommandItem>(
-  commands: T[],
-  onClose: () => void,
-  onRun: (command: T) => void,
-  inputRef: RefObject<HTMLInputElement | null>,
-  listRef: RefObject<HTMLDivElement | null>,
-) {
+export function usePalette<T extends CommandItem>({
+  commands,
+  onClose,
+  onRun,
+  inputRef,
+  listRef,
+}: {
+  commands: T[]
+  onClose: () => void
+  onRun: (command: T) => void
+  inputRef: RefObject<HTMLInputElement | null>
+  listRef: RefObject<HTMLDivElement | null>
+}) {
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const visible = filterCommands(commands, query)

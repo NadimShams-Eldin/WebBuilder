@@ -5,8 +5,7 @@ import { collectEmptyContainerIds, gridOverlayLines } from '../editor/canvasGuid
 import { registerCanvasIframe } from '../editor/dnd.ts'
 import { indicatorBox, type IndicatorBox } from '../editor/drop.ts'
 import { createMeasureClient, type MeasuredNode } from '../editor/measureBridge.ts'
-import { findParent } from '../editor/tree.ts'
-import type { DropIntent } from '../editor/tree.ts'
+import { findParent, type DropIntent } from '../editor/tree.ts'
 import type { Node } from '../editor/types.ts'
 
 export type OverlayRect = { top: number; left: number; width: number; height: number }
@@ -397,5 +396,5 @@ export function useCanvasMeasurement({
   }
 }
 
-/** Nothing is re-exported from here: the guides reach the frame through the
- *  postToFrame callback the canvas passes down. */
+/** The measure client is created once per iframe: it must not outlive the
+ *  document it talks to, so the hook owns its lifetime. */

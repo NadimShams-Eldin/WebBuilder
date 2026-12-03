@@ -77,15 +77,19 @@ if (isSafeHref) {
 
 ## Hotspot Tracking
 
-| File                           | Issue                                                  | Lines | Target Task                               |
-| ------------------------------ | ------------------------------------------------------ | ----- | ----------------------------------------- |
-| `src/editor/store.ts`          | Central store; anonymous creator callback is 663 lines | 879   | Future Work (split store into slices)     |
-| `src/editor/i18n.ts`           | Two full dictionaries in one file                      | 725   | Future Work (extract locale files)        |
-| `src/editor/demoProject.ts`    | One large demo builder                                 | 587   | Future Work                               |
-| `src/components/LeftPanel.tsx` | Largest component                                      | 534   | Future Work                               |
-| `src/components/Canvas.tsx`    | Large component with iframe messaging                  | 510   | Keep stable; extract helpers when touched |
-| `src/editor/projectJson.ts`    | Untrusted JSON boundary; branch coverage 57.78%        | 253   | A1, B1                                    |
-| `src/editor/persist.ts`        | Quota handling is silent; branch coverage 42.86%       | 68    | A2                                        |
+| File                           | Issue                                                  | Lines | Target Task                            |
+| ------------------------------ | ------------------------------------------------------ | ----- | -------------------------------------- |
+| `src/editor/store.ts`          | Composes eight action slices; creator callback 289 ln  | 289   | Done (E9)                              |
+| `src/editor/i18n.ts`           | Dictionaries moved to `locales/ar.ts`, `locales/en.ts` | 14    | Done (E9)                              |
+| `src/editor/demoProject.ts`    | Builders moved to `demoSections.ts`                    | 46    | Done (E9)                              |
+| `src/components/LeftPanel.tsx` | Split into Tabs / Body / Fields                        | 45    | Done (E9)                              |
+| `src/components/Canvas.tsx`    | Measurement moved to `useCanvasMeasurement`            | 149   | Over the function limit; next to split |
+| `src/editor/storeNodes.ts`     | `createNodeActions` is 155 lines                       | 190   | Over the function limit; next to split |
+| `src/editor/projectJson.ts`    | Untrusted JSON boundary; branch coverage 57.78%        | 253   | A1, B1                                 |
+| `src/editor/persist.ts`        | Quota handling is silent; branch coverage 42.86%       | 68    | A2                                     |
+
+Functions still over the 120-line limit (2026-12-03): `useCanvasMeasurement` 267,
+`createNodeActions` 155, `LayerRow` 152, `Canvas` 149, `PaletteDialog` 136.
 
 ## Do / Don't
 

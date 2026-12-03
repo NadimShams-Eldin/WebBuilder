@@ -1,7 +1,4 @@
 import {
-  ClearIcon,
-  DeleteIcon,
-  DuplicateIcon,
   GridIcon,
   LeftIcon,
   LocaleIcon,
@@ -10,11 +7,9 @@ import {
   PanelRightIcon,
   PlusIcon,
   PreviewIcon,
-  RedoIcon,
   RightIcon,
   ThemeIcon,
   TimelineIcon,
-  UndoIcon,
 } from './toolbarIcons'
 import { ToolButton } from './ToolButton'
 
@@ -170,5 +165,3 @@ export function ToolbarChrome({
     </div>
   )
 }
-
-export { ClearIcon, DeleteIcon, DuplicateIcon, RedoIcon, UndoIcon }

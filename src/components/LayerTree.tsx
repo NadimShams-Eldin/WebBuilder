@@ -7,7 +7,7 @@ import {
   rangeSelection,
 } from '../editor/outlineSelection.ts'
 import { getAncestorIds, type DropIntent } from '../editor/tree.ts'
-import type { Node, NodeType } from '../editor/types.ts'
+import type { Node } from '../editor/types.ts'
 import { LayerRow } from './LayerRow'
 import { matchesQuery } from './layerBadge.ts'
 import { ContextMenu } from './ContextMenu'
@@ -195,5 +195,3 @@ export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTree
     </div>
   )
 }
-
-export type { NodeType }

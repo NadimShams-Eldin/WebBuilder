@@ -21,7 +21,8 @@ export default defineConfig({
           if (id.includes('node_modules/react') || id.includes('node_modules/scheduler'))
             return 'vendor-react'
           if (id.includes('node_modules/zustand')) return 'vendor-state'
-          if (id.includes('src/editor/i18n.ts')) return 'i18n'
+          // i18n.ts plus the two dictionaries it imports (locales/ar, locales/en)
+          if (id.includes('src/editor/i18n.ts') || id.includes('src/editor/locales/')) return 'i18n'
           return undefined
         },
       },
