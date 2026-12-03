@@ -240,6 +240,7 @@ export const ar: Record<string, string> = {
   'tl.close': 'إغلاق الخط الزمني',
   'tl.open': 'الخط الزمني',
   'tl.seconds': 'ث',
+  'tl.keyframe': 'مفتاح حركة',
   'target.self': 'نفس النافذة',
   'target.blank': 'نافذة جديدة',
   'button.button': 'زر',

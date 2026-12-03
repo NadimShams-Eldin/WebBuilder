@@ -243,6 +243,7 @@ export const en: Record<string, string> = {
   'tl.close': 'Close timeline',
   'tl.open': 'Timeline',
   'tl.seconds': 's',
+  'tl.keyframe': 'Animation keyframe',
   'target.self': 'Same window',
   'target.blank': 'New window',
   'button.button': 'Button',
