@@ -79,6 +79,9 @@ export function estimateProjectBytes(session: PersistedSession): number {
   return new TextEncoder().encode(serializeSession(session)).length
 }
 
+/** Above this size a session is close to the ~5MB localStorage quota. */
+export const STORAGE_WARN_BYTES = 4_000_000
+
 export function clearPersistedSession(
   storage: Pick<Storage, 'removeItem'> | null = typeof localStorage === 'undefined'
     ? null

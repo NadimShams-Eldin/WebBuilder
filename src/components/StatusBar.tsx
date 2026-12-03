@@ -1,3 +1,5 @@
+import { estimateProjectBytes, STORAGE_WARN_BYTES } from '../editor/persist.ts'
+import { useMemo } from 'react'
 import { selectActivePage, useEditorStore } from '../editor/store.ts'
 import { findNode } from '../editor/tree.ts'
 import { useI18n } from '../editor/useI18n.ts'
@@ -9,8 +11,16 @@ export function StatusBar() {
   const device = useEditorStore((s) => s.device)
   const zoom = useEditorStore((s) => s.zoom)
   const lastSaveError = useEditorStore((s) => s.lastSaveError)
+  const setRightTab = useEditorStore((s) => s.setRightTab)
   const exportProjectJson = useEditorStore((s) => s.exportProjectJson)
   const page = useEditorStore(selectActivePage)
+  const project = useEditorStore((s) => s.project)
+  const activePageId = useEditorStore((s) => s.activePageId)
+  const projectBytes = useMemo(
+    () => estimateProjectBytes({ project, activePageId }),
+    [project, activePageId],
+  )
+  const nearQuota = projectBytes >= STORAGE_WARN_BYTES
   const node = page && selectedId ? findNode(page.root, selectedId) : null
   const activeWorkspaceId = useEditorStore((s) => s.activeWorkspaceId)
   const timelineOpen = useEditorStore((s) => s.timelineOpen)
@@ -20,6 +30,18 @@ export function StatusBar() {
 
   return (
     <div className="flex items-center gap-3 border-t border-neutral-200 bg-white px-3 py-1 text-[11px] text-neutral-500 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400">
+      {nearQuota && !lastSaveError ? (
+        <span className="flex items-center gap-2 rounded bg-amber-50 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+          {t('error.save.nearQuota')}
+          <button
+            type="button"
+            className="rounded border border-amber-300 px-1.5 py-0.5 text-[10px] font-medium hover:bg-amber-100 dark:border-amber-700 dark:hover:bg-amber-900"
+            onClick={() => setRightTab('assets')}
+          >
+            {t('action.openAssets')}
+          </button>
+        </span>
+      ) : null}
       {lastSaveError ? (
         <span
           role="status"

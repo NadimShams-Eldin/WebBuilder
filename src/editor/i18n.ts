@@ -5,6 +5,8 @@ const ar: Record<string, string> = {
   'header.compose': 'لوحة التركيب',
   'header.preview': 'معاينة حية',
   'canvas.untrustedNotice': 'محتوى غير موثوق: يُشغّل بعزل مشدّد',
+  'error.save.nearQuota': 'المشروع قريب من حد التخزين في المتصفح. حذف بعض الأصول يوسّع المساحة',
+  'action.openAssets': 'فتح مدير الأصول',
   'error.async.title': 'حدث خطأ غير متوقّع خلال التعامل مع الصفحة',
   'error.boundary.title': 'حدث خطأ غير متوقّع في الواجهة',
   'error.boundary.body':
@@ -378,6 +380,9 @@ const en: Record<string, string> = {
   'header.compose': 'Composer',
   'header.preview': 'Live preview',
   'canvas.untrustedNotice': 'Untrusted content: running under a hardened sandbox',
+  'error.save.nearQuota':
+    'The project is close to the browser storage limit. Removing a few assets frees space.',
+  'action.openAssets': 'Open asset manager',
   'error.async.title': 'An unexpected error occurred while using the page',
   'error.boundary.title': 'The interface hit an unexpected error',
   'error.boundary.body':

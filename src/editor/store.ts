@@ -204,10 +204,14 @@ export const useEditorStore = create<EditorState>((set, get) => {
   const demoMode = isDemoRequest(typeof window === 'undefined' ? '' : window.location.search)
   const persisted = demoMode ? null : loadPersistedSession()
   const initialProject = persisted?.project ?? createDemoProject()
+
   const persistProject = (session: { project: Project; activePageId: string | null }) => {
     if (demoMode) return
     const result = savePersistedSession({ ...session, trusted: get().projectTrusted })
     set({ lastSaveError: result.ok ? null : result.error })
+    // On a quota failure, open the asset panel so the user can free space
+    // immediately instead of hunting for where projects keep their size.
+    if (!result.ok && result.error === 'quota') set({ rightTab: 'assets' })
   }
 
   return {

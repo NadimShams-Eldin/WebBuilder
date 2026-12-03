@@ -1,5 +1,5 @@
 import { normalizeAnimation } from './animation.ts'
-import { isSafeAsset } from './assets.ts'
+import { isSafeAsset, MAX_ASSET_SRC_CHARS } from './assets.ts'
 import { normalizeInteractions } from './interactions.ts'
 import { createId } from './createNode.ts'
 import { DEFAULT_THEME } from './createProject.ts'
@@ -172,10 +172,13 @@ function sanitizeNode(value: unknown, usedIds: Set<string>, depth = 0): Node | n
 
 function sanitizeAsset(value: unknown, usedIds: Set<string>): Asset | null {
   if (!isRecord(value)) return null
-  const src = asString(value.src)
+  // Asset src must not go through asString: a real image encodes to megabytes
+  // and the generic 20k text cap would truncate it into a broken asset.
+  const src = typeof value.src === 'string' ? value.src : ''
+  if (!src || src.length > MAX_ASSET_SRC_CHARS) return null
   const name = asString(value.name)
   const mimeType = asString(value.mimeType)
-  if (!src || !name) return null
+  if (!name) return null
   if (!isSafeAsset(mimeType || 'application/octet-stream', src)) return null
   let id = sanitizeId(value.id)
   if (!id || usedIds.has(id)) id = createId('a')

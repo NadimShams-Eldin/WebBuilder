@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addAssetToProject, assetHref, resolveMediaSrc } from './assets.ts'
+import { addAssetToProject, assetHref, MAX_ASSET_SRC_CHARS, resolveMediaSrc } from './assets.ts'
 import { createNode } from './createNode.ts'
 import { createProject } from './createProject.ts'
 import {
@@ -243,6 +243,47 @@ describe('persist session', () => {
     assert.equal(loaded.activePageId, 'p2')
     assert.equal(loaded.project.pages.length, 2)
     assert.equal(parsePersistedSession('not-json'), null)
+  })
+
+  it('keeps a large asset src intact across save and reload', () => {
+    const src = `data:image/png;base64,${'A'.repeat(120_000)}`
+    const project = addAssetToProject(createProject('كبير'), {
+      id: 'a1',
+      name: 'big.png',
+      mimeType: 'image/png',
+      src,
+    })
+    const store = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value)
+      },
+    }
+    assert.deepEqual(savePersistedSession({ project, activePageId: null }, storage), { ok: true })
+    const loaded = loadPersistedSession(storage)
+    assert.ok(loaded)
+    assert.equal(loaded.project.assets.length, 1)
+    assert.equal(loaded.project.assets[0].src, src)
+  })
+
+  it('drops an asset whose src is longer than the accepted cap', () => {
+    const project = createProject('طويل')
+    const raw = JSON.stringify({
+      ...project,
+      assets: [
+        {
+          id: 'a1',
+          name: 'huge.png',
+          mimeType: 'image/png',
+          src: `data:image/png;base64,${'A'.repeat(MAX_ASSET_SRC_CHARS + 1)}`,
+        },
+      ],
+    })
+    const parsed = parseProjectJson(raw)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    assert.equal(parsed.project.assets.length, 0)
   })
 })
 

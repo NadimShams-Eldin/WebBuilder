@@ -5,6 +5,11 @@ import type { Asset, Node, Project } from './types.ts'
 
 export const ASSET_PREFIX = 'asset:'
 export const MAX_ASSET_BYTES = 1_500_000
+/** Longest accepted asset src. A data URL holds base64 (~1.37x the bytes) or
+ *  percent-encoded text (~3x), so 4x the byte cap keeps every accepted asset
+ *  whole while still bounding a hostile payload. Longer sources are dropped by
+ *  the import guard instead of being silently truncated into a broken image. */
+export const MAX_ASSET_SRC_CHARS = MAX_ASSET_BYTES * 4
 
 export function decodeDataUrl(src: string): Uint8Array | null {
   if (!src.startsWith('data:')) return null
