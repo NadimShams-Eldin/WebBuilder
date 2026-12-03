@@ -167,6 +167,7 @@ export function DropIndicator({
 }) {
   return (
     <div
+      data-guide="drop"
       className={
         box.kind === 'inside'
           ? 'absolute border-2 border-blue-500 bg-blue-500/10'
