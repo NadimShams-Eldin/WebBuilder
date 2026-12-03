@@ -97,7 +97,8 @@ test('grid guides read the measured template and resize with the keyboard', asyn
   await expect
     .poll(async () => Number(await columnDivider(page).getAttribute('aria-valuenow')))
     .toBeGreaterThan(100)
-  const measured = Number(await columnDivider(page).getAttribute('aria-valuenow'))
+  const measured = await columnDivider(page).getAttribute('aria-valuenow')
+  if (!measured) throw new Error('no measured column width')
 
   // The measured gap reaches the gap slider. camelCase property names return
   // nothing from getComputedStyle, so the bridge has to translate them.

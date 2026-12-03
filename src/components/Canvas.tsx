@@ -22,6 +22,7 @@ import { CanvasOverlayLayer } from './CanvasOverlay.tsx'
 import { ContextMenu } from './ContextMenu'
 import { useNodeContextMenu } from './useNodeContextMenu'
 import { useTimelineScrub } from './useTimelineScrub'
+import { useCanvasDocument } from './useCanvasDocument.ts'
 
 type OverlayRect = { top: number; left: number; width: number; height: number }
 
@@ -159,9 +160,17 @@ export function Canvas() {
 
   const page = getActivePage(project, activePageId)
   const selectedNode = page && selectedId ? findNode(page.root, selectedId) : null
+  // The iframe reloads whenever srcdoc changes, so the document is built from a
+  // debounced copy of the project: typing stays responsive and the canvas
+  // catches up once the typing burst stops.
+  const docProject = useCanvasDocument(project)
+  const docPage = getActivePage(docProject, activePageId)
   const srcDoc = useMemo(
-    () => (page ? renderPageHtml(project, page.root, preview ? 'preview' : 'editor', page) : ''),
-    [project, page, preview],
+    () =>
+      docPage
+        ? renderPageHtml(docProject, docPage.root, preview ? 'preview' : 'editor', docPage)
+        : '',
+    [docProject, docPage, preview],
   )
   const rtl = project.theme.direction !== 'ltr'
 
