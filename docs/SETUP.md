@@ -107,6 +107,13 @@ docker build -t qitma .
 docker run --rm -p 8080:80 qitma
 ```
 
+صورتا `node` و`nginx` في `Dockerfile` مثبّتتان بـdigest لا بوسم متغيّر، حتى لا يسلّم بناءٌ لاحق صورةً أعلى تغيّر صامت. عند الترقية حدّث الاثنين معًا وتحقق من الـdigest:
+
+```bash
+docker buildx imagetools inspect node:22-alpine
+docker buildx imagetools inspect nginx:1.27-alpine
+```
+
 ## 6. أوامر الجودة
 
 ```bash
