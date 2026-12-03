@@ -1,6 +1,6 @@
-import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from 'react'
-import { outlineDragId } from '../editor/dnd.ts'
+import { useEffect, useMemo, useState } from 'react'
+import { useEditorStore } from '../editor/store.ts'
+import { useI18n } from '../editor/useI18n.ts'
 import {
   flattenVisible,
   matchingIdsWithAncestors,
@@ -8,8 +8,8 @@ import {
 } from '../editor/outlineSelection.ts'
 import { getAncestorIds, type DropIntent } from '../editor/tree.ts'
 import type { Node, NodeType } from '../editor/types.ts'
-import { useI18n } from '../editor/useI18n.ts'
-import { useEditorStore } from '../editor/store.ts'
+import { LayerRow } from './LayerRow'
+import { matchesQuery } from './layerBadge.ts'
 import { ContextMenu } from './ContextMenu'
 import { useNodeContextMenu } from './useNodeContextMenu'
 
@@ -20,203 +20,8 @@ type LayerTreeProps = {
   onSelect: (id: string) => void
 }
 
-const BADGE_GROUP: Record<string, string> = {
-  container: 'layout',
-  flex: 'layout',
-  grid: 'layout',
-  spacer: 'layout',
-  divider: 'layout',
-  heading: 'content',
-  text: 'content',
-  list: 'content',
-  link: 'content',
-  image: 'content',
-  icon: 'content',
-  video: 'content',
-  button: 'interaction',
-  input: 'interaction',
-  form: 'interaction',
-}
-
-const BADGE_COLOR: Record<string, string> = {
-  layout: 'bg-neutral-200 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-200',
-  content: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-200',
-  interaction: 'bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-200',
-}
-
-function typeBadge(type: NodeType): { label: string; className: string } {
-  const group = BADGE_GROUP[type] ?? 'layout'
-  return {
-    label: type.slice(0, 1).toUpperCase(),
-    className: BADGE_COLOR[group] ?? BADGE_COLOR.layout,
-  }
-}
-
-function matchesQuery(node: Node, label: string, query: string): boolean {
-  const needle = query.trim().toLowerCase()
-  if (needle === '') return true
-  return label.toLowerCase().includes(needle) || node.type.toLowerCase().includes(needle)
-}
-
-function LayerItem({
-  node,
-  selectedId,
-  multiIds,
-  dropPreview,
-  collapsed,
-  visibleIds,
-  searching,
-  onSelect,
-  onToggle,
-  onContextMenu,
-  depth,
-  disableDrag,
-}: {
-  node: Node
-  selectedId: string | null
-  multiIds: Set<string>
-  dropPreview: DropIntent | null
-  collapsed: Set<string>
-  visibleIds: Set<string> | null
-  searching: boolean
-  onSelect: (id: string, event: ReactMouseEvent) => void
-  onToggle: (id: string) => void
-  onContextMenu: (id: string, event: ReactMouseEvent) => void
-  depth: number
-  disableDrag: boolean
-}) {
-  const { t, locale } = useI18n()
-  const hasChildren = node.children.length > 0
-  const childIds = node.children.map((child) => child.id)
-  const filteredChildren =
-    visibleIds === null ? childIds : childIds.filter((childId) => visibleIds.has(childId))
-  const isCollapsed = collapsed.has(node.id)
-  const open = searching ? filteredChildren.length > 0 : !isCollapsed
-  const primary = selectedId === node.id
-  const multi = !primary && multiIds.has(node.id)
-  const label = node.name || t(`block.${node.type}`)
-  const preview = dropPreview?.targetId === node.id ? dropPreview : null
-  const badge = typeBadge(node.type)
-
-  const {
-    attributes,
-    listeners,
-    setNodeRef: setDragRef,
-    isDragging,
-  } = useDraggable({
-    id: outlineDragId(node.id),
-    data: { kind: 'node', id: node.id },
-    disabled: disableDrag,
-  })
-  const { setNodeRef: setDropRef } = useDroppable({
-    id: outlineDragId(node.id),
-    data: { kind: 'node', id: node.id },
-  })
-
-  const setRef = (el: HTMLDivElement | null) => {
-    setDragRef(el)
-    setDropRef(el)
-  }
-
-  const rowClass = primary
-    ? 'relative flex items-center gap-1 rounded-md bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-200'
-    : multi
-      ? 'relative flex items-center gap-1 rounded-md bg-blue-100/70 text-blue-800 dark:bg-blue-900/60 dark:text-blue-100'
-      : 'relative flex items-center gap-1 rounded-md hover:bg-neutral-50 dark:hover:bg-neutral-800'
-
-  return (
-    <div>
-      <div
-        ref={setRef}
-        className={rowClass}
-        onContextMenu={(event) => onContextMenu(node.id, event)}
-        style={{
-          paddingInlineStart: `${0.25 + depth * 0.75}rem`,
-          opacity: isDragging ? 0.45 : 1,
-        }}
-      >
-        {preview?.placement === 'before' ? (
-          <span className="pointer-events-none absolute inset-x-1 top-0 h-0.5 bg-blue-500" />
-        ) : null}
-        {preview?.placement === 'after' ? (
-          <span className="pointer-events-none absolute inset-x-1 bottom-0 h-0.5 bg-blue-500" />
-        ) : null}
-        {preview?.placement === 'inside' ? (
-          <span className="pointer-events-none absolute inset-0 rounded-md ring-2 ring-inset ring-blue-500" />
-        ) : null}
-        {hasChildren ? (
-          <button
-            type="button"
-            className="flex h-5 w-5 shrink-0 items-center justify-center text-neutral-400"
-            onClick={(event) => {
-              event.stopPropagation()
-              onToggle(node.id)
-            }}
-            aria-label={isCollapsed ? t('outline.expand') : t('outline.collapse')}
-          >
-            {open ? '−' : '+'}
-          </button>
-        ) : (
-          <span className="inline-block h-5 w-5 shrink-0" />
-        )}
-        <button
-          type="button"
-          onClick={(event) => onSelect(node.id, event)}
-          className={`flex min-w-0 flex-1 cursor-grab items-center gap-1 py-1 text-xs ${
-            locale === 'ar' ? 'text-right' : 'text-left'
-          }`}
-          {...listeners}
-          {...attributes}
-        >
-          <span
-            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded text-[9px] font-bold ${badge.className}`}
-          >
-            {badge.label}
-          </span>
-          <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
-          {node.componentId ? (
-            <span className="shrink-0 rounded-full bg-amber-100 px-1.5 text-[10px] text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-              {t('comp.linked')}
-            </span>
-          ) : null}
-          {hasChildren ? (
-            <span className="shrink-0 rounded-full bg-neutral-100 px-1.5 text-[10px] text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
-              {node.children.length}
-            </span>
-          ) : null}
-        </button>
-      </div>
-      {hasChildren && open
-        ? node.children
-            .filter((child) => visibleIds === null || visibleIds.has(child.id))
-            .map((child) => (
-              <LayerItem
-                key={child.id}
-                node={child}
-                selectedId={selectedId}
-                multiIds={multiIds}
-                dropPreview={dropPreview}
-                collapsed={collapsed}
-                visibleIds={visibleIds}
-                searching={searching}
-                onSelect={onSelect}
-                onToggle={onToggle}
-                onContextMenu={onContextMenu}
-                depth={depth + 1}
-                disableDrag={false}
-              />
-            ))
-        : null}
-    </div>
-  )
-}
-
-export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTreeProps) {
-  const { t } = useI18n()
-  const deleteNodes = useEditorStore((s) => s.deleteNodes)
-  const duplicateNodes = useEditorStore((s) => s.duplicateNodes)
-  const setMultiIds = useEditorStore((s) => s.setMultiIds)
-  const { menu, openMenu, closeMenu } = useNodeContextMenu()
+/** Search, collapse and multi-select state for the layer tree. */
+function useOutlineState(root: Node, selectedId: string | null, label: (node: Node) => string) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
   const [query, setQuery] = useState('')
   const [multi, setMulti] = useState<Set<string>>(() => new Set())
@@ -231,10 +36,8 @@ export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTree
 
   const visibleIds = useMemo(() => {
     if (!searching) return null
-    return matchingIdsWithAncestors(root, (node) =>
-      matchesQuery(node, node.name || t(`block.${node.type}`), query),
-    )
-  }, [searching, query, root, t])
+    return matchingIdsWithAncestors(root, (node) => matchesQuery(node, label(node), query))
+  }, [searching, query, root, label])
 
   const open = (node: Node) => {
     if (searching) {
@@ -245,7 +48,6 @@ export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTree
   }
 
   const flat = flattenVisible(root, open, visibleIds)
-
   const effective = useMemo(() => {
     const ids = new Set(multi)
     if (selectedId) ids.add(selectedId)
@@ -261,7 +63,43 @@ export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTree
     })
   }
 
-  const handleSelect = (id: string, event: ReactMouseEvent) => {
+  return {
+    query,
+    setQuery,
+    searching,
+    visibleCollapsed,
+    visibleIds,
+    flat,
+    effective,
+    multi,
+    setMulti,
+    onToggle,
+  }
+}
+
+/** The searchable outline of the page tree, with multi-select and bulk actions. */
+export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTreeProps) {
+  const { t } = useI18n()
+  const deleteNodes = useEditorStore((s) => s.deleteNodes)
+  const duplicateNodes = useEditorStore((s) => s.duplicateNodes)
+  const setMultiIds = useEditorStore((s) => s.setMultiIds)
+  const { menu, openMenu, closeMenu } = useNodeContextMenu()
+
+  const outline = useOutlineState(root, selectedId, (node) => node.name || t(`block.${node.type}`))
+  const {
+    query,
+    setQuery,
+    searching,
+    visibleCollapsed,
+    visibleIds,
+    flat,
+    effective,
+    multi,
+    setMulti,
+    onToggle,
+  } = outline
+
+  const handleSelect = (id: string, event: React.MouseEvent) => {
     if ((event.ctrlKey || event.metaKey) && selectedId) {
       if (id === selectedId) return
       setMulti((prev) => {
@@ -283,7 +121,7 @@ export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTree
     onSelect(id)
   }
 
-  const handleContextMenu = (id: string, event: ReactMouseEvent) => {
+  const handleContextMenu = (id: string, event: React.MouseEvent) => {
     event.preventDefault()
     event.stopPropagation()
     setMulti(new Set())
@@ -295,6 +133,7 @@ export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTree
   useEffect(() => {
     setMultiIds([...effective])
   }, [effective, setMultiIds])
+
   const runBulk = (action: 'duplicate' | 'delete') => {
     const ok = action === 'duplicate' ? duplicateNodes(selection) : deleteNodes(selection)
     if (ok) setMulti(new Set())
@@ -337,7 +176,7 @@ export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTree
       {searching && visibleIds && visibleIds.size === 0 ? (
         <p className="text-xs text-neutral-400">{t('outline.noMatch')}</p>
       ) : (
-        <LayerItem
+        <LayerRow
           node={root}
           selectedId={selectedId}
           multiIds={multi}
@@ -356,3 +195,5 @@ export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTree
     </div>
   )
 }
+
+export type { NodeType }
