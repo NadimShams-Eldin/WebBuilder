@@ -1,11 +1,10 @@
-import { StrictMode } from 'react'
+import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { loadChromePrefs, localeDir } from './editor/chromePrefs.ts'
 import { isShareRequest } from './editor/share.ts'
-import { SiteViewer } from './view/SiteViewer.tsx'
+import { App, SiteViewer } from './routes.tsx'
 
 const share = isShareRequest(
   typeof window === 'undefined' ? '' : window.location.search,
@@ -22,6 +21,10 @@ if (typeof document !== 'undefined') {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ErrorBoundary>{share ? <SiteViewer /> : <App />}</ErrorBoundary>
+    <ErrorBoundary>
+      <Suspense fallback={<div className="h-screen bg-neutral-100 dark:bg-neutral-900" />}>
+        {share ? <SiteViewer /> : <App />}
+      </Suspense>
+    </ErrorBoundary>
   </StrictMode>,
 )
