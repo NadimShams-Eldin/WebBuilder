@@ -4,12 +4,7 @@ import { boxModelFromRect, readBoxSides, type BoxModel } from '../editor/boxMode
 import { collectEmptyContainerIds, gridOverlayLines } from '../editor/canvasGuides.ts'
 import { registerCanvasIframe } from '../editor/dnd.ts'
 import { indicatorBox, type IndicatorBox } from '../editor/drop.ts'
-import {
-  buildClearPreviewRequest,
-  buildPreviewStyleRequest,
-  createMeasureClient,
-  type MeasuredNode,
-} from '../editor/measureBridge.ts'
+import { createMeasureClient, type MeasuredNode } from '../editor/measureBridge.ts'
 import { findParent } from '../editor/tree.ts'
 import type { DropIntent } from '../editor/tree.ts'
 import type { Node } from '../editor/types.ts'
@@ -402,5 +397,5 @@ export function useCanvasMeasurement({
   }
 }
 
-/** Preview messages the guides use when dragging a track or a gap. */
-export const canvasPreviewMessages = { buildPreviewStyleRequest, buildClearPreviewRequest }
+/** Nothing is re-exported from here: the guides reach the frame through the
+ *  postToFrame callback the canvas passes down. */
