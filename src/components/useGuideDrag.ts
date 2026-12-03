@@ -36,6 +36,16 @@ export type GuideDrag = {
   endDrag: (event: ReactPointerEvent<HTMLElement>, cancelled?: boolean) => void
 }
 
+/** The style a completed track or gap drag should commit. */
+function dragCommitStyle(state: GuideDragState): NodeStyle {
+  if (state.kind === 'track') {
+    return state.axis === 'column'
+      ? { gridTemplateColumns: state.pending }
+      : { gridTemplateRows: state.pending }
+  }
+  return state.pending
+}
+
 /** Owns the pointer gesture that resizes grid tracks and gaps. Kept apart from
  *  the overlay markup so the visual parts stay declarative. */
 export function useGuideDrag({
@@ -72,15 +82,7 @@ export function useGuideDrag({
     }
     onPreviewClear()
     if (cancelled || !state.moved) return
-    if (state.kind === 'track') {
-      onCommit(
-        state.axis === 'column'
-          ? { gridTemplateColumns: state.pending }
-          : { gridTemplateRows: state.pending },
-      )
-    } else {
-      onCommit(state.pending)
-    }
+    onCommit(dragCommitStyle(state))
   }
 
   const startTrack =
