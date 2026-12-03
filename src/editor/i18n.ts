@@ -5,6 +5,12 @@ const ar: Record<string, string> = {
   'header.compose': 'لوحة التركيب',
   'header.preview': 'معاينة حية',
   'canvas.untrustedNotice': 'محتوى غير موثوق: يُشغّل بعزل مشدّد',
+  'error.save.quota':
+    'تعذّر حفظ المشروع تلقائيًا: مساحة التخزين المحلية ممتلئة. صدّر نسخة حتى لا تفقد العمل.',
+  'error.save.unavailable':
+    'التخزين المحلي غير متاح (آو معطّل في وضع التصفح الخاص). صدّر نسخة للحفاظ على عملك.',
+  'error.save.unknown': 'فشل حفظ المشروع. صدّر نسخة حتى لا تفقد العمل.',
+  'action.exportNow': 'تصدير المشروع الآن',
   'error.dropRejected': 'لا يمكن الإفلات هنا: المكان غير صالح',
   'error.dropRejectedMany': 'لا يمكن إفلات أحد العناصر المحدّدة في هذا المكان',
   'header.undo': 'تراجع',
@@ -365,6 +371,12 @@ const en: Record<string, string> = {
   'header.compose': 'Composer',
   'header.preview': 'Live preview',
   'canvas.untrustedNotice': 'Untrusted content: running under a hardened sandbox',
+  'error.save.quota':
+    'Saving stopped: browser storage is full. Export a copy so your work is not lost.',
+  'error.save.unavailable':
+    'Browser storage is unavailable (disabled in private mode). Export a copy to keep your work.',
+  'error.save.unknown': 'Saving the project failed. Export a copy so your work is not lost.',
+  'action.exportNow': 'Export project now',
   'error.dropRejected': 'Cannot drop here: this location is not allowed',
   'error.dropRejectedMany':
     'Cannot drop here: one of the selected elements cannot be placed in this location',

@@ -22,9 +22,9 @@
 
 | Metric           | Current (2026-12-02, after A1 + E1–E8 fixes)                                                     | Target                 |
 | ---------------- | ------------------------------------------------------------------------------------------------ | ---------------------- |
-| Tests            | 229/229 unit + 5/5 e2e                                                                           | لا ينزل                |
+|| Tests            | 262/262 وحدة + 5/5 e2e                                                              | لا ينزل                                    |
 | E2E tests        | 0                                                                                                | ≥ 3 مسارات دخانية (C1) |
-| Test coverage    | 95.31% أسطر / 81.30% فروعًا / 94.23% دوالًا (render.ts 100/95.65/100; sanitize.ts 100/91.92/100) | لا ينزل                |
+|| Test coverage    | 95.66% أسطر / 80.09% فروعًا / 92.86% دوالًا (persist.ts 86.02/66.67/85.71) | لا ينزل                                   |
 | Linter errors    | 0                                                                                                | 0                      |
 | Linter warnings  | 0                                                                                                | 0                      |
 | Type errors      | 0 نظيفة                                                                                          | 0 (B1)                 |
@@ -59,7 +59,7 @@ _إغلاق مسارات تنفيذ السكربت وفقدان العمل وا�
 | Status | ID   | Task                                                                | Priority | Size | Dependencies |
 | ------ | ---- | ------------------------------------------------------------------- | -------- | ---- | ------------ |
 | `[ ]`  | `A1` | [تأمين عرض المشاريع غير الموثوقة](A1-secure-untrusted-rendering.md) | Critical | L    | None         |
-| `[ ]`  | `A2` | [حفظ آمن عند نفاد مساحة التخزين](A2-autosave-quota-safety.md)       | Critical | M    | None         |
+| `[ ]`  || `[x]` | `A2` | [حفظ آمن عند نفاد مساحة التخزين](A2-autosave-quota-safety.md)       | Critical | M    | None         |
 | `[ ]`  | `A3` | [ترقية Vite وإغلاق ثغرة audit](A3-upgrade-vite-audit.md)            | Critical | S    | None         |
 
 ### Wave B — High: بوابات الجودة والحدود

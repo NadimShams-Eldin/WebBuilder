@@ -113,6 +113,7 @@ export type EditorState = {
   moveNodes: (ids: string[], intent: DropIntent) => boolean
   multiIds: string[]
   setMultiIds: (ids: string[]) => void
+  lastSaveError: 'quota' | 'unavailable' | 'unknown' | null
   updateSelected: (patch: NodePatch) => void
   updateNodeById: (id: string, patch: NodePatch) => void
   duplicateSelected: () => boolean
@@ -205,7 +206,8 @@ export const useEditorStore = create<EditorState>((set, get) => {
   const initialProject = persisted?.project ?? createDemoProject()
   const persistProject = (session: { project: Project; activePageId: string | null }) => {
     if (demoMode) return
-    savePersistedSession({ ...session, trusted: get().projectTrusted })
+    const result = savePersistedSession({ ...session, trusted: get().projectTrusted })
+    set({ lastSaveError: result.ok ? null : result.error })
   }
 
   return {
@@ -232,6 +234,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
     projectTrusted: persisted ? persisted.trusted === true : true,
     selectedId: null,
     multiIds: [],
+    lastSaveError: null,
     activePageId: persisted?.activePageId ?? initialProject.pages[0]?.id ?? null,
     paletteOpen: false,
     shortcutsOpen: false,

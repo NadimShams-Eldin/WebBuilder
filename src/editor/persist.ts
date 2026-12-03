@@ -3,6 +3,8 @@ import type { Project } from './types.ts'
 
 export const PROJECT_STORAGE_KEY = 'qitma-project'
 
+export type SaveResult = { ok: true } | { ok: false; error: 'quota' | 'unavailable' | 'unknown' }
+
 export type PersistedSession = {
   project: Project
   activePageId: string | null
@@ -59,14 +61,22 @@ export function savePersistedSession(
   storage: Pick<Storage, 'setItem'> | null = typeof localStorage === 'undefined'
     ? null
     : localStorage,
-): boolean {
-  if (!storage) return false
+): SaveResult {
+  if (!storage) return { ok: false, error: 'unavailable' }
   try {
     storage.setItem(PROJECT_STORAGE_KEY, serializeSession(session))
-    return true
-  } catch {
-    return false
+    return { ok: true }
+  } catch (error) {
+    if (error instanceof Error && error.name === 'QuotaExceededError') {
+      return { ok: false, error: 'quota' }
+    }
+    return { ok: false, error: 'unknown' }
   }
+}
+
+/** Approximate serialized size of a session, used to warn before hitting the quota. */
+export function estimateProjectBytes(session: PersistedSession): number {
+  return new TextEncoder().encode(serializeSession(session)).length
 }
 
 export function clearPersistedSession(

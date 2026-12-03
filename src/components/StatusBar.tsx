@@ -8,6 +8,8 @@ export function StatusBar() {
   const selectedId = useEditorStore((s) => s.selectedId)
   const device = useEditorStore((s) => s.device)
   const zoom = useEditorStore((s) => s.zoom)
+  const lastSaveError = useEditorStore((s) => s.lastSaveError)
+  const exportProjectJson = useEditorStore((s) => s.exportProjectJson)
   const page = useEditorStore(selectActivePage)
   const node = page && selectedId ? findNode(page.root, selectedId) : null
   const activeWorkspaceId = useEditorStore((s) => s.activeWorkspaceId)
@@ -18,6 +20,33 @@ export function StatusBar() {
 
   return (
     <div className="flex items-center gap-3 border-t border-neutral-200 bg-white px-3 py-1 text-[11px] text-neutral-500 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400">
+      {lastSaveError ? (
+        <span
+          role="status"
+          className="flex items-center gap-2 rounded bg-red-50 px-2 py-0.5 font-medium text-red-700 dark:bg-red-950 dark:text-red-300"
+        >
+          {lastSaveError === 'quota'
+            ? t('error.save.quota')
+            : lastSaveError === 'unavailable'
+              ? t('error.save.unavailable')
+              : t('error.save.unknown')}
+          <button
+            type="button"
+            className="rounded border border-red-300 px-1.5 py-0.5 text-[10px] font-medium hover:bg-red-100 dark:border-red-800 dark:hover:bg-red-900"
+            onClick={() => {
+              const blob = new Blob([exportProjectJson()], { type: 'application/json' })
+              const url = URL.createObjectURL(blob)
+              const link = document.createElement('a')
+              link.href = url
+              link.download = 'qitma-project.json'
+              link.click()
+              URL.revokeObjectURL(url)
+            }}
+          >
+            {t('action.exportNow')}
+          </button>
+        </span>
+      ) : null}
       <span className="font-medium text-neutral-600 dark:text-neutral-300">
         {t('status.ready')}
       </span>
