@@ -2,6 +2,7 @@ import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+import { GlobalErrorBanner } from './components/GlobalErrorBanner.tsx'
 import { loadChromePrefs, localeDir } from './editor/chromePrefs.ts'
 import { isShareRequest } from './editor/share.ts'
 import { App, SiteViewer } from './routes.tsx'
@@ -22,6 +23,7 @@ if (typeof document !== 'undefined') {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
+      <GlobalErrorBanner />
       <Suspense fallback={<div className="h-screen bg-neutral-100 dark:bg-neutral-900" />}>
         {share ? <SiteViewer /> : <App />}
       </Suspense>

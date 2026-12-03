@@ -5,6 +5,7 @@ const ar: Record<string, string> = {
   'header.compose': 'لوحة التركيب',
   'header.preview': 'معاينة حية',
   'canvas.untrustedNotice': 'محتوى غير موثوق: يُشغّل بعزل مشدّد',
+  'error.async.title': 'حدث خطأ غير متوقّع خلال التعامل مع الصفحة',
   'error.boundary.title': 'حدث خطأ غير متوقّع في الواجهة',
   'error.boundary.body':
     'تعذّرت الواجهة عن العمل بعد خطأ. يمكنك إعادة المحاولة، أو تنزيل نسخة احتياطية من مشروعك حتى لا تفقده.',
@@ -377,6 +378,7 @@ const en: Record<string, string> = {
   'header.compose': 'Composer',
   'header.preview': 'Live preview',
   'canvas.untrustedNotice': 'Untrusted content: running under a hardened sandbox',
+  'error.async.title': 'An unexpected error occurred while using the page',
   'error.boundary.title': 'The interface hit an unexpected error',
   'error.boundary.body':
     'The interface stopped after an error. You can retry, or download a backup of your project so it is not lost.',
