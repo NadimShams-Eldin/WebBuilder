@@ -1,21 +1,10 @@
 import { createDemoProject } from './demoProject.ts'
 import { translate } from './i18n.ts'
-import {
-  addPageToProject,
-  removePageFromProject,
-  renamePageInProject,
-  resolvePage,
-  setPageSlugInProject,
-} from './pages.ts'
+import { updateComponentInstances } from './components.ts'
+import { resolvePage } from './pages.ts'
 import { parseProjectJson, serializeProject } from './projectJson.ts'
-import {
-  createComponentFromNode,
-  deleteComponent,
-  detachInstance,
-  insertComponentInstance,
-  renameComponent,
-  updateComponentInstances,
-} from './components.ts'
+import { createComponentActions } from './storeComponents.ts'
+import { createPageActions } from './storePages.ts'
 import {
   addNodeToProject,
   clearPageInProject,
@@ -55,6 +44,8 @@ export type ProjectDeps = {
 export function createProjectActions(deps: ProjectDeps) {
   const { set, get, commit, persistProject, resetCoalesce } = deps
   return {
+    ...createComponentActions({ set, get, commit }),
+    ...createPageActions({ set, get, commit }),
     setSelectedId: (selectedId: string | null) => {
       resetCoalesce()
       set({ selectedId, lastInsertError: null })
@@ -227,65 +218,6 @@ export function createProjectActions(deps: ProjectDeps) {
       })
       return true
     },
-
-    createComponentFromSelected: (name?: string) => {
-      const { project, selectedId, activePageId, locale } = get()
-      if (!selectedId) return false
-      const result = createComponentFromNode(project, selectedId, activePageId, name)
-      if (!result) {
-        set({ lastInsertError: translate(locale, 'error.component') })
-        return false
-      }
-      commit({
-        project: result.project,
-        selectedId: result.node.id,
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      return true
-    },
-
-    insertComponent: (componentId: string) => {
-      const { project, selectedId, activePageId, locale } = get()
-      const result = insertComponentInstance(project, componentId, selectedId, activePageId)
-      if (!result) {
-        set({ lastInsertError: translate(locale, 'error.insert') })
-        return false
-      }
-      commit({
-        project: result.project,
-        selectedId: result.node.id,
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      return true
-    },
-
-    detachSelectedComponent: () => {
-      const { project, selectedId, activePageId } = get()
-      if (!selectedId) return false
-      const next = detachInstance(project, selectedId, activePageId)
-      if (!next) return false
-      commit({ project: next, selectedId, lastInsertError: null, dropPreview: null })
-      return true
-    },
-
-    renameComponentDef: (componentId: string, name: string) => {
-      const { project } = get()
-      const next = renameComponent(project, componentId, name)
-      if (!next) return false
-      commit({ project: next })
-      return true
-    },
-
-    deleteComponentDef: (componentId: string) => {
-      const { project } = get()
-      const next = deleteComponent(project, componentId)
-      if (!next) return false
-      commit({ project: next })
-      return true
-    },
-
     selectParentOfSelected: () => {
       const { project, activePageId, selectedId } = get()
       if (!selectedId) return false
@@ -336,53 +268,6 @@ export function createProjectActions(deps: ProjectDeps) {
         lastInsertError: null,
         dropPreview: null,
       })
-      return true
-    },
-
-    addPage: (name?: string) => {
-      const { project, locale } = get()
-      const label = name?.trim() || translate(locale, 'pages.new')
-      const result = addPageToProject(project, label)
-      commit({
-        project: result.project,
-        activePageId: result.page.id,
-        selectedId: null,
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      return true
-    },
-
-    removePage: (pageId?: string) => {
-      const { project, activePageId, locale } = get()
-      const result = removePageFromProject(project, pageId ?? activePageId ?? '')
-      if (!result) {
-        set({ lastInsertError: translate(locale, 'error.deleteLastPage') })
-        return false
-      }
-      commit({
-        project: result.project,
-        activePageId: result.activePageId,
-        selectedId: null,
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      return true
-    },
-
-    renamePage: (pageId: string, name: string) => {
-      const { project } = get()
-      const next = renamePageInProject(project, pageId, name)
-      if (!next) return false
-      commit({ project: next })
-      return true
-    },
-
-    setPageSlug: (pageId: string, slug: string) => {
-      const { project } = get()
-      const next = setPageSlugInProject(project, pageId, slug)
-      if (!next) return false
-      commit({ project: next })
       return true
     },
 
