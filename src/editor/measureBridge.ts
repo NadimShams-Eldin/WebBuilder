@@ -36,12 +36,34 @@ export function nextMeasureRequestId(): string {
   return `m${requestSeq.toString(36)}`
 }
 
+/** CSSOM getPropertyValue only accepts kebab-case names; the editor speaks
+ *  camelCase (gridTemplateColumns), so the bridge translates both ways. */
+export function toCssProperty(prop: string): string {
+  return prop.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+}
+
+export function toCamelProperty(prop: string): string {
+  return prop.replace(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase())
+}
+
+function toCamelKeys(styles: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [key, value] of Object.entries(styles)) out[toCamelProperty(key)] = value
+  return out
+}
+
 export function buildMeasureRequest(
   requestId: string,
   nodeId: string,
   styleProps?: string[],
 ): MeasureRequest {
-  return { source: PARENT_SOURCE, type: 'measure', requestId, nodeId, styleProps }
+  return {
+    source: PARENT_SOURCE,
+    type: 'measure',
+    requestId,
+    nodeId,
+    styleProps: styleProps?.map(toCssProperty),
+  }
 }
 
 export function buildDocMeasureRequest(requestId: string): MeasureDocRequest {
@@ -99,7 +121,7 @@ export function parseMeasureResponse(data: unknown): MeasureResponse | null {
     requestId: value.requestId,
     ok: value.ok === true,
     rect: rect ?? null,
-    styles,
+    styles: toCamelKeys(styles),
     doc: value.doc ?? null,
   }
 }

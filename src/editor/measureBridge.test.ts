@@ -52,6 +52,11 @@ describe('buildMeasureRequest', () => {
     assert.equal(request.type, 'measure-doc')
     assert.equal(request.requestId, 'r2')
   })
+
+  it('asks the canvas with css property names, not camelCase', () => {
+    const request = buildMeasureRequest('r1', 'n_1', ['display', 'gridTemplateColumns'])
+    assert.deepEqual(request.styleProps, ['display', 'grid-template-columns'])
+  })
 })
 
 describe('parseMeasureResponse', () => {
@@ -60,6 +65,20 @@ describe('parseMeasureResponse', () => {
     assert.ok(parsed)
     assert.equal(parsed?.requestId, 'r1')
     assert.equal(parsed?.rect?.width, 3)
+  })
+
+  it('reports styles back with camelCase keys', () => {
+    const parsed = parseMeasureResponse(
+      response({
+        styles: { display: 'grid', 'grid-template-columns': '1fr 1fr', 'column-gap': '8px' },
+      }),
+    )
+    assert.ok(parsed)
+    assert.deepEqual(parsed.styles, {
+      display: 'grid',
+      gridTemplateColumns: '1fr 1fr',
+      columnGap: '8px',
+    })
   })
 
   it('rejects foreign or malformed payloads', () => {
@@ -103,6 +122,24 @@ describe('createMeasureClient', () => {
     const measured = await pending
     assert.equal(measured?.rect?.width, 3)
     assert.equal(measured?.styles.display, 'grid')
+  })
+
+  it('reads multi-word style props through the client', async () => {
+    const { sent, client } = setup()
+    const pending = client.request('n_1', ['display', 'gridTemplateColumns'])
+    assert.deepEqual(sent[0].styleProps, ['display', 'grid-template-columns'])
+    const requestId = String(sent[0].requestId)
+    client.handleMessage({
+      data: response({
+        requestId,
+        styles: { 'grid-template-columns': '636px 636px', display: 'grid' },
+      }),
+    })
+    const measured = await pending
+    assert.deepEqual(measured?.styles, {
+      gridTemplateColumns: '636px 636px',
+      display: 'grid',
+    })
   })
 
   it('ignores responses for another request id', async () => {
