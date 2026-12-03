@@ -5,6 +5,60 @@ import { useI18n } from '../editor/useI18n.ts'
 import type { DropIntent } from '../editor/tree.ts'
 import type { Node } from '../editor/types.ts'
 import { typeBadge } from './layerBadge.ts'
+import { rowView } from './layerRowView.ts'
+
+/** The recursive half of a row: its children, each rendered as another row.
+ *  Only visible children are shown, and only while the row is open. */
+function LayerChildren({
+  node,
+  visibleIds,
+  selectedId,
+  multiIds,
+  dropPreview,
+  collapsed,
+  searching,
+  onSelect,
+  onToggle,
+  onContextMenu,
+  depth,
+}: {
+  node: Node
+  visibleIds: Set<string> | null
+  selectedId: string | null
+  multiIds: Set<string>
+  dropPreview: DropIntent | null
+  collapsed: Set<string>
+  searching: boolean
+  onSelect: (id: string, event: ReactMouseEvent) => void
+  onToggle: (id: string) => void
+  onContextMenu: (id: string, event: ReactMouseEvent) => void
+  depth: number
+}) {
+  const children =
+    visibleIds === null ? node.children : node.children.filter((child) => visibleIds.has(child.id))
+  if (children.length === 0) return null
+  return (
+    <>
+      {children.map((child) => (
+        <LayerRow
+          key={child.id}
+          node={child}
+          selectedId={selectedId}
+          multiIds={multiIds}
+          dropPreview={dropPreview}
+          collapsed={collapsed}
+          visibleIds={visibleIds}
+          searching={searching}
+          onSelect={onSelect}
+          onToggle={onToggle}
+          onContextMenu={onContextMenu}
+          depth={depth + 1}
+          disableDrag={false}
+        />
+      ))}
+    </>
+  )
+}
 
 /** One row of the layer tree: collapse toggle, badge, label and dnd handles. */
 export function LayerRow({
@@ -35,15 +89,15 @@ export function LayerRow({
   disableDrag: boolean
 }) {
   const { t, locale } = useI18n()
-  const hasChildren = node.children.length > 0
-  const childIds = node.children.map((child) => child.id)
-  const filteredChildren =
-    visibleIds === null ? childIds : childIds.filter((childId) => visibleIds.has(childId))
-  const isCollapsed = collapsed.has(node.id)
-  const open = searching ? filteredChildren.length > 0 : !isCollapsed
-  const primary = selectedId === node.id
-  const multi = !primary && multiIds.has(node.id)
-  const label = node.name || t(`block.${node.type}`)
+  const view = rowView({
+    node,
+    selectedId,
+    multiIds,
+    collapsed,
+    visibleIds,
+    searching,
+    labelOf: (item) => item.name || t(`block.${item.type}`),
+  })
   const preview = dropPreview?.targetId === node.id ? dropPreview : null
   const badge = typeBadge(node.type)
 
@@ -67,17 +121,11 @@ export function LayerRow({
     setDropRef(el)
   }
 
-  const rowClass = primary
-    ? 'relative flex items-center gap-1 rounded-md bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-200'
-    : multi
-      ? 'relative flex items-center gap-1 rounded-md bg-blue-100/70 text-blue-800 dark:bg-blue-900/60 dark:text-blue-100'
-      : 'relative flex items-center gap-1 rounded-md hover:bg-neutral-50 dark:hover:bg-neutral-800'
-
   return (
     <div data-guide="layer-row">
       <div
         ref={setRef}
-        className={rowClass}
+        className={view.rowClass}
         onContextMenu={(event) => onContextMenu(node.id, event)}
         style={{
           paddingInlineStart: `${0.25 + depth * 0.75}rem`,
@@ -93,7 +141,7 @@ export function LayerRow({
         {preview?.placement === 'inside' ? (
           <span className="pointer-events-none absolute inset-0 rounded-md ring-2 ring-inset ring-blue-500" />
         ) : null}
-        {hasChildren ? (
+        {view.hasChildren ? (
           <button
             type="button"
             className="flex h-5 w-5 shrink-0 items-center justify-center text-neutral-400"
@@ -101,9 +149,9 @@ export function LayerRow({
               event.stopPropagation()
               onToggle(node.id)
             }}
-            aria-label={isCollapsed ? t('outline.expand') : t('outline.collapse')}
+            aria-label={view.isCollapsed ? t('outline.expand') : t('outline.collapse')}
           >
-            {open ? '−' : '+'}
+            {view.open ? '−' : '+'}
           </button>
         ) : (
           <span className="inline-block h-5 w-5 shrink-0" />
@@ -122,40 +170,34 @@ export function LayerRow({
           >
             {badge.label}
           </span>
-          <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+          <span className="min-w-0 flex-1 truncate font-medium">{view.label}</span>
           {node.componentId ? (
             <span className="shrink-0 rounded-full bg-amber-100 px-1.5 text-[10px] text-amber-700 dark:bg-amber-950 dark:text-amber-300">
               {t('comp.linked')}
             </span>
           ) : null}
-          {hasChildren ? (
+          {view.hasChildren ? (
             <span className="shrink-0 rounded-full bg-neutral-100 px-1.5 text-[10px] text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
               {node.children.length}
             </span>
           ) : null}
         </button>
       </div>
-      {hasChildren && open
-        ? node.children
-            .filter((child) => visibleIds === null || visibleIds.has(child.id))
-            .map((child) => (
-              <LayerRow
-                key={child.id}
-                node={child}
-                selectedId={selectedId}
-                multiIds={multiIds}
-                dropPreview={dropPreview}
-                collapsed={collapsed}
-                visibleIds={visibleIds}
-                searching={searching}
-                onSelect={onSelect}
-                onToggle={onToggle}
-                onContextMenu={onContextMenu}
-                depth={depth + 1}
-                disableDrag={false}
-              />
-            ))
-        : null}
+      {view.hasChildren && view.open ? (
+        <LayerChildren
+          node={node}
+          visibleIds={visibleIds}
+          selectedId={selectedId}
+          multiIds={multiIds}
+          dropPreview={dropPreview}
+          collapsed={collapsed}
+          searching={searching}
+          onSelect={onSelect}
+          onToggle={onToggle}
+          onContextMenu={onContextMenu}
+          depth={depth}
+        />
+      ) : null}
     </div>
   )
 }
