@@ -1,4 +1,4 @@
-import { sanitizeProject } from './projectJson.ts'
+import { PROJECT_JSON_VERSION, sanitizeProject } from './projectJson.ts'
 import type { Project } from './types.ts'
 
 export const PROJECT_STORAGE_KEY = 'qitma-project'
@@ -16,7 +16,7 @@ export type PersistedSession = {
 
 export function serializeSession(session: PersistedSession): string {
   return JSON.stringify({
-    project: session.project,
+    project: { ...session.project, version: PROJECT_JSON_VERSION },
     activePageId: session.activePageId,
     trusted: session.trusted === true,
   })

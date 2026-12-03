@@ -62,6 +62,90 @@ describe('project json', () => {
   })
 })
 
+describe('project schema version', () => {
+  it('writes and reads version 1', () => {
+    const project = createProject('إصدار')
+    const raw = serializeProject(project)
+    assert.ok(raw.includes('"version": 1'))
+    const parsed = parseProjectJson(raw)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    assert.equal(parsed.project.version, 1)
+  })
+
+  it('accepts a project without a version and upgrades it', () => {
+    const raw = JSON.stringify({
+      id: 'prj',
+      name: 'قديم',
+      theme: { direction: 'rtl' },
+      pages: [
+        {
+          id: 'p1',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            interactions: [],
+            children: [],
+          },
+        },
+      ],
+    })
+    const parsed = parseProjectJson(raw)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    assert.equal(parsed.project.version, 1)
+  })
+
+  it('rejects a future version with a specific error', () => {
+    const raw = JSON.stringify({
+      version: 2,
+      id: 'prj',
+      name: 'مستقبلي',
+      theme: { direction: 'rtl' },
+      pages: [
+        {
+          id: 'p1',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            interactions: [],
+            children: [],
+          },
+        },
+      ],
+    })
+    const parsed = parseProjectJson(raw)
+    assert.deepEqual(parsed, { ok: false, error: 'unsupported-version' })
+  })
+
+  it('persists the version through the session', () => {
+    const store = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value)
+      },
+    }
+    const project = createProject('جلسة')
+    assert.deepEqual(savePersistedSession({ project, activePageId: null }, storage), { ok: true })
+    const loaded = parsePersistedSession(storage.getItem(PROJECT_STORAGE_KEY))
+    assert.ok(loaded)
+    assert.equal(loaded?.project.version, 1)
+  })
+})
+
 describe('persist session results', () => {
   function storageWith(fail?: (value: string) => void) {
     const store = new Map<string, string>()

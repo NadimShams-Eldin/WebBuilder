@@ -26,7 +26,7 @@
 
 ## Release Process
 
-- **Version strategy:** semantic versioning. `package.json` is currently `0.0.0`; task D2 sets the v1 release version.
+- **Version strategy:** semantic versioning. `package.json` is now `1.0.0` (v1, task D2), and every exported/saved project carries `version: 1` (`PROJECT_JSON_VERSION`); files with a higher version are rejected with `unsupported-version`. Deprecated components are documented in `docs/DEPRECATIONS.md` and must not be deleted without the owner.
 - **Changelog:** conventional commits; add release notes when tagging.
 - **Rollback:** redeploy the previous image tag or revert the release commit.
 

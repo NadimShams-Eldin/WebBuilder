@@ -134,6 +134,8 @@ export type ComponentDef = {
 export type Project = {
   id: string
   name: string
+  /** Schema version written on export/import; absent in older files (upgraded to 1). */
+  version?: number
   theme: Theme
   pages: Page[]
   assets: Asset[]

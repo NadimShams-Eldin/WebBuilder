@@ -28,7 +28,8 @@ import {
 
 export const PROJECT_JSON_VERSION = 1
 
-export type ProjectParseError = 'invalid-json' | 'invalid-project' | 'missing-pages'
+export type ProjectParseError =
+  'invalid-json' | 'invalid-project' | 'missing-pages' | 'unsupported-version'
 
 export type ProjectParseResult =
   { ok: true; project: Project } | { ok: false; error: ProjectParseError }
@@ -228,8 +229,11 @@ export function sanitizeProject(value: unknown): Project | null {
       root,
     })
   }
+  const version = asNumber(value.version)
+  if (version !== undefined && version > PROJECT_JSON_VERSION) return null
   return {
     id,
+    version: PROJECT_JSON_VERSION,
     name: asString(value.name, 'Qitma'),
     theme: sanitizeTheme(value.theme),
     pages,
@@ -246,13 +250,17 @@ export function parseProjectJson(raw: string): ProjectParseResult {
     return { ok: false, error: 'invalid-json' }
   }
   if (!isRecord(value)) return { ok: false, error: 'invalid-project' }
+  const version = asNumber(value.version)
+  if (version !== undefined && version > PROJECT_JSON_VERSION) {
+    return { ok: false, error: 'unsupported-version' }
+  }
   const project = sanitizeProject(value)
   if (!project) return { ok: false, error: 'missing-pages' }
   return { ok: true, project }
 }
 
 export function serializeProject(project: Project): string {
-  return `${JSON.stringify(project, null, 2)}\n`
+  return `${JSON.stringify({ ...project, version: PROJECT_JSON_VERSION }, null, 2)}\n`
 }
 
 export function projectFileName(project: Project): string {
