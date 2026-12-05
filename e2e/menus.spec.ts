@@ -62,3 +62,77 @@ test('the help menu opens the about dialog', async ({ page }) => {
   await page.getByRole('button', { name: 'إغلاق' }).click()
   await expect(dialog).toBeHidden()
 })
+
+// Characterization for the useMenuBarModel split: the pages menu is the one
+// menu the existing net never walked through the real store. Confirmed green
+// on the unchanged hook before anything moved.
+test('the pages menu adds a page and deletes it again', async ({ page }) => {
+  await page.evaluate(() => {
+    const project = {
+      id: 'prj-pages',
+      name: 'صفحات',
+      version: 1,
+      language: 'ar',
+      theme: {
+        fontFamily: 'sans-serif',
+        backgroundColor: '#fff',
+        textColor: '#000',
+        direction: 'rtl',
+      },
+      pages: [
+        {
+          id: 'p1',
+          name: 'الرئيسية',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            interactions: [],
+            children: [],
+          },
+        },
+      ],
+      assets: [],
+      components: [],
+    }
+    localStorage.setItem(
+      'qitma-project',
+      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+    )
+  })
+  await page.reload()
+
+  const state = () =>
+    page.evaluate(() => {
+      const raw = localStorage.getItem('qitma-project')
+      if (!raw) return { pages: 0, activePageId: null as string | null }
+      const parsed = JSON.parse(raw) as {
+        project: { pages: unknown[] }
+        activePageId: string | null
+      }
+      return { pages: parsed.project.pages.length, activePageId: parsed.activePageId }
+    })
+
+  const before = await state()
+  await page.getByRole('button', { name: 'الصفحات', exact: true }).click()
+  await page
+    .getByRole('menu', { name: 'الصفحات' })
+    .getByRole('menuitem', { name: 'صفحة جديدة' })
+    .click()
+
+  // the new page exists and becomes the active one
+  await expect.poll(async () => (await state()).pages).toBe(before.pages + 1)
+  await expect.poll(async () => (await state()).activePageId).not.toBe(before.activePageId)
+
+  // deleting it leaves the original page count again
+  await page.getByRole('button', { name: 'الصفحات', exact: true }).click()
+  await page
+    .getByRole('menu', { name: 'الصفحات' })
+    .getByRole('menuitem', { name: 'حذف الصفحة' })
+    .click()
+  await expect.poll(async () => (await state()).pages).toBe(before.pages)
+})
