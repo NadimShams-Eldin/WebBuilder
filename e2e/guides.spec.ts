@@ -133,6 +133,55 @@ test('grid track controls add and remove tracks', async ({ page }) => {
   await expect.poll(async () => (await rootStyle(page)).gridTemplateColumns).toContain('repeat(2')
 })
 
+test('grid gap drag commits the column and row longhand gaps', async ({ page }) => {
+  await seedLayout(page, {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    gap: '8px',
+  })
+  await page.reload()
+  await openAtRoot(page)
+
+  await expect(gapSlider(page)).toHaveAttribute('aria-valuenow', '8')
+  const box = await gapSlider(page).boundingBox()
+  if (!box) throw new Error('no gap slider box')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 40, { steps: 12 })
+  await page.mouse.up()
+
+  // A grid commits the two longhands (one value per axis), not the gap
+  // shorthand: that is why an earlier probe concluded nothing was written.
+  await expect.poll(async () => (await rootStyle(page)).columnGap).toBe('68px')
+  await expect.poll(async () => (await rootStyle(page)).rowGap).toBe('48px')
+  // The committed longhands reach the rendered canvas document.
+  await expect
+    .poll(() =>
+      page
+        .frameLocator('iframe')
+        .locator('[data-qid]')
+        .first()
+        .evaluate((el) => getComputedStyle(el).columnGap),
+    )
+    .toBe('68px')
+})
+
+test('flex gap drag commits the gap shorthand', async ({ page }) => {
+  await seedLayout(page, { display: 'flex', gap: '8px' })
+  await page.reload()
+  await openAtRoot(page)
+
+  await expect(gapSlider(page)).toHaveAttribute('aria-valuenow', '8')
+  const box = await gapSlider(page).boundingBox()
+  if (!box) throw new Error('no gap slider box')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 12 })
+  await page.mouse.up()
+
+  await expect.poll(async () => (await rootStyle(page)).gap).toBe('68px')
+})
+
 test('flex guides offer the justify presets and commit the choice', async ({ page }) => {
   await seedLayout(page, { display: 'flex', gap: '8px' })
   await page.reload()
