@@ -5,6 +5,28 @@ export type OverlayRect = { top: number; left: number; width: number; height: nu
 
 export type GridLines = { vertical: number[]; horizontal: number[] }
 
+/** The computed styles the selection pass asks the bridge for: the display
+ *  mode, the twelve box-model sides and the grid template and gaps. */
+export const MEASURE_STYLE_PROPS = [
+  'display',
+  'marginTop',
+  'marginRight',
+  'marginBottom',
+  'marginLeft',
+  'paddingTop',
+  'paddingRight',
+  'paddingBottom',
+  'paddingLeft',
+  'borderTopWidth',
+  'borderRightWidth',
+  'borderBottomWidth',
+  'borderLeftWidth',
+  'gridTemplateColumns',
+  'gridTemplateRows',
+  'columnGap',
+  'rowGap',
+]
+
 const ZERO_BOX_SIDES = {
   margin: { top: 0, right: 0, bottom: 0, left: 0 },
   padding: { top: 0, right: 0, bottom: 0, left: 0 },
