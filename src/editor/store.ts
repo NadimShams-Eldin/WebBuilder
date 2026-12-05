@@ -155,7 +155,6 @@ export type EditorState = {
 let coalesce: CoalesceState = null
 
 export const useEditorStore = create<EditorState>((set, get) => {
-  const workspaceRef: { current: EditorLayout | null } = { current: null }
   const commit = (
     patch: { project: Project; selectedId?: string | null; activePageId?: string | null } & Record<
       string,
@@ -180,6 +179,10 @@ export const useEditorStore = create<EditorState>((set, get) => {
   const initialChrome = loadChromePrefs()
   const initialLayout = loadLayoutPrefs()
   const initialWorkspaces = loadWorkspacesPrefs()
+  // The chrome factory reads the saved custom workspace through this ref, so
+  // it must start from the loaded one; a null ref hides the saved workspace
+  // after a reload (menu never offers it, applyWorkspace no-ops).
+  const workspaceRef: { current: EditorLayout | null } = { current: initialWorkspaces.custom }
   const customWorkspaceInit = initialWorkspaces.custom
   const activeWorkspaceId =
     matchingWorkspaceId(initialLayout, initialWorkspaces.custom) ?? initialWorkspaces.activeId
