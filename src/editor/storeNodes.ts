@@ -77,144 +77,162 @@ export type NodeDeps = {
   commit: CommitFn
 }
 
+function addBlock({ get, set, commit }: NodeDeps, type: NodeType): boolean {
+  const { project, selectedId, activePageId, locale } = get()
+  const result = addNodeToProject(project, selectedId, type, activePageId)
+  if (!result) {
+    set({ lastInsertError: translate(locale, 'error.insert') })
+    return false
+  }
+  commit({
+    project: result.project,
+    selectedId: result.node.id,
+    lastInsertError: null,
+  })
+  return true
+}
+
+function dropBlock({ get, set, commit }: NodeDeps, type: NodeType, intent: DropIntent): boolean {
+  const { project, activePageId, locale } = get()
+  const result = insertAtDropInProject(project, type, intent, activePageId)
+  if (!result) {
+    set({ lastInsertError: translate(locale, 'error.drop'), dropPreview: null })
+    return false
+  }
+  commit({
+    project: result.project,
+    selectedId: result.node.id,
+    lastInsertError: null,
+    dropPreview: null,
+  })
+  return true
+}
+
+function moveNodeTo({ get, set, commit }: NodeDeps, nodeId: string, intent: DropIntent): boolean {
+  const { project, activePageId, locale } = get()
+  const next = moveNodeInProject(project, nodeId, intent, activePageId)
+  if (!next) {
+    set({ lastInsertError: translate(locale, 'error.move'), dropPreview: null })
+    return false
+  }
+  commit({
+    project: next,
+    selectedId: nodeId,
+    lastInsertError: null,
+    dropPreview: null,
+  })
+  return true
+}
+
+function moveNodes({ get, set, commit }: NodeDeps, ids: string[], intent: DropIntent): boolean {
+  const { project, activePageId, locale } = get()
+  const next = moveNodesInProject(project, ids, intent, activePageId)
+  if (!next) {
+    set({ lastInsertError: translate(locale, 'error.move'), dropPreview: null })
+    return false
+  }
+  commit({
+    project: next,
+    selectedId: ids[ids.length - 1] ?? null,
+    lastInsertError: null,
+    dropPreview: null,
+  })
+  return true
+}
+
+function updateNodeById({ get, commit }: NodeDeps, id: string, patch: NodePatch): void {
+  const { project, activePageId } = get()
+  const linked = updateComponentInstances(project, id, patch, activePageId)
+  const next = linked ?? updateNodeInProject(project, id, patch, activePageId)
+  if (next) commit({ project: next, selectedId: id }, id)
+}
+
+function duplicateNodes({ get, commit }: NodeDeps, ids: string[]): boolean {
+  const { project, activePageId } = get()
+  if (ids.length === 0) return false
+  let next = project
+  const created: string[] = []
+  for (const id of ids) {
+    const result = duplicateNodeInProject(next, id, activePageId)
+    if (!result) continue
+    next = result.project
+    created.push(result.node.id)
+  }
+  if (created.length === 0) return false
+  commit({
+    project: next,
+    selectedId: created[created.length - 1],
+    lastInsertError: null,
+    dropPreview: null,
+  })
+  return true
+}
+
+function deleteNodes({ get, set, commit }: NodeDeps, ids: string[]): boolean {
+  const { project, activePageId, locale } = get()
+  if (ids.length === 0) return false
+  const page = resolvePage(project, activePageId)?.root ?? null
+  const removed = removeNodesDeepestFirst(project, ids, activePageId)
+  if (!removed.removed) {
+    set({ lastInsertError: translate(locale, 'error.deleteRoot') })
+    return false
+  }
+  const primaryId = ids[ids.length - 1]
+  commit({
+    project: removed.project,
+    selectedId: primaryId
+      ? survivingParentId(page, removed.project, primaryId, activePageId)
+      : null,
+    lastInsertError: null,
+    dropPreview: null,
+  })
+  return true
+}
+
+function wrapSelected({ get, commit }: NodeDeps, type: NodeType): boolean {
+  const { project, selectedId, activePageId } = get()
+  if (!selectedId) return false
+  const result = wrapNodeInProject(project, selectedId, type, activePageId)
+  if (!result) return false
+  commit({
+    project: result.project,
+    selectedId: result.wrapper.id,
+    lastInsertError: null,
+    dropPreview: null,
+  })
+  return true
+}
+
 /** Everything that adds, drops, moves, duplicates, updates, wraps or deletes
- *  nodes: the tree mutations. */
+ *  nodes: the tree mutations. Each action is a module-level function so the
+ *  factory stays a thin wiring table. */
 export function createNodeActions({ set, get, commit }: NodeDeps) {
+  const deps: NodeDeps = { set, get, commit }
   return {
-    addBlock: (type: NodeType) => {
-      const { project, selectedId, activePageId, locale } = get()
-      const result = addNodeToProject(project, selectedId, type, activePageId)
-      if (!result) {
-        set({ lastInsertError: translate(locale, 'error.insert') })
-        return false
-      }
-      commit({
-        project: result.project,
-        selectedId: result.node.id,
-        lastInsertError: null,
-      })
-      return true
-    },
+    addBlock: (type: NodeType) => addBlock(deps, type),
 
-    dropBlock: (type: NodeType, intent: DropIntent) => {
-      const { project, activePageId, locale } = get()
-      const result = insertAtDropInProject(project, type, intent, activePageId)
-      if (!result) {
-        set({ lastInsertError: translate(locale, 'error.drop'), dropPreview: null })
-        return false
-      }
-      commit({
-        project: result.project,
-        selectedId: result.node.id,
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      return true
-    },
+    dropBlock: (type: NodeType, intent: DropIntent) => dropBlock(deps, type, intent),
 
-    moveNodeTo: (nodeId: string, intent: DropIntent) => {
-      const { project, activePageId, locale } = get()
-      const next = moveNodeInProject(project, nodeId, intent, activePageId)
-      if (!next) {
-        set({ lastInsertError: translate(locale, 'error.move'), dropPreview: null })
-        return false
-      }
-      commit({
-        project: next,
-        selectedId: nodeId,
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      return true
-    },
+    moveNodeTo: (nodeId: string, intent: DropIntent) => moveNodeTo(deps, nodeId, intent),
 
-    moveNodes: (ids: string[], intent: DropIntent) => {
-      const { project, activePageId, locale } = get()
-      const next = moveNodesInProject(project, ids, intent, activePageId)
-      if (!next) {
-        set({ lastInsertError: translate(locale, 'error.move'), dropPreview: null })
-        return false
-      }
-      commit({
-        project: next,
-        selectedId: ids[ids.length - 1] ?? null,
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      return true
-    },
+    moveNodes: (ids: string[], intent: DropIntent) => moveNodes(deps, ids, intent),
 
-    updateNodeById: (id: string, patch: NodePatch) => {
-      const { project, activePageId } = get()
-      const linked = updateComponentInstances(project, id, patch, activePageId)
-      const next = linked ?? updateNodeInProject(project, id, patch, activePageId)
-      if (next) commit({ project: next, selectedId: id }, id)
-    },
+    updateNodeById: (id: string, patch: NodePatch) => updateNodeById(deps, id, patch),
 
     duplicateSelected: () => {
       const { selectedId } = get()
-      return selectedId ? get().duplicateNodes([selectedId]) : false
+      return selectedId ? duplicateNodes(deps, [selectedId]) : false
     },
 
-    duplicateNodes: (ids: string[]) => {
-      const { project, activePageId } = get()
-      if (ids.length === 0) return false
-      let next = project
-      const created: string[] = []
-      for (const id of ids) {
-        const result = duplicateNodeInProject(next, id, activePageId)
-        if (!result) continue
-        next = result.project
-        created.push(result.node.id)
-      }
-      if (created.length === 0) return false
-      commit({
-        project: next,
-        selectedId: created[created.length - 1],
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      return true
-    },
+    duplicateNodes: (ids: string[]) => duplicateNodes(deps, ids),
 
     deleteSelected: () => {
       const { selectedId } = get()
-      return selectedId ? get().deleteNodes([selectedId]) : false
+      return selectedId ? deleteNodes(deps, [selectedId]) : false
     },
 
-    deleteNodes: (ids: string[]) => {
-      const { project, activePageId, locale } = get()
-      if (ids.length === 0) return false
-      const page = resolvePage(project, activePageId)?.root ?? null
-      const removed = removeNodesDeepestFirst(project, ids, activePageId)
-      if (!removed.removed) {
-        set({ lastInsertError: translate(locale, 'error.deleteRoot') })
-        return false
-      }
-      const primaryId = ids[ids.length - 1]
-      commit({
-        project: removed.project,
-        selectedId: primaryId
-          ? survivingParentId(page, removed.project, primaryId, activePageId)
-          : null,
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      return true
-    },
+    deleteNodes: (ids: string[]) => deleteNodes(deps, ids),
 
-    wrapSelected: (type: NodeType) => {
-      const { project, selectedId, activePageId } = get()
-      if (!selectedId) return false
-      const result = wrapNodeInProject(project, selectedId, type, activePageId)
-      if (!result) return false
-      commit({
-        project: result.project,
-        selectedId: result.wrapper.id,
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      return true
-    },
+    wrapSelected: (type: NodeType) => wrapSelected(deps, type),
   }
 }
