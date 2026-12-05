@@ -213,3 +213,72 @@ test('the canvas context menu still opens', async ({ page }) => {
   await expect(page.locator('[role="menu"]').first()).toBeVisible()
   await page.keyboard.press('Escape')
 })
+
+// Characterization for the useCanvasRects refactor: the four re-measure
+// paths the existing net never pinned — zoom, device, preview clearing and
+// selection change. Written and confirmed green before any code moved.
+
+test('zooming re-measures the selected outline', async ({ page }) => {
+  await seedCanvas(page)
+  await canvas(page).locator('[data-qid="p0_0"]').first().click()
+  const outline = page.locator('[data-guide="selected"]')
+  await expect(outline).toBeVisible()
+  const before = await outline.boundingBox()
+  if (!before) throw new Error('no selection outline')
+
+  await page.getByRole('button', { name: 'تكبير' }).first().click()
+  await expect
+    .poll(async () => {
+      const box = await outline.boundingBox()
+      return box ? Math.round(box.width) : 0
+    })
+    .toBeGreaterThan(Math.round(before.width) + 4)
+})
+
+test('switching the device re-measures the selection', async ({ page }) => {
+  await seedCanvas(page)
+  await canvas(page).locator('[data-qid="g0"]').first().click()
+  const outline = page.locator('[data-guide="selected"]')
+  await expect(outline).toBeVisible()
+  const before = await outline.boundingBox()
+  if (!before) throw new Error('no selection outline')
+
+  await page.getByRole('button', { name: 'لوحي' }).first().click()
+  await expect
+    .poll(async () => {
+      const box = await outline.boundingBox()
+      return box ? Math.round(box.width) : Number.MAX_SAFE_INTEGER
+    })
+    .toBeLessThan(Math.round(before.width))
+})
+
+test('entering the live preview clears the canvas overlays', async ({ page }) => {
+  await seedCanvas(page)
+  await canvas(page).locator('[data-qid="p0_0"]').first().click()
+  await expect(page.locator('[data-guide="selected"]')).toBeVisible()
+
+  await page.getByRole('button', { name: 'معاينة حية' }).first().click()
+  await expect(page.locator('[data-guide="selected"]')).toHaveCount(0)
+  await expect(page.locator('[data-guide="hover"]')).toHaveCount(0)
+  await expect(page.locator('[data-guide="empty"]')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'العودة للتحرير' }).first().click()
+  await expect(page.locator('[data-guide="selected"]')).toHaveCount(0)
+})
+
+test('selecting another node moves the selection outline', async ({ page }) => {
+  await seedCanvas(page)
+  await canvas(page).locator('[data-qid="p0_0"]').first().click()
+  const outline = page.locator('[data-guide="selected"]')
+  await expect(outline).toBeVisible()
+  const before = await outline.boundingBox()
+  if (!before) throw new Error('no selection outline')
+
+  await canvas(page).locator('[data-qid="p1_1"]').first().click()
+  await expect
+    .poll(async () => {
+      const box = await outline.boundingBox()
+      return box ? Math.round(box.y) : -1
+    })
+    .not.toBe(Math.round(before.y))
+})
