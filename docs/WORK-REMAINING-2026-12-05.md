@@ -1,6 +1,6 @@
 # تقرير العمل المتبقّي — قطمة / WebBuilder
 
-> تاريخ: 2026-12-05 · الفرع: `hotfix/a1-secure-untrusted-rendering` · آخر commit: `e2d78ea`
+> تاريخ: 2026-12-05 · الفرع: `hotfix/a1-secure-untrusted-rendering` · آخر commit: `55080fa`
 > الغرض: إذا فُتحت دردشة جديدة، هذا الملف هو نقطة الانطلاق. اقرأه كاملًا قبل أي عمل.
 
 ---
@@ -97,6 +97,14 @@
 
 **التحقّق:** `grep "from '../components/" src/editor` → لا مطابقات. البوابات: 334/334 وحدة (17 منها للملفّين المتأثّرين مباشرة)، lint/tsc/prettier نظيفة.
 
+### 3.3 `styleInspector.ts` كان يستورد من `src/components/` — ✅ أُصلح (2026-12-05)
+
+`.ai/rules/project.md` يمنع ذلك («منطق بلا إطارwork في `src/editor/` ولا يستورد من `src/components/`»). كان الاستيراد نوعيًّا فقط (`import type { StyleField }`) فيُمسح عند البناء، لكنه خرق بنيوي.
+
+**الإصلاح:** `src/editor/propertyFields.ts` (جديد) يملك الآن `FieldKind`/`PropField`/`StyleField` منقولة حرفيًا من `git show HEAD:...` (لا يدويًا — أول محاولة يدوية أخطأت في `labelKey?` وأمسكها tsc)، و`src/components/propertyFields.ts` يعيد تصديرها فتبقى `FieldControl.tsx` و`StyleInspector.tsx` و`propertyFields.test.ts` على مسار استيرادها. و`styleInspector.ts` و`styleInspector.test.ts` يستوردان من `./propertyFields.ts`.
+
+**التحقّق:** `grep "from '../components/" src/editor` → لا مطابقات. البوابات: 341/341 وحدة (17 منها للملفّين المتأثّرين مباشرة)، lint/tsc/prettier نظيفة.
+
 ### 3.4 دَين اختباري حديث
 
 `src/components/propFields.ts` و`propertyFields.ts` أُضيف لهما 13 اختبارًا في جلسة لاحقة، لكن **`menuModel.ts` و`paletteCommands.ts` و`layerRowView.ts` ليس لها اختبارات وحدة** (لها تغطية E2E غير مباشرة).
@@ -107,9 +115,9 @@
 
 | #   | المعوّق                                                                                                                                                      | الأثر                                                     | ما يحتاجه                                                                                                                                                              |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **الدفع إلى GitHub** — التوكن المحفوظ باطل، ومحاولتا `gh auth login` سقطتا على `dial tcp ... unreachable host`، و`git push` يقول `Invalid username or token` | **71 commitًا محليّة بلا نسخة احتياطية على الريموت**      | تشغيل الأمر الجاهز من جهاز تعمل عليهما المصادقة: `C:\Users\Administrator\AppData\Local\Temp\opencode\push-and-pr.ps1` (مفحوص الصياقة) ونص الـPR في `pr-body.md` بجانبه |
-| 1   | **لا اختبارات مكوّنات (RTL)** — البيئة تمنع تثبيت الحزم (`EALLOWREMOTE`)                                                                                     | لا اختبارات تفاعل للمكوّنات؛ التعويض الحالي: 27 E2E متصفح | تثبيت `jsdom` + `@testing-library/react` من بيئة تسمح بالشبكة                                                                                                          |
-| 1   | **Node لا يحوّل JSX**                                                                                                                                        | لا يمكن تشغيل `.tsx` في مُشغّل اختبارات Node مباشرة       | نفس ما سبق                                                                                                                                                             |
+| 1   | **الدفع إلى GitHub** — التوكن المحفوظ باطل، ومحاولتا `gh auth login` سقطتا على `dial tcp ... unreachable host`، و`git push` يقول `Invalid username or token` | **80 commitًا محليّة بلا نسخة احتياطية على الريموت**      | تشغيل الأمر الجاهز من جهاز تعمل عليهما المصادقة: `C:\Users\Administrator\AppData\Local\Temp\opencode\push-and-pr.ps1` (مفحوص الصياقة) ونص الـPR في `pr-body.md` بجانبه |
+| 2   | **لا اختبارات مكوّنات (RTL)** — البيئة تمنع تثبيت الحزم (`EALLOWREMOTE`)                                                                                     | لا اختبارات تفاعل للمكوّنات؛ التعويض الحالي: 44 E2E متصفح | تثبيت `jsdom` + `@testing-library/react` من بيئة تسمح بالشبكة                                                                                                          |
+| 3   | **Node لا يحوّل JSX**                                                                                                                                        | لا يمكن تشغيل `.tsx` في مُشغّل اختبارات Node مباشرة       | نفس ما سبق                                                                                                                                                             |
 
 ---
 
