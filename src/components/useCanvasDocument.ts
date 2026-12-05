@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CANVAS_DOC_DEBOUNCE_MS, shouldRebuildCanvas } from '../editor/canvasDoc.ts'
+import { renderPageHtml } from '../editor/render.ts'
+import { getActivePage } from '../editor/store.ts'
+import type { Project } from '../editor/types.ts'
 
 /**
  * Returns the project the canvas document should be built from, lagging the
@@ -32,4 +35,23 @@ export function useCanvasDocument<T>(project: T): T {
   }, [project])
 
   return deferred
+}
+
+/** The canvas document's HTML: built from the debounced project so typing
+ *  never reloads the iframe mid-burst, and rendered in the mode the workspace
+ *  is in (editor chrome or clean preview). */
+export function useCanvasSrcDoc(
+  project: Project,
+  activePageId: string | null,
+  preview: boolean,
+): string {
+  const docProject = useCanvasDocument(project)
+  const docPage = getActivePage(docProject, activePageId)
+  return useMemo(
+    () =>
+      docPage
+        ? renderPageHtml(docProject, docPage.root, preview ? 'preview' : 'editor', docPage)
+        : '',
+    [docProject, docPage, preview],
+  )
 }

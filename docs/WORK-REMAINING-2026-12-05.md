@@ -25,12 +25,11 @@
 
 ## 2. ما ناقص المشروع فعلًا
 
-### 2.1 ديون جودة الكود (2 دوال فوق حدّ 120 سطرًا)
+### 2.1 ديون جودة الكود (1 دالة فوق حدّ 120 سطرًا)
 
 | #   | الدالة                                           | الأسطر | لماذا لم تُفكّك بعد                               |
 | --- | ------------------------------------------------ | ------ | ------------------------------------------------- |
-| 1   | `Canvas` (`src/components/`)                     | 147    | يحتاج استخراج كائن `actions` وحسابات الأعلام      |
-| 2   | `createNodeActions` (`src/editor/storeNodes.ts`) | 139    | يحتاج استخراج مسار الرفض المتكرر والتحقق من الحذف |
+| 1   | `createNodeActions` (`src/editor/storeNodes.ts`) | 139    | يحتاج استخراج مسار الرفض المتكرر والتحقق من الحذف |
 
 **ملاحظة:** `AppHeader` (228 سطرًا) مستثنى — **مكوّن ميت** غير مُضمَّن في `App.tsx`، موثّق في `docs/DEPRECATIONS.md`. لا يُلمس.
 
@@ -141,5 +140,5 @@
 4. ~~نقل أنواع `propertyFields` إلى `src/editor/`~~ ✅ **تم 2026-12-05 (بند 3.3)** — `src/editor/propertyFields.ts` يملك الأنواع منقولة حرفيًا، وإعادة تصدير من `components/propertyFields.ts`، ولا مخالفة架构ية reste (`grep "from '../components/" src/editor` → لا مطابقات).
 5. ~~`useMenuBarModel` (181) ثم `PublishDialog` (171)~~ ✅ **تم 2026-12-05** — الأول: `useMenuBarStore.ts` (41 مُحدّدًا) + `menuBarDeps.ts` (`buildMenuBarDeps`+`buildMenuActions`) والهوك 106 أسطر (`88613d0` للاختبار الشخصي، `98de1cd` للتفكيك). الثاني: `PublishLinks.tsx` (65) + `PublishedSites.tsx` (~40) والحوار 95 سطرًا (`2275427` للاختبارات الشخصية الأربعة: نشر/سجل/إلغاء/Escape/خلفية).
 6. ~~اختبارات وحدة لـ`menuModel` و`paletteCommands` و`layerRowView`~~ ✅ **تم 2026-12-05** — `menuModel` و`paletteCommands` كان لهما اختبارات؛ أُضيف `src/components/layerRowView.test.ts` (7 اختبارات) يثبّت نبرة الصف وأسبقيّة الأساسي داخل التحديد المتعدد وقواعد الطيّ والبحث (`4ddc9de`).
-7. الباقي من الديون (2.1) على جلسات — مُنجز في هذه الجلسة: `StyleInspector` (163 → 117) مع `StyleFieldRow.tsx` (`0466e29`/`a83a6f3`)، و`SelectionToolbar` (158 → 106) مع `ToolbarIconButton.tsx` + `WrapTypeMenu.tsx` (`6ffe032`/`28dd7cb`). يبقى: `Canvas` (147)، `createNodeActions` (139).
+7. الباقي من الديون (2.1) على جلسات — مُنجز في هذه الجلسة: `StyleInspector` (163 → 117) مع `StyleFieldRow.tsx` (`0466e29`/`a83a6f3`)، و`SelectionToolbar` (158 → 106) مع `ToolbarIconButton.tsx` + `WrapTypeMenu.tsx` (`6ffe032`/`28dd7cb`)، و`Canvas` (147 → 87) مع `useCanvasModel.ts` + `useCanvasOverlay.ts` + `canvasOverlayFlags` النقية واختباراتها (`8841e2a` اختبارات شخصية، ثم التفكيك). يبقى: `createNodeActions` (139).
 8. **الدفع وفتح الـPR** — بند 4.1.

@@ -1,5 +1,5 @@
 import { boxModelFromRect, readBoxSides, type BoxModel } from './boxModel.ts'
-import { gridOverlayLines } from './canvasGuides.ts'
+import { gridOverlayLines, measureSegments, type MeasureSegment } from './canvasGuides.ts'
 
 export type OverlayRect = { top: number; left: number; width: number; height: number }
 
@@ -82,4 +82,36 @@ export function gridLinesFrom(rect: OverlayRect, styles: Record<string, string>)
   )
   if (lines.vertical.length === 0 && lines.horizontal.length === 0) return null
   return lines
+}
+
+/** Which overlays one measurement pass justifies, plus the alt-drag readout
+ *  between the selection and the hovered node. Pure so the rules can be
+ *  checked without a canvas. */
+export function canvasOverlayFlags({
+  preview,
+  dropBox,
+  gridOverlay,
+  altDown,
+  hoverRect,
+  selectedId,
+  hoveredId,
+  overlay,
+}: {
+  preview: boolean
+  dropBox: unknown
+  gridOverlay: boolean
+  altDown: boolean
+  hoverRect: OverlayRect | null
+  selectedId: string | null
+  hoveredId: string | null
+  overlay: OverlayRect | null
+}): { showGuides: boolean; showGridLines: boolean; measures: MeasureSegment[] } {
+  const showGuides = !preview && !dropBox
+  const showGridLines = showGuides && gridOverlay
+  const measureTarget =
+    showGridLines && altDown && hoverRect && selectedId && hoveredId !== selectedId
+      ? hoverRect
+      : null
+  const measures = overlay && measureTarget ? measureSegments(overlay, measureTarget) : []
+  return { showGuides, showGridLines, measures }
 }

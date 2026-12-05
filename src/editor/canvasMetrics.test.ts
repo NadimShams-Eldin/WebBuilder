@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boxModelFrom, gridLinesFrom, parseCssGap, readBoxSidesFrom } from './canvasMetrics.ts'
+import {
+  boxModelFrom,
+  canvasOverlayFlags,
+  gridLinesFrom,
+  parseCssGap,
+  readBoxSidesFrom,
+} from './canvasMetrics.ts'
 
 const rect = { top: 0, left: 0, width: 800, height: 600 }
 
@@ -50,5 +56,46 @@ describe('canvas measurements from the bridge', () => {
       gridLinesFrom(rect, { display: 'grid', gridTemplateColumns: '', gridTemplateRows: '' }),
       null,
     )
+  })
+})
+
+describe('canvas overlay flags', () => {
+  // the hovered node stands clear of the selection, the way the real
+  // measurement pass reports one
+  const hover = { top: 300, left: 300, width: 40, height: 40 }
+  const selection = { top: 0, left: 0, width: 100, height: 100 }
+  const flags = (over: Record<string, unknown> = {}) =>
+    canvasOverlayFlags({
+      preview: false,
+      dropBox: null,
+      gridOverlay: true,
+      altDown: true,
+      hoverRect: hover,
+      selectedId: 'a',
+      hoveredId: 'b',
+      overlay: selection,
+      ...over,
+    })
+
+  it('shows the guides outside the preview and outside a drag', () => {
+    const open = flags()
+    assert.equal(open.showGuides, true)
+    assert.equal(open.showGridLines, true)
+    assert.equal(flags({ preview: true }).showGuides, false)
+    assert.equal(flags({ dropBox: { kind: 'inside' } }).showGuides, false)
+  })
+
+  it('drops the grid lines when the grid overlay is off', () => {
+    assert.equal(flags({ gridOverlay: false }).showGridLines, false)
+  })
+
+  it('measures only between the selection and another hovered node', () => {
+    assert.equal(flags().measures.length, 2)
+    assert.equal(flags({ altDown: false }).measures.length, 0)
+    assert.equal(flags({ hoveredId: 'a' }).measures.length, 0)
+    // the hovered id only guards the same-node case; the rect gates the readout
+    assert.equal(flags({ hoveredId: null }).measures.length, 2)
+    assert.equal(flags({ hoverRect: null }).measures.length, 0)
+    assert.equal(flags({ overlay: null }).measures.length, 0)
   })
 })
