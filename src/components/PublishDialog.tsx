@@ -1,9 +1,11 @@
 import { useEffect, useId, useState } from 'react'
 import { localeDir } from '../editor/chromePrefs.ts'
-import { loadPublishedSites, removePublishedSite, SHARE_ID_PARAM } from '../editor/share.ts'
+import { loadPublishedSites, removePublishedSite } from '../editor/share.ts'
 import { useEditorStore } from '../editor/store.ts'
 import { useI18n } from '../editor/useI18n.ts'
 import { useProjectIO } from './useProjectIO.ts'
+import { PublishLinks } from './PublishLinks.tsx'
+import { PublishedSites } from './PublishedSites.tsx'
 
 async function copyText(value: string): Promise<boolean> {
   try {
@@ -14,6 +16,9 @@ async function copyText(value: string): Promise<boolean> {
   }
 }
 
+/** The publish dialog: actions first, then the ready links block and the
+ *  browser's published-site history. Both blocks are their own components so
+ *  this file keeps the shell and the state. */
 export function PublishDialog() {
   const { t } = useI18n()
   const open = useEditorStore((s) => s.publishOpen)
@@ -94,91 +99,15 @@ export function PublishDialog() {
               {t('project.exportSite')}
             </button>
           </div>
-          {hrefs ? (
-            <div className="space-y-3 rounded-lg border border-neutral-200 p-3 dark:border-neutral-700">
-              <p className="text-xs font-semibold text-neutral-500">{t('publish.ready')}</p>
-              <label className="block space-y-1">
-                <span className="text-xs text-neutral-500">{t('publish.shareLink')}</span>
-                <div className="flex gap-2">
-                  <input
-                    readOnly
-                    value={hrefs.shareHref}
-                    className="min-w-0 flex-1 rounded-md border border-neutral-300 bg-neutral-50 px-2 py-1 font-mono text-xs dark:border-neutral-600 dark:bg-neutral-800"
-                  />
-                  <button
-                    type="button"
-                    className="rounded-md border border-neutral-300 px-2 py-1 text-xs dark:border-neutral-600"
-                    onClick={() => void onCopy('share', hrefs.shareHref)}
-                  >
-                    {copiedKind === 'share' ? t('publish.copied') : t('publish.copy')}
-                  </button>
-                </div>
-              </label>
-              <p className="text-xs text-neutral-500">
-                {hrefs.portable ? t('publish.portableHint') : t('publish.localHint')}
-              </p>
-              {hrefs.portable ? (
-                <label className="block space-y-1">
-                  <span className="text-xs text-neutral-500">{t('publish.localLink')}</span>
-                  <div className="flex gap-2">
-                    <input
-                      readOnly
-                      value={hrefs.localHref}
-                      className="min-w-0 flex-1 rounded-md border border-neutral-300 bg-neutral-50 px-2 py-1 font-mono text-xs dark:border-neutral-600 dark:bg-neutral-800"
-                    />
-                    <button
-                      type="button"
-                      className="rounded-md border border-neutral-300 px-2 py-1 text-xs dark:border-neutral-600"
-                      onClick={() => void onCopy('local', hrefs.localHref)}
-                    >
-                      {copiedKind === 'local' ? t('publish.copied') : t('publish.copy')}
-                    </button>
-                  </div>
-                </label>
-              ) : null}
-              <a
-                href={hrefs.shareHref}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-neutral-100 dark:text-neutral-900"
-              >
-                {t('publish.open')}
-              </a>
-            </div>
-          ) : null}
+          {hrefs ? <PublishLinks hrefs={hrefs} copiedKind={copiedKind} onCopy={onCopy} /> : null}
           {sites.length > 0 ? (
-            <section className="space-y-2">
-              <h3 className="text-xs font-semibold tracking-wide text-neutral-400 uppercase">
-                {t('publish.history')}
-              </h3>
-              <ul className="space-y-1">
-                {sites.map((site) => (
-                  <li
-                    key={site.id}
-                    className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 hover:bg-neutral-50 dark:hover:bg-neutral-800/60"
-                  >
-                    <a
-                      className="min-w-0 flex-1 truncate text-xs text-blue-700 dark:text-blue-300"
-                      href={`?${SHARE_ID_PARAM}=${encodeURIComponent(site.id)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {site.name}
-                    </a>
-                    <button
-                      type="button"
-                      className="text-[11px] text-neutral-500 hover:text-red-600"
-                      onClick={() => {
-                        removePublishedSite(site.id)
-                        setCatalogTick((n) => n + 1)
-                      }}
-                    >
-                      {t('publish.unpublish')}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <PublishedSites
+              sites={sites}
+              onUnpublish={(siteId) => {
+                removePublishedSite(siteId)
+                setCatalogTick((n) => n + 1)
+              }}
+            />
           ) : null}
         </div>
       </div>
