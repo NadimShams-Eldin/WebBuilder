@@ -413,6 +413,77 @@ describe('editor store: structure edits', () => {
     assert.equal(moved, false)
     assert.equal(findNode(store().project.pages[0].root, child.id)?.children.length, 0)
   })
+
+  // Characterization for the createNodeActions split: the refusal paths carry
+  // a message for the status bar and clear the drop preview; they had no test.
+  it('reports a message when a block insert is refused, and clears it on success', () => {
+    useEditorStore.setState({ selectedId: 'gone-from-another-page' })
+    assert.equal(store().addBlock('text'), false)
+    assert.ok(store().lastInsertError)
+
+    useEditorStore.setState({ selectedId: store().project.pages[0].root.id })
+    assert.equal(store().addBlock('text'), true)
+    assert.equal(store().lastInsertError, null)
+  })
+
+  it('reports a message and clears the drop preview when a drop is refused', () => {
+    const project = store().project
+    const parent = createNode('container', 'parent')
+    const child = createNode('text', 'child')
+    const root = {
+      ...project.pages[0].root,
+      children: [{ ...parent, children: [child] }],
+    }
+    useEditorStore.setState({
+      project: { ...project, pages: [{ ...project.pages[0], root }] },
+      selectedId: null,
+      dropPreview: { targetId: child.id, placement: 'inside', axis: 'vertical', rtl: true },
+    })
+    // a text leaf is not a container, so the drop cannot land inside it
+    assert.equal(
+      store().dropBlock('text', {
+        targetId: child.id,
+        placement: 'inside',
+        axis: 'vertical',
+        rtl: true,
+      }),
+      false,
+    )
+    assert.ok(store().lastInsertError)
+    assert.equal(store().dropPreview, null)
+  })
+
+  it('reports a message and clears the drop preview when a single move is refused', () => {
+    const project = store().project
+    const parent = createNode('container', 'parent')
+    const child = createNode('text', 'child')
+    const root = {
+      ...project.pages[0].root,
+      children: [{ ...parent, children: [child] }],
+    }
+    useEditorStore.setState({
+      project: { ...project, pages: [{ ...project.pages[0], root }] },
+      selectedId: parent.id,
+      dropPreview: { targetId: child.id, placement: 'inside', axis: 'vertical', rtl: true },
+    })
+    assert.equal(
+      store().moveNodeTo(parent.id, {
+        targetId: child.id,
+        placement: 'inside',
+        axis: 'vertical',
+        rtl: true,
+      }),
+      false,
+    )
+    assert.ok(store().lastInsertError)
+    assert.equal(store().dropPreview, null)
+  })
+
+  it('refuses to delete the page root with a message', () => {
+    const rootId = store().project.pages[0].root.id
+    assert.equal(store().deleteNodes([rootId]), false)
+    assert.ok(store().lastInsertError)
+  })
 })
 
 describe('editor store: chrome and viewport', () => {
