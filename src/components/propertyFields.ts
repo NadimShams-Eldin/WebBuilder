@@ -1,22 +1,7 @@
 import type { NodeType } from '../editor/types.ts'
+import type { FieldKind, PropField, StyleField } from '../editor/propertyFields.ts'
 
-export type FieldKind = 'text' | 'textarea' | 'number' | 'select' | 'checkbox' | 'color'
-
-export type PropField = {
-  key: string
-  labelKey: string
-  kind: FieldKind
-  optionKeys?: Array<{ value: string; labelKey?: string; label?: string }>
-}
-
-export type StyleField = {
-  prop: string
-  labelKey: string
-  kind: FieldKind
-  optionKeys?: Array<{ value: string; labelKey?: string }>
-  unit?: boolean
-  quick?: string[]
-}
+export type { FieldKind, PropField, StyleField }
 
 export const LENGTH_UNITS = ['px', '%', 'rem', 'em', 'vw', 'vh'] as const
 

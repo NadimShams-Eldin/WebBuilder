@@ -1,4 +1,4 @@
-import type { StyleField } from '../components/propertyFields.ts'
+import type { StyleField } from './propertyFields.ts'
 import type { Node } from './types.ts'
 
 export function isStyleUsed(node: Node, prop: string): boolean {

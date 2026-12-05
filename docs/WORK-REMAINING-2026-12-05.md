@@ -96,9 +96,13 @@
 4. تعديل نص العنوان إلى «مرحبا بالعالم» → ظهر في الكانفاس وفي `qitma-project` المخزّن.
 5. جولة المساحة المخصّصة (الإصلاح أعلاه): `نافذة ← تركيز` (اللوحان أُغلقتا) ← `كثافة الواجهة: مريحة` ← `حفظ المساحة الحالية` (`activeId: "custom"` في المفتاح) ← **إعادة تحميل الصفحة** → شارة الحالة تُظهر `مساحتي` وقائمة `نافذة` تعرض `• مساحتي` والكثافة المقروءة `مريحة`، وضغط `مساحتي` طبّقها بلا أخطاء.
 
-### 3.3 مشكلة معمارية معروفة: `styleInspector.ts` يستورد من `src/components/`
+### 3.3 `styleInspector.ts` كان يستورد من `src/components/` — ✅ أُصلح (2026-12-05)
 
-`.ai/rules/project.md` يمنع ذلك («منطق بلا إطارwork في `src/editor/` ولا يستورد من `src/components/`»). الاستيراد نوعيّ فقط (`import type { StyleField }`) فيُمسح عند البناء، فهو خرق بنيوي لا يعطّل التشغيل. الإصلاح: نقل `PropField`/`StyleField`/`FieldKind` إلى `src/editor/propertyFields.ts`.
+`.ai/rules/project.md` يمنع ذلك («منطق بلا إطارwork في `src/editor/` ولا يستورد من `src/components/`»). كان الاستيراد نوعيًّا فقط (`import type { StyleField }`) فيُمسح عند البناء، لكنه خرق بنيوي.
+
+**الإصلاح:** `src/editor/propertyFields.ts` (جديد) يملك الآن `FieldKind`/`PropField`/`StyleField` منقولة حرفيًا من `git show HEAD:...` (لا يدويًا — أول محاولة يدوية أخطأت في `labelKey?` وأمسكها tsc)، و`src/components/propertyFields.ts` يعيد تصديرها فتبقى `FieldControl.tsx` و`StyleInspector.tsx` و`propertyFields.test.ts` على مسار استيرادها. و`styleInspector.ts` و`styleInspector.test.ts` يستوردان من `./propertyFields.ts`.
+
+**التحقّق:** `grep "from '../components/" src/editor` → لا مطابقات. البوابات: 334/334 وحدة (17 منها للملفّين المتأثّرين مباشرة)، lint/tsc/prettier نظيفة.
 
 ### 3.4 دَين اختباري حديث
 
@@ -134,7 +138,7 @@
 1. ~~افحص بند 3.1 (فجوة الفجوة على grid)~~ ✅ **تم 2026-12-05: عيب قياس لا علة كود** — الدليل واختبارا الانحدار في بند 3.1 أعلاه.
 2. ~~أكّد بند 3.2 (`createChromeActions`) بتجربة متصفح حقيقية~~ ✅ **تم 2026-12-05** — توقّع المسبار كان خاطئًا (الإقلاع يقرأ فقط)، والتحقّق المتصفحي كشف علة حقيقية (المساحة المخصّصة تختفي بعد الإقلاع) وأُصلحت مع شبكة انحدار — التفاصيل في بند 3.2.
 3. ~~`useCanvasRects` (200)~~ ✅ **تم 2026-12-05: 115 سطرًا** — بترتيب `brownfield-change`: baseline في `docs/BASELINE.md`، 4 اختبارات شخصية E2E نجحت على الكود القديم (`e40dd4a`)، ثم الاستخراج: `src/components/canvasRectSyncs.ts` (التمريرات الخمس) + `src/components/useRectSyncEffects.ts` (التأثيرات الستة بنفس الاعتماديات) + الاشتقاقات صارت مصدرًا واحدًا في `src/editor/canvasMetrics.ts` (حُذفت النسخ المحلية المكرّرة التي كان الهوك يشغّلها بلا حماية اختبار). شبكة الانحدار: 8 اختبارات وحدة للتمريرات + 12 E2E. دخان يدوي في المتصفح: التحديد والوالد وإعادة القياس عند 110% (1232 = 1120×1.1) بلا أخطاء كونسول.
-4. نقل أنواع `propertyFields` إلى `src/editor/` (بند 3.3).
+4. ~~نقل أنواع `propertyFields` إلى `src/editor/`~~ ✅ **تم 2026-12-05 (بند 3.3)** — `src/editor/propertyFields.ts` يملك الأنواع منقولة حرفيًا، وإعادة تصدير من `components/propertyFields.ts`، ولا مخالفة架构ية reste (`grep "from '../components/" src/editor` → لا مطابقات).
 5. `useMenuBarModel` (181) ثم `PublishDialog` (171).
 6. اختبارات وحدة لـ`menuModel` و`paletteCommands` و`layerRowView`.
 7. الباقي من الديون (2.1) على جلسات.
