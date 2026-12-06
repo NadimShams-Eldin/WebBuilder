@@ -41,7 +41,7 @@
 - Modify: `src/editor/createNode.ts` (`modal: 'نافذة منبثقة'` في `NODE_TYPE_LABELS`)
 - Modify: `src/editor/nodeDefaults.ts` (مدخل `modal`)
 - Modify: `src/editor/render.ts` (حالة `case 'modal'` + `cls` guard)
-- Modify: `src/editor/renderBlocks.ts` (`modalCss(cls, open)`)
+- Modify: `src/editor/renderBlocks.ts` (`modalCss(cls: string): string`)
 - Modify: `src/editor/propertyFields.ts` (`CONTENT_FIELDS.modal`)
 - Modify: `src/editor/locales/ar.ts` + `src/editor/locales/en.ts` (`block.modal`, `prop.open`)
 - Modify: `src/components/propFields.ts` (`'open'` في قائمة المنطقية)
