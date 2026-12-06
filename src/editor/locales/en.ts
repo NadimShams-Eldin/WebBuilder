@@ -213,6 +213,7 @@ export const en: Record<string, string> = {
   'prop.value': 'Value',
   'prop.options': 'Options (one per line)',
   'prop.checked': 'Checked',
+  'prop.disabled': 'Disabled',
   'prop.action': 'Action',
   'prop.method': 'Method',
   'anim.enable': 'Enable animation',

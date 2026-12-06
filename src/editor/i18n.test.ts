@@ -13,6 +13,11 @@ describe('i18n', () => {
     assert.equal(translate('en', 'tools.clear'), 'Clear all')
     assert.equal(translate('en', 'missing.key'), 'missing.key')
   })
+
+  it('labels the toggle inspector fields in both locales', () => {
+    assert.equal(translate('ar', 'prop.disabled'), 'معطّل')
+    assert.equal(translate('en', 'prop.disabled'), 'Disabled')
+  })
 })
 
 describe('chrome prefs', () => {

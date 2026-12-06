@@ -210,6 +210,7 @@ export const ar: Record<string, string> = {
   'prop.value': 'القيمة',
   'prop.options': 'الخيارات (سطر لكل خيار)',
   'prop.checked': 'محدد',
+  'prop.disabled': 'معطّل',
   'prop.action': 'المسار',
   'prop.method': 'الطريقة',
   'anim.enable': 'تفعيل الحركة',

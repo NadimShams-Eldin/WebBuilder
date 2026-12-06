@@ -72,6 +72,11 @@ export const CONTENT_FIELDS: Partial<Record<NodeType, PropField[]>> = {
       ],
     },
   ],
+  toggle: [
+    { key: 'text', labelKey: 'prop.text', kind: 'text' },
+    { key: 'checked', labelKey: 'prop.checked', kind: 'checkbox' },
+    { key: 'disabled', labelKey: 'prop.disabled', kind: 'checkbox' },
+  ],
   input: [
     {
       key: 'inputType',
