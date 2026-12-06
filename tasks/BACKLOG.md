@@ -235,7 +235,7 @@ npm audit
 6. **اختبارات مكوّنات** بـ DOM test runner بعد E2E، خاصة `Canvas` و`LeftPanel` و`MenuBar`.
 7. **حذف المكونات المهجورة** (`AppHeader`, `PageSwitcher`, `ProjectIO`) بعد موافقة المالك؛ D2 يوثّقها فقط.
 8. **نشر سحابي حقيقي** بدل `localStorage`/الرابط المحلي، مع حسابات ومشاركة متعددة.
-9. **قطع إضافية:** Toggle، Tabs، Modal، Carousel.
+9. **قطع إضافية:** ✅ Toggle وTabs نُفّذتا 2026-12-06 (تصميم: `docs/superpowers/specs/2026-12-06-toggle-tabs-design.md` · خطة: `docs/superpowers/plans/2026-12-06-toggle-tabs-blocks.md` · تفاعل HTML أصلي + CSS خالص بلا سكربت · 362/362 وحدة و56/56 E2E) — يتبقّى Modal وCarousel لجلسات لاحقة.
 10. **تثبيت صور Docker بـ digest** بدل وسوم `node:22-alpine`/`nginx:1.27-alpine`.
 11. **تحديث `PROJECT_REPORT.md`** ليعكس النتائج الأمنية والبوابات الجديدة (الملف خارج المستودع).
 12. **تحسين الأداء** بعد فصل الحزم: قياس LCP/TBT وربما تقسيم إضافي للمكوّنات الثقيلة.
