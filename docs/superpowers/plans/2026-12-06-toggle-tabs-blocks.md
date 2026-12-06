@@ -44,7 +44,7 @@
 - Consumes: لا شيء (أول مهمة).
 - Produces: `NodeType` يشمل `'toggle'`؛ `nodeDefaults('toggle')` تُرجع `{ props: { text, checked, disabled }, style: { display, alignItems, gap, cursor } }`؛ `NODE_TYPE_LABELS.toggle === 'مفتاح'`.
 
-- [ ] **Step 1: اكتب الاختبار الفاشل** في `src/editor/createNode.test.ts` داخل الوصف القائم:
+- [x] **Step 1: اكتب الاختبار الفاشل** في `src/editor/createNode.test.ts` داخل الوصف القائم:
 
 ```ts
 it('builds a toggle with its label and state defaults', () => {
@@ -57,19 +57,19 @@ it('builds a toggle with its label and state defaults', () => {
 })
 ```
 
-- [ ] **Step 2: شغّله وتأكّد من الفشل**
+- [x] **Step 2: شغّله وتأكّد من الفشل**
 
 Run: `node --experimental-strip-types --test src/editor/createNode.test.ts`
 Expected: FAIL (النوع `'toggle'` غير معروف · tsc يعترض أيضًا)
 
-- [ ] **Step 3: نفّذ أدنى تغيير** — أضف `'toggle'` إلى `NODE_TYPE_GROUPS.interaction` في `types.ts`؛ أضف `toggle: 'مفتاح'` إلى `NODE_TYPE_LABELS` في `createNode.ts`؛ وأضف مدخل `toggle` في `DEFAULTS` بـ`props: { text: 'تشغيل', checked: false, disabled: false }` و`style: { display: 'inline-flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }`.
+- [x] **Step 3: نفّذ أدنى تغيير** — أضف `'toggle'` إلى `NODE_TYPE_GROUPS.interaction` في `types.ts`؛ أضف `toggle: 'مفتاح'` إلى `NODE_TYPE_LABELS` في `createNode.ts`؛ وأضف مدخل `toggle` في `DEFAULTS` بـ`props: { text: 'تشغيل', checked: false, disabled: false }` و`style: { display: 'inline-flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }`.
 
-- [ ] **Step 4: شغّل الاختبارات وتحقّق من النجاح**
+- [x] **Step 4: شغّل الاختبارات وتحقّق من النجاح**
 
 Run: `node --experimental-strip-types --test src/editor/createNode.test.ts && npx tsc -b`
 Expected: PASS · صفر أخطاء أنواع
 
-- [ ] **Step 5: التزم**
+- [x] **Step 5: التزم**
 
 ```bash
 git add src/editor/types.ts src/editor/createNode.ts src/editor/nodeDefaults.ts src/editor/createNode.test.ts
@@ -93,7 +93,7 @@ git commit -m "feat(blocks): declare the toggle type with its defaults"
   - `toggleMarkup(node: Node): string` — يُرجع `<label>` بأصناف مشتقّة: صنف العقدة على `<label>` (تعديلات المستخدم)، و`{cls}-switch` على الـ`<input type="checkbox">` و`{cls}-text` على `<span>` النص.
   - `interactiveBlockCss(node: Node): string` — قواعد CSS الجاهزة للمفتاح (مسار/مؤشّر/حالات) أو `''` لأي نوع آخر.
 
-- [ ] **Step 1: اكتب الاختبارات الفاشلة** في `src/editor/render.test.ts`:
+- [x] **Step 1: اكتب الاختبارات الفاشلة** في `src/editor/render.test.ts`:
 
 ```ts
 it('renders a toggle as a labelled switch input', () => {
@@ -135,22 +135,22 @@ it('emits the switch css with logical inset properties', () => {
 
 (استخدم مساعد بناء مشروع موجود في ملف الاختبار؛ الاسم `projectWith` بديل مساعدك القائم.)
 
-- [ ] **Step 2: شغّلها وتأكّد من الفشل**
+- [x] **Step 2: شغّلها وتأكّد من الفشل**
 
 Run: `node --experimental-strip-types --test src/editor/render.test.ts`
 Expected: FAIL (لا حالة `toggle` ولا `renderBlocks`)
 
-- [ ] **Step 3: نفّذ** — أنشئ `src/editor/renderBlocks.ts` يحمل `toggleMarkup` و`interactiveBlockCss`؛ اربطهما في `render.ts`:
+- [x] **Step 3: نفّذ** — أنشئ `src/editor/renderBlocks.ts` يحمل `toggleMarkup` و`interactiveBlockCss`؛ اربطهما في `render.ts`:
   - `case 'toggle': return toggleMarkup(node)`
   - داخل دالة المشي في `renderCss`: أضف سطور `interactiveBlockCss(node)` بعد قواعد العقدة.
   - القواعد الثابتة للمفتاح (كما في التصميم): `appearance: none`، مقاس `2.5rem × 1.4rem`، `border-radius: 999px`، مؤشّر `::after` بحجم `1rem` و`inset-inline-start: 2px`، الحالة المفعّلة `#2563eb` والحالة المعطّلة `opacity: 0.5`.
 
-- [ ] **Step 4: شغّل الاختبارات وتحقّق من النجاح**
+- [x] **Step 4: شغّل الاختبارات وتحقّق من النجاح**
 
 Run: `node --experimental-strip-types --test src/editor/render.test.ts`
 Expected: PASS
 
-- [ ] **Step 5: التزم**
+- [x] **Step 5: التزم**
 
 ```bash
 git add src/editor/renderBlocks.ts src/editor/render.ts src/editor/render.test.ts
@@ -171,7 +171,7 @@ git commit -m "feat(blocks): render the toggle as a css-only switch"
 - Consumes: `FieldKind`/`PropField` من `propertyFields.ts`؛ `prop.checked` موجود مسبقًا ('محدد').
 - Produces: حقول مفتش Toggle: `text` (نص سطر)، `checked` (مربع اختيار)، `disabled` (مربع اختيار)؛ مفتاح `prop.disabled` في القاموسين.
 
-- [ ] **Step 1: اكتب الاختبار الفاشل** في `src/editor/i18n.test.ts` (الاختبار القائم يفرض تساوي المفاتيح — إضافة مفتاح عربي بلا إنجليزي تُفشله):
+- [x] **Step 1: اكتب الاختبار الفاشل** في `src/editor/i18n.test.ts` (الاختبار القائم يفرض تساوي المفاتيح — إضافة مفتاح عربي بلا إنجليزي تُفشله):
 
 ```ts
 it('has a disabled label for the toggle inspector', () => {
@@ -181,19 +181,19 @@ it('has a disabled label for the toggle inspector', () => {
 
 (استخدم دالة الترجمة القائمة في الملف؛ الاسم توضيحي.)
 
-- [ ] **Step 2: شغّله وتأكّد من الفشل**
+- [x] **Step 2: شغّله وتأكّد من الفشل**
 
 Run: `node --experimental-strip-types --test src/editor/i18n.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: نفّذ** — أضف `prop.disabled` إلى `ar.ts` ('معطّل') و`en.ts` ('Disabled')؛ وأضف مدخل `toggle` في `CONTENT_FIELDS`: `text` (kind 'text', labelKey 'prop.text')، `checked` (kind 'checkbox', labelKey 'prop.checked')، `disabled` (kind 'checkbox', labelKey 'prop.disabled').
+- [x] **Step 3: نفّذ** — أضف `prop.disabled` إلى `ar.ts` ('معطّل') و`en.ts` ('Disabled')؛ وأضف مدخل `toggle` في `CONTENT_FIELDS`: `text` (kind 'text', labelKey 'prop.text')، `checked` (kind 'checkbox', labelKey 'prop.checked')، `disabled` (kind 'checkbox', labelKey 'prop.disabled').
 
-- [ ] **Step 4: شغّل الاختبارات وتحقّق من النجاح**
+- [x] **Step 4: شغّل الاختبارات وتحقّق من النجاح**
 
 Run: `node --experimental-strip-types --test src/editor/i18n.test.ts src/components/propertyFields.test.ts`
 Expected: PASS · اختبار تكافؤ المفاتيح يمرّ
 
-- [ ] **Step 5: التزم**
+- [x] **Step 5: التزم**
 
 ```bash
 git add src/editor/propertyFields.ts src/editor/locales/ar.ts src/editor/locales/en.ts src/editor/i18n.test.ts
@@ -216,7 +216,7 @@ git commit -m "feat(blocks): expose the toggle props in the inspector"
 - Consumes: لا جديد.
 - Produces: `isContainerType('tabs') === true`؛ `nodeDefaults('tabs')` تُرجع `{ style: { display: 'flex', flexDirection: 'column', gap: '0.75rem', width: '100%' } }` بلا props؛ ألواح التبويبات تُضاف كأطفال عاديّين (كل لوح `createNode('container')` مثلًا).
 
-- [ ] **Step 1: اكتب الاختبار الفاشل**
+- [x] **Step 1: اكتب الاختبار الفاشل**
 
 ```ts
 it('builds tabs as a container with no own props', () => {
@@ -229,19 +229,19 @@ it('builds tabs as a container with no own props', () => {
 })
 ```
 
-- [ ] **Step 2: شغّله وتأكّد من الفشل**
+- [x] **Step 2: شغّله وتأكّد من الفشل**
 
 Run: `node --experimental-strip-types --test src/editor/createNode.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: نفّذ** — أضف `'tabs'` إلى `NODE_TYPE_GROUPS.interaction` وإلى `CONTAINER_TYPES`؛ التسمية `tabs: 'تبويبات'`؛ مدخل الافتراضيات أعلاه.
+- [x] **Step 3: نفّذ** — أضف `'tabs'` إلى `NODE_TYPE_GROUPS.interaction` وإلى `CONTAINER_TYPES`؛ التسمية `tabs: 'تبويبات'`؛ مدخل الافتراضيات أعلاه.
 
-- [ ] **Step 4: شغّل الاختبارات وتحقّق من النجاح**
+- [x] **Step 4: شغّل الاختبارات وتحقّق من النجاح**
 
 Run: `node --experimental-strip-types --test src/editor/createNode.test.ts src/editor/tree.test.ts && npx tsc -b`
 Expected: PASS (اختبارات الشجرة والإفلات تشمل نوع الحاوية الجديد ضمنيًا؛ tsc صفر)
 
-- [ ] **Step 5: التزم**
+- [x] **Step 5: التزم**
 
 ```bash
 git add src/editor/types.ts src/editor/createNode.ts src/editor/nodeDefaults.ts src/editor/createNode.test.ts
@@ -263,7 +263,7 @@ git commit -m "feat(blocks): declare the tabs container type"
 - Consumes: `'tabs'` نوع حاوية (Task 4)؛ `renderChildren` من `render.ts` (يُستورد أو يُمرّر داخل العقدة).
 - Produces: `tabsMarkup(node: Node): string` — لكل طفل `i`: `<input type="radio" name="q-{id}" id="q-{id}-r-{i}" class="q-{id}-radio q-{id}-radio-{i}"` (الأول `checked`)، ثم `<div class="q-{id}-bar">` يحمل `<label class="q-{id}-tab q-{id}-tab-{i}" for="q-{id}-r-{i}">{اسم الطفل مُفلَتًا}</label>`، ثم `<div class="q-{id}-panel q-{id}-panel-{i}">{HTML الطفل}</div>`.
 
-- [ ] **Step 1: اكتب الاختبارات الفاشلة**
+- [x] **Step 1: اكتب الاختبارات الفاشلة**
 
 ```ts
 it('renders tabs as a radio group with the first panel active', () => {
@@ -322,19 +322,19 @@ it('emits the tabs css with :checked sibling rules', () => {
 })
 ```
 
-- [ ] **Step 2: شغّلها وتأكّد من الفشل**
+- [x] **Step 2: شغّلها وتأكّد من الفشل**
 
 Run: `node --experimental-strip-types --test src/editor/render.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: نفّذ** — أضف `tabsMarkup` إلى `renderBlocks.ts` وقواعدها إلى `interactiveBlockCss` (القواعد لكل فهارس الأطفال؛ شريط `.bar` بحدّ سفلي، تبويب نشط بلون `#2563eb` على خلفية `#eff6ff`)، واربط `case 'tabs': return tabsMarkup(node)` في `render.ts`. اجعل `<div class="q-{id}">` الخارجي يحمل `data-qid` عبر `openTag` ليظل التحديد في الكانفاس عاملًا.
+- [x] **Step 3: نفّذ** — أضف `tabsMarkup` إلى `renderBlocks.ts` وقواعدها إلى `interactiveBlockCss` (القواعد لكل فهارس الأطفال؛ شريط `.bar` بحدّ سفلي، تبويب نشط بلون `#2563eb` على خلفية `#eff6ff`)، واربط `case 'tabs': return tabsMarkup(node)` في `render.ts`. اجعل `<div class="q-{id}">` الخارجي يحمل `data-qid` عبر `openTag` ليظل التحديد في الكانفاس عاملًا.
 
-- [ ] **Step 4: شغّل الاختبارات وتحقّق من النجاح**
+- [x] **Step 4: شغّل الاختبارات وتحقّق من النجاح**
 
 Run: `node --experimental-strip-types --test src/editor/render.test.ts`
 Expected: PASS
 
-- [ ] **Step 5: التزم**
+- [x] **Step 5: التزم**
 
 ```bash
 git add src/editor/renderBlocks.ts src/editor/render.ts src/editor/render.test.ts
@@ -354,7 +354,7 @@ git commit -m "feat(blocks): render the tabs block as a css-only radio group"
 - Consumes: الكتلتان تظهران في لوحة القطع تلقائيًا (`BLOCKS` مشتقّة من `NODE_TYPE_GROUPS`).
 - Produces: لا شيء — التكامل يُثبّت السلوك في المتصفح الحقيقي.
 
-- [ ] **Step 1: اكتب اختبارات E2E الفاشلة** في `e2e/blocks.spec.ts`:
+- [x] **Step 1: اكتب اختبارات E2E الفاشلة** في `e2e/blocks.spec.ts`:
 
 ```ts
 test('the palette adds a toggle that flips its native state in the canvas', async ({ page }) => {
@@ -393,22 +393,22 @@ test('editing the toggle label reaches the canvas', async ({ page }) => {
 })
 ```
 
-- [ ] **Step 2: شغّلها وتأكّد من الفشل**
+- [x] **Step 2: شغّلها وتأكّد من الفشل**
 
 Run: `npx playwright test blocks --reporter=list`
 Expected: FAIL (لا كتلة بهذا الاسم في اللوحة)
 
-- [ ] **Step 3: شغّل الاختبارات لتتحقّق من النجاح** (الكود منزّل سابقًا)
+- [x] **Step 3: شغّل الاختبارات لتتحقّق من النجاح** (الكود منزّل سابقًا)
 
 Run: `npx playwright test blocks --reporter=list`
 Expected: PASS (3/3)
 
-- [ ] **Step 4: دخان يدوي في البرنامج المبني**
+- [x] **Step 4: دخان يدوي في البرنامج المبني**
 
 Run: `npm run build` ثم شغّل خادم المعاينة على منفذ، وافتحه في المتصفح:
 أضف `مفتاح` و`تبويبات` من لوحة القطع؛ انقر المفتاح في الكانفاس (يتغيّر لونه وموضع المؤشّر)؛ بدّل between التبويتين؛ غيّر تسمية لوح من الشجرة وتأكّد من تغيّر عنوان التبويب. التقط لقطتَي شاشة. تؤول إن وجدت انحرافًا إلىPhase 1 من `systematic-debugging`.
 
-- [ ] **Step 5: البوابات الكاملة ثم الالتزام**
+- [x] **Step 5: البوابات الكاملة ثم الالتزام**
 
 Run: `npm test && npx playwright test && npm run lint && npx tsc -b && npx prettier --check . && npm run csp:check && npm run build`
 Expected: الكل أخضر
