@@ -1,7 +1,7 @@
 export const NODE_TYPE_GROUPS = {
   layout: ['container', 'flex', 'grid', 'spacer', 'divider'],
   content: ['heading', 'text', 'list', 'link', 'image', 'icon', 'video'],
-  interaction: ['button', 'input', 'form'],
+  interaction: ['button', 'input', 'form', 'toggle'],
 } as const
 
 export type NodeType =
@@ -52,6 +52,7 @@ export type NodeProps = {
   autoplay?: boolean
   loop?: boolean
   label?: string
+  disabled?: boolean
 }
 
 export type AnimationTrigger = 'scroll' | 'hover' | 'load'

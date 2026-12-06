@@ -148,6 +148,15 @@ const DEFAULTS: Partial<Record<NodeType, { props?: NodeProps; style?: NodeStyle 
       width: '100%',
     },
   },
+  toggle: {
+    props: { text: 'تشغيل', checked: false, disabled: false },
+    style: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: '0.5rem',
+      cursor: 'pointer',
+    },
+  },
 }
 
 /** The defaults for a type, if it has any. */

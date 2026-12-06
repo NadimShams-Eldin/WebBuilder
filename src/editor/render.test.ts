@@ -100,6 +100,15 @@ describe('createNode', () => {
     assert.equal(isContainerType('heading'), false)
     assert.equal(isContainerType('button'), false)
   })
+
+  it('builds a toggle with its label and state defaults', () => {
+    const node = createNode('toggle', 'tg1')
+    assert.equal(node.type, 'toggle')
+    assert.equal(node.name, 'مفتاح')
+    assert.deepEqual(node.props, { text: 'تشغيل', checked: false, disabled: false })
+    assert.equal(node.style.display, 'inline-flex')
+    assert.equal(node.style.alignItems, 'center')
+  })
 })
 
 describe('css whitelist', () => {
@@ -544,5 +553,49 @@ describe('createProject', () => {
     assert.equal(project.pages.length, 1)
     assert.equal(project.pages[0].root.type, 'container')
     assert.equal(project.theme.direction, 'rtl')
+  })
+})
+describe('toggle block', () => {
+  it('renders a toggle as a labelled switch input', () => {
+    const node = createNode('toggle', 'n_1')
+    node.props = { text: 'تشغيل', checked: false, disabled: false }
+    const html = renderHtml(node)
+    assert.match(html, /<label class="q-n_1"[^>]*data-qtype="toggle">/)
+    assert.match(html, /<input type="checkbox" class="q-n_1-switch" \/>/)
+    assert.match(html, /<span class="q-n_1-text">تشغيل<\/span>/)
+  })
+
+  it('marks a checked disabled switch', () => {
+    const node = createNode('toggle', 'n_2')
+    node.props = { text: 'تخطّي', checked: true, disabled: true }
+    const html = renderHtml(node)
+    assert.match(html, /<input type="checkbox" class="q-n_2-switch" checked disabled \/>/)
+  })
+
+  it('renders an escaped label', () => {
+    const node = createNode('toggle', 'n_3')
+    const raw = '<script>x</script>&"'
+    node.props = { text: raw, checked: false, disabled: false }
+    const html = renderHtml(node)
+    assert.equal(html.includes(raw), false)
+    const amp = String.fromCharCode(38)
+    const escaped = raw
+      .replaceAll(amp, `${amp}amp;`)
+      .replaceAll('<', `${amp}lt;`)
+      .replaceAll('>', `${amp}gt;`)
+      .replaceAll('"', `${amp}quot;`)
+    assert.ok(html.includes(escaped))
+  })
+
+  it('emits the switch css with logical inset properties', () => {
+    const node = createNode('toggle', 'n_4')
+    const css = renderCss(projectWith(node))
+    assert.match(css, /\.q-n_4-switch \{[^}]*appearance: none/)
+    assert.match(css, /\.q-n_4-switch::after \{[^}]*inset-inline-start: 2px/)
+    assert.match(
+      css,
+      /\.q-n_4-switch:checked::after \{[^}]*inset-inline-start: calc\(100% - 1rem - 4px\)/,
+    )
+    assert.equal(css.includes('left: 2px'), false)
   })
 })

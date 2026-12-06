@@ -28,6 +28,7 @@ export const NODE_TYPE_LABELS: Record<NodeType, string> = {
   button: 'زر',
   input: 'حقل إدخال',
   form: 'نموذج',
+  toggle: 'مفتاح',
 }
 
 export function isContainerType(type: NodeType): type is ContainerType {

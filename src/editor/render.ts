@@ -10,6 +10,7 @@ import { parseAssetHref, resolveMediaSrc } from './assets.ts'
 import { DEFAULT_THEME } from './createProject.ts'
 import { pageFileName, resolveHref } from './pages.ts'
 import { sanitizeCssValue, sanitizeFontFamily, sanitizeHref, sanitizeMediaSrc } from './sanitize.ts'
+import { toggleCss } from './renderBlocks.ts'
 import type { Node, NodeStyle, Page, Project } from './types.ts'
 
 function projectLang(project: Project): 'ar' | 'en' {
@@ -140,6 +141,11 @@ export function renderHtml(
     }
     case 'button':
       return `${openTag('button', node, attr('type', p.type ?? 'button'))}${escapeHtml(p.text ?? '')}</button>`
+    case 'toggle': {
+      const cls = classNameFor(node.id)
+      const extra = `${attr('checked', p.checked)}${attr('disabled', p.disabled)}`
+      return `${openTag('label', node)}<input type="checkbox" class="${cls}-switch"${extra} /><span class="${cls}-text">${escapeHtml(p.text ?? '')}</span></label>`
+    }
     case 'input': {
       const inputType = p.inputType ?? 'text'
       if (inputType === 'textarea') {
@@ -190,6 +196,7 @@ export function renderCss(project: Project): string {
       if (cls && declarations) {
         lines.push(`.${cls} { ${declarations}; }`)
       }
+      if (cls && node.type === 'toggle') lines.push(toggleCss(cls))
     }
     for (const child of node.children) walk(child)
   }
