@@ -29,6 +29,7 @@ export const NODE_TYPE_LABELS: Record<NodeType, string> = {
   input: 'حقل إدخال',
   form: 'نموذج',
   toggle: 'مفتاح',
+  tabs: 'تبويبات',
 }
 
 export function isContainerType(type: NodeType): type is ContainerType {

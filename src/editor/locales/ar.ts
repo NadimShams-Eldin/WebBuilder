@@ -189,6 +189,8 @@ export const ar: Record<string, string> = {
   'block.video': 'فيديو',
   'block.button': 'زر',
   'block.input': 'حقل إدخال',
+  'block.toggle': 'مفتاح',
+  'block.tabs': 'تبويبات',
   'block.form': 'نموذج',
   'prop.text': 'النص',
   'prop.level': 'المستوى',

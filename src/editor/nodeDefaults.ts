@@ -157,6 +157,14 @@ const DEFAULTS: Partial<Record<NodeType, { props?: NodeProps; style?: NodeStyle 
       cursor: 'pointer',
     },
   },
+  tabs: {
+    style: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '0.75rem',
+      width: '100%',
+    },
+  },
 }
 
 /** The defaults for a type, if it has any. */

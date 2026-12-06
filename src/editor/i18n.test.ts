@@ -18,6 +18,13 @@ describe('i18n', () => {
     assert.equal(translate('ar', 'prop.disabled'), 'معطّل')
     assert.equal(translate('en', 'prop.disabled'), 'Disabled')
   })
+
+  it('labels the new blocks in both locales', () => {
+    assert.equal(translate('ar', 'block.toggle'), 'مفتاح')
+    assert.equal(translate('en', 'block.toggle'), 'Toggle')
+    assert.equal(translate('ar', 'block.tabs'), 'تبويبات')
+    assert.equal(translate('en', 'block.tabs'), 'Tabs')
+  })
 })
 
 describe('chrome prefs', () => {

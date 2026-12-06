@@ -109,6 +109,15 @@ describe('createNode', () => {
     assert.equal(node.style.display, 'inline-flex')
     assert.equal(node.style.alignItems, 'center')
   })
+
+  it('builds tabs as a container with no own props', () => {
+    const node = createNode('tabs', 'tb1')
+    assert.equal(node.type, 'tabs')
+    assert.equal(node.name, 'تبويبات')
+    assert.deepEqual(node.props, {})
+    assert.equal(node.style.display, 'flex')
+    assert.equal(isContainerType('tabs'), true)
+  })
 })
 
 describe('css whitelist', () => {
@@ -597,5 +606,71 @@ describe('toggle block', () => {
       /\.q-n_4-switch:checked::after \{[^}]*inset-inline-start: calc\(100% - 1rem - 4px\)/,
     )
     assert.equal(css.includes('left: 2px'), false)
+  })
+})
+describe('tabs block', () => {
+  it('renders tabs as a radio group with the first panel active', () => {
+    const tabs = createNode('tabs', 't_1')
+    const panelA = createNode('container', 't_1a')
+    panelA.name = 'الأول'
+    const panelB = createNode('container', 't_1b')
+    panelB.name = 'الثاني'
+    tabs.children = [panelA, panelB]
+    const html = renderHtml(tabs)
+    assert.match(
+      html,
+      /<input type="radio" name="q-t_1" id="q-t_1-r-0" class="q-t_1-radio q-t_1-radio-0" checked \/>/,
+    )
+    assert.match(
+      html,
+      /<input type="radio" name="q-t_1" id="q-t_1-r-1" class="q-t_1-radio q-t_1-radio-1" \/>/,
+    )
+    assert.match(html, /<label class="q-t_1-tab q-t_1-tab-0" for="q-t_1-r-0">الأول<\/label>/)
+    assert.match(html, /<label class="q-t_1-tab q-t_1-tab-1" for="q-t_1-r-1">الثاني<\/label>/)
+    assert.match(html, /<div class="q-t_1-panel q-t_1-panel-0">/)
+    assert.match(html, /<div class="q-t_1-panel q-t_1-panel-1">/)
+    // the panels carry their own nodes so the canvas can still select them
+    assert.match(html, /data-qid="t_1a"/)
+    assert.match(html, /data-qid="t_1b"/)
+  })
+
+  it('renders a single tab checked', () => {
+    const tabs = createNode('tabs', 't_2')
+    tabs.children = [{ ...createNode('container', 't_2a'), name: 'لوح' }]
+    const html = renderHtml(tabs)
+    assert.equal([...html.matchAll(/type="radio"/g)].length, 1)
+    assert.match(html, /q-t_2-radio-0" checked/)
+  })
+
+  it('renders no radios for zero panels', () => {
+    const html = renderHtml(createNode('tabs', 't_3'))
+    assert.equal(html.includes('type="radio"'), false)
+    assert.equal(html.includes('q-t_3-bar'), false)
+  })
+
+  it('groups each tabs block under its own radio name', () => {
+    const a = createNode('tabs', 't_4')
+    a.children = [createNode('container', 't_4a')]
+    const b = createNode('tabs', 't_5')
+    b.children = [createNode('container', 't_5a')]
+    assert.match(renderHtml(a), /name="q-t_4"/)
+    assert.match(renderHtml(b), /name="q-t_5"/)
+  })
+
+  it('escapes the tab titles', () => {
+    const tabs = createNode('tabs', 't_7')
+    tabs.children = [{ ...createNode('container', 't_7a'), name: '<script>x</script>' }]
+    const html = renderHtml(tabs)
+    assert.equal(html.includes('<script>x'), false)
+  })
+
+  it('emits the tabs css with :checked sibling rules', () => {
+    const tabs = createNode('tabs', 't_6')
+    tabs.children = [createNode('container', 't_6a'), createNode('container', 't_6b')]
+    const css = renderCss(projectWith(tabs))
+    assert.match(css, /\.q-t_6-radio-0:checked ~ \.q-t_6-panel-0 \{ display: block; \}/)
+    assert.match(css, /\.q-t_6-radio-1:checked ~ \.q-t_6-panel-1 \{ display: block; \}/)
+    assert.match(css, /\.q-t_6-panel \{ display: none; \}/)
+    assert.match(css, /\.q-t_6-radio-0:checked ~ \.q-t_6-bar \.q-t_6-tab-0/)
   })
 })

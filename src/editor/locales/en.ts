@@ -192,6 +192,8 @@ export const en: Record<string, string> = {
   'block.video': 'Video',
   'block.button': 'Button',
   'block.input': 'Input',
+  'block.toggle': 'Toggle',
+  'block.tabs': 'Tabs',
   'block.form': 'Form',
   'prop.text': 'Text',
   'prop.level': 'Level',

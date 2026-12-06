@@ -10,7 +10,7 @@ import { parseAssetHref, resolveMediaSrc } from './assets.ts'
 import { DEFAULT_THEME } from './createProject.ts'
 import { pageFileName, resolveHref } from './pages.ts'
 import { sanitizeCssValue, sanitizeFontFamily, sanitizeHref, sanitizeMediaSrc } from './sanitize.ts'
-import { toggleCss } from './renderBlocks.ts'
+import { tabsCss, toggleCss } from './renderBlocks.ts'
 import type { Node, NodeStyle, Page, Project } from './types.ts'
 
 function projectLang(project: Project): 'ar' | 'en' {
@@ -146,6 +146,29 @@ export function renderHtml(
       const extra = `${attr('checked', p.checked)}${attr('disabled', p.disabled)}`
       return `${openTag('label', node)}<input type="checkbox" class="${cls}-switch"${extra} /><span class="${cls}-text">${escapeHtml(p.text ?? '')}</span></label>`
     }
+    case 'tabs': {
+      const cls = classNameFor(node.id)
+      const radios = node.children
+        .map(
+          (_child, i) =>
+            `<input type="radio" name="${cls}" id="${cls}-r-${i}" class="${cls}-radio ${cls}-radio-${i}"${i === 0 ? ' checked' : ''} />`,
+        )
+        .join('')
+      const labels = node.children
+        .map(
+          (child, i) =>
+            `<label class="${cls}-tab ${cls}-tab-${i}" for="${cls}-r-${i}">${escapeHtml(child.name)}</label>`,
+        )
+        .join('')
+      const panels = node.children
+        .map(
+          (child, i) =>
+            `<div class="${cls}-panel ${cls}-panel-${i}">${renderHtml(child, project, resolveLinks, assetUrl)}</div>`,
+        )
+        .join('')
+      const bar = node.children.length ? `<div class="${cls}-bar">${labels}</div>` : ''
+      return `${openTag('div', node)}${radios}${bar}${panels}</div>`
+    }
     case 'input': {
       const inputType = p.inputType ?? 'text'
       if (inputType === 'textarea') {
@@ -197,6 +220,7 @@ export function renderCss(project: Project): string {
         lines.push(`.${cls} { ${declarations}; }`)
       }
       if (cls && node.type === 'toggle') lines.push(toggleCss(cls))
+      if (cls && node.type === 'tabs') lines.push(tabsCss(cls, node.children.length))
     }
     for (const child of node.children) walk(child)
   }
