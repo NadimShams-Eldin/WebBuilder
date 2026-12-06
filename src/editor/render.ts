@@ -143,11 +143,13 @@ export function renderHtml(
       return `${openTag('button', node, attr('type', p.type ?? 'button'))}${escapeHtml(p.text ?? '')}</button>`
     case 'toggle': {
       const cls = classNameFor(node.id)
+      if (!cls) return ''
       const extra = `${attr('checked', p.checked)}${attr('disabled', p.disabled)}`
       return `${openTag('label', node)}<input type="checkbox" class="${cls}-switch"${extra} /><span class="${cls}-text">${escapeHtml(p.text ?? '')}</span></label>`
     }
     case 'tabs': {
       const cls = classNameFor(node.id)
+      if (!cls) return ''
       const radios = node.children
         .map(
           (_child, i) =>

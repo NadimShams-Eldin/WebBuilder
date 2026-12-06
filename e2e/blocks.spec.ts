@@ -87,3 +87,16 @@ test('the toggle disabled flag turns off again from the inspector', async ({ pag
   await flag.uncheck()
   await expect(canvas(page).locator('input[type="checkbox"]').first()).toBeEnabled()
 })
+
+test('a disabled checked toggle stays put when clicked in the preview', async ({ page }) => {
+  await page.getByRole('button', { name: 'مفتاح', exact: true }).click()
+  await page.getByRole('checkbox', { name: 'معطّل' }).first().check()
+  await page.getByRole('checkbox', { name: 'محدد' }).first().check()
+  await enterPreview(page)
+  const box = canvas(page).locator('input[type="checkbox"]').first()
+  await expect(box).toBeDisabled()
+  await expect(box).toBeChecked()
+  await box.click({ force: true, timeout: 1000 }).catch(() => {})
+  await expect(box).toBeDisabled()
+  await expect(box).toBeChecked()
+})

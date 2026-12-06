@@ -29,3 +29,12 @@ Deferred minors (ledger only): thumb sits ~1.2px off vertical center and travels
 Final gates after the fix pass: 365/365 unit · 57/57 E2E · lint zero · tsc zero · prettier clean · csp in sync · build ok.
 Final review: fresh-context reviewer (subagent ses_db6fe5733ffe9ww2CH1SGaa0SJ), verdict REJECT before the pass; no re-review dispatched per the process — the covering tests answer "addressed" and the suite run answers "broke nothing".
 Ruling: the plan workspace is kept in git (progress.md was already tracked by task 6's commit) — only the untracked scratch (review-package.diff, .sdd-*.log) is deleted; git history remains the record.
+
+Session 4 (deferred minors, owner-approved): four of the seven minors landed on the open branch.
+
+- thumb centering + symmetric travel: inset-block-start is now calc((1.4rem - 1rem) / 2) (true vertical center) and the checked travel is calc(100% - 1rem - 2px) (2px resting margin both ends) — pinned by updated render assertions, RED against the old values.
+- -webkit-appearance: none before appearance: none (Safari < 15.4) — pinned by a -webkit-appearance assertion.
+- defense in render (E1 pattern): the toggle and tabs cases return '' when classNameFor fails to sanitize the id, instead of emitting degenerate class/name values — pinned by `renders nothing for an interactive block whose id fails sanitizing`.
+- disabled+checked is now pinned behaviorally in E2E (disabled checked toggle stays disabled and checked after a forced click attempt in the live preview) — a characterization pin of correct existing behavior, no RED.
+  Declined with ruling: data-qid on the synthetic panel wrapper — a data-qid with no node behind it would point canvas selection at a node that does not exist; the spec's outer-node-class decision stands (cost if wrong: users cannot style the panel wrapper directly, as before). No action on the group-level .panel fragility (maintainer note, behavior correct via the higher-specificity :checked rule).
+  Gates: 366/366 unit · 7/7 blocks E2E · lint zero · tsc zero · prettier clean · csp in sync · build ok.

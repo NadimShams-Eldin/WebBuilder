@@ -600,10 +600,15 @@ describe('toggle block', () => {
     const node = createNode('toggle', 'n_4')
     const css = renderCss(projectWith(node))
     assert.match(css, /\.q-n_4-switch \{[^}]*appearance: none/)
+    assert.match(css, /-webkit-appearance: none/)
+    assert.match(
+      css,
+      /\.q-n_4-switch::after \{[^}]*inset-block-start: calc\(\(1\.4rem - 1rem\) \/ 2\)/,
+    )
     assert.match(css, /\.q-n_4-switch::after \{[^}]*inset-inline-start: 2px/)
     assert.match(
       css,
-      /\.q-n_4-switch:checked::after \{[^}]*inset-inline-start: calc\(100% - 1rem - 4px\)/,
+      /\.q-n_4-switch:checked::after \{[^}]*inset-inline-start: calc\(100% - 1rem - 2px\)/,
     )
     assert.equal(css.includes('left: 2px'), false)
   })
@@ -679,5 +684,10 @@ describe('tabs block', () => {
     assert.match(css, /\.q-t_6-radio-1:checked ~ \.q-t_6-panel-1 \{ display: block; \}/)
     assert.match(css, /\.q-t_6-panel \{ display: none; \}/)
     assert.match(css, /\.q-t_6-radio-0:checked ~ \.q-t_6-bar \.q-t_6-tab-0/)
+  })
+
+  it('renders nothing for an interactive block whose id fails sanitizing', () => {
+    assert.equal(renderHtml(createNode('toggle', 'bad id!')), '')
+    assert.equal(renderHtml(createNode('tabs', 'bad id!')), '')
   })
 })

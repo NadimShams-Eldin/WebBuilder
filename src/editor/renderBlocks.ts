@@ -8,10 +8,10 @@
 export function toggleCss(cls: string): string {
   const input = `${cls}-switch`
   return [
-    `.${input} { appearance: none; margin: 0; inline-size: 2.5rem; block-size: 1.4rem; border-radius: 999px; background-color: #cbd5e1; position: relative; cursor: pointer; flex: none; transition: background-color 0.15s ease; }`,
-    `.${input}::after { content: ""; position: absolute; inset-block-start: 2px; inset-inline-start: 2px; inline-size: 1rem; block-size: 1rem; border-radius: 999px; background-color: #ffffff; transition: inset-inline-start 0.15s ease; }`,
+    `.${input} { -webkit-appearance: none; appearance: none; margin: 0; inline-size: 2.5rem; block-size: 1.4rem; border-radius: 999px; background-color: #cbd5e1; position: relative; cursor: pointer; flex: none; transition: background-color 0.15s ease; }`,
+    `.${input}::after { content: ""; position: absolute; inset-block-start: calc((1.4rem - 1rem) / 2); inset-inline-start: 2px; inline-size: 1rem; block-size: 1rem; border-radius: 999px; background-color: #ffffff; transition: inset-inline-start 0.15s ease; }`,
     `.${input}:checked { background-color: #2563eb; }`,
-    `.${input}:checked::after { inset-inline-start: calc(100% - 1rem - 4px); }`,
+    `.${input}:checked::after { inset-inline-start: calc(100% - 1rem - 2px); }`,
     `.${input}:disabled { opacity: 0.5; cursor: not-allowed; }`,
     `.${cls}-text { user-select: none; }`,
   ].join('\n')
