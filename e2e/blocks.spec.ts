@@ -78,3 +78,12 @@ test('a panel added inside tabs gets its own tab title', async ({ page }) => {
   await expect(canvas(page).locator('label[class*="-tab-0"]').first()).toBeVisible()
   await expect(canvas(page).locator('[class*="-panel-0"]').first()).toBeVisible()
 })
+
+test('the toggle disabled flag turns off again from the inspector', async ({ page }) => {
+  await page.getByRole('button', { name: 'مفتاح', exact: true }).click()
+  const flag = page.getByRole('checkbox', { name: 'معطّل' }).first()
+  await flag.check()
+  await expect(canvas(page).locator('input[type="checkbox"]').first()).toBeDisabled()
+  await flag.uncheck()
+  await expect(canvas(page).locator('input[type="checkbox"]').first()).toBeEnabled()
+})

@@ -60,6 +60,20 @@ describe('project json', () => {
     assert.equal(parsed.project.pages[0].root.style.evil, undefined)
     assert.equal(parsed.project.pages[0].root.children.length, 0)
   })
+
+  it('keeps a toggle disabled flag across serialize and parse', () => {
+    const project = createProject('قطمة')
+    const toggle = createNode('toggle', 'tg1')
+    toggle.props = { text: 'تشغيل', checked: true, disabled: true }
+    project.pages[0].root.children = [toggle]
+    const parsed = parseProjectJson(serializeProject(project))
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    const node = parsed.project.pages[0].root.children[0]
+    assert.equal(node.type, 'toggle')
+    assert.equal(node.props.checked, true)
+    assert.equal(node.props.disabled, true)
+  })
 })
 
 describe('project schema version', () => {

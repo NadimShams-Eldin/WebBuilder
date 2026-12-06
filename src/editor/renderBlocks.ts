@@ -31,6 +31,9 @@ export function tabsCss(cls: string, panelCount: number): string {
     rules.push(
       `.${cls}-radio-${i}:checked ~ .${cls}-bar .${cls}-tab-${i} { color: #2563eb; background-color: #eff6ff; }`,
     )
+    rules.push(
+      `.${cls}-radio-${i}:focus-visible ~ .${cls}-bar .${cls}-tab-${i} { outline: 2px solid #2563eb; outline-offset: 2px; }`,
+    )
   }
   return rules.join('\n')
 }

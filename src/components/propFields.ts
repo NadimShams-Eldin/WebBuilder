@@ -17,6 +17,7 @@ export function inputToProp(key: string, raw: string): NodeProps {
   if (
     key === 'ordered' ||
     key === 'checked' ||
+    key === 'disabled' ||
     key === 'controls' ||
     key === 'autoplay' ||
     key === 'loop'

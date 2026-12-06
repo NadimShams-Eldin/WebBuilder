@@ -664,6 +664,13 @@ describe('tabs block', () => {
     assert.equal(html.includes('<script>x'), false)
   })
 
+  it('shows a focus ring on the tab that owns keyboard focus', () => {
+    const tabs = createNode('tabs', 't_8')
+    tabs.children = [createNode('container', 't_8a')]
+    const css = renderCss(projectWith(tabs))
+    assert.match(css, /\.q-t_8-radio-0:focus-visible ~ \.q-t_8-bar \.q-t_8-tab-0 \{[^}]*outline/)
+  })
+
   it('emits the tabs css with :checked sibling rules', () => {
     const tabs = createNode('tabs', 't_6')
     tabs.children = [createNode('container', 't_6a'), createNode('container', 't_6b')]

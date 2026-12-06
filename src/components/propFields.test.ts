@@ -30,6 +30,12 @@ describe('prop input conversion', () => {
     assert.deepEqual(inputToProp('loop', 'true'), { loop: true })
   })
 
+  it('coerces the toggle disabled flag to a boolean', () => {
+    assert.equal(propToInput(createNode('toggle'), 'disabled'), 'false')
+    assert.deepEqual(inputToProp('disabled', 'true'), { disabled: true })
+    assert.deepEqual(inputToProp('disabled', 'false'), { disabled: false })
+  })
+
   it('keeps a heading level inside the 1..6 range', () => {
     assert.deepEqual(inputToProp('level', '4'), { level: 4 })
     assert.deepEqual(inputToProp('level', '9'), { level: 2 })
