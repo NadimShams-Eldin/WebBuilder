@@ -207,4 +207,27 @@ describe('buildSite', () => {
       false,
     )
   })
+
+  it('adds the modal script body to script.js when a page uses a modal', () => {
+    const project = createProject()
+    const modal = createNode('modal', 'm_1')
+    modal.children = [createNode('button', 'm_1t'), createNode('text', 'm_1b')]
+    project.pages[0].root.children = [modal]
+    assert.equal(needsSiteScript(project), true)
+    const files = buildSite(project)
+    assert.ok(files.some((file) => file.path === 'script.js'))
+    const index = String(files.find((file) => file.path === 'index.html')?.content)
+    assert.ok(index.includes('src="script.js"'))
+    assert.ok(
+      String(files.find((file) => file.path === 'script.js')?.content).includes('data-qmodal-open'),
+    )
+
+    const plain = createProject()
+    plain.pages[0].root.children = [createNode('heading', 'h')]
+    const noModal = buildSite(plain)
+    assert.equal(
+      noModal.some((file) => file.path === 'script.js'),
+      false,
+    )
+  })
 })
