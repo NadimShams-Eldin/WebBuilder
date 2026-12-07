@@ -20,7 +20,8 @@ export function inputToProp(key: string, raw: string): NodeProps {
     key === 'disabled' ||
     key === 'controls' ||
     key === 'autoplay' ||
-    key === 'loop'
+    key === 'loop' ||
+    key === 'open'
   ) {
     return { [key]: raw === 'true' } as NodeProps
   }

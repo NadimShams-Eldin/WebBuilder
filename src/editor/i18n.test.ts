@@ -25,6 +25,18 @@ describe('i18n', () => {
     assert.equal(translate('ar', 'block.tabs'), 'تبويبات')
     assert.equal(translate('en', 'block.tabs'), 'Tabs')
   })
+
+  it('labels the modal block and its open flag in both locales', () => {
+    assert.equal(translate('ar', 'block.modal'), 'نافذة منبثقة')
+    assert.equal(translate('en', 'block.modal'), 'Modal')
+    assert.equal(translate('ar', 'prop.open'), 'مفتوح')
+    assert.equal(translate('en', 'prop.open'), 'Open')
+  })
+
+  it('labels the modal close button in both locales', () => {
+    assert.equal(translate('ar', 'modal.close'), 'إغلاق')
+    assert.equal(translate('en', 'modal.close'), 'Close')
+  })
 })
 
 describe('chrome prefs', () => {

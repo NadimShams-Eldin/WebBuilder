@@ -1,7 +1,7 @@
 export const NODE_TYPE_GROUPS = {
   layout: ['container', 'flex', 'grid', 'spacer', 'divider'],
   content: ['heading', 'text', 'list', 'link', 'image', 'icon', 'video'],
-  interaction: ['button', 'input', 'form', 'toggle', 'tabs'],
+  interaction: ['button', 'input', 'form', 'toggle', 'tabs', 'modal'],
 } as const
 
 export type NodeType =
@@ -15,7 +15,7 @@ export const NODE_TYPES: readonly NodeType[] = [
   ...NODE_TYPE_GROUPS.interaction,
 ]
 
-export const CONTAINER_TYPES = ['container', 'flex', 'grid', 'form', 'tabs'] as const
+export const CONTAINER_TYPES = ['container', 'flex', 'grid', 'form', 'tabs', 'modal'] as const
 
 export type ContainerType = (typeof CONTAINER_TYPES)[number]
 
@@ -53,6 +53,8 @@ export type NodeProps = {
   loop?: boolean
   label?: string
   disabled?: boolean
+  /** The modal starts visible when true; the script opens and closes it. */
+  open?: boolean
 }
 
 export type AnimationTrigger = 'scroll' | 'hover' | 'load'

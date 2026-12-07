@@ -165,6 +165,15 @@ const DEFAULTS: Partial<Record<NodeType, { props?: NodeProps; style?: NodeStyle 
       width: '100%',
     },
   },
+  modal: {
+    props: { open: false },
+    style: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '0.5rem',
+      width: '100%',
+    },
+  },
 }
 
 /** The defaults for a type, if it has any. */

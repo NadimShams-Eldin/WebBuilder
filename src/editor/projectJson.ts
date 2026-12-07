@@ -129,6 +129,8 @@ function sanitizeProps(value: unknown): NodeProps {
   if (checked !== undefined) props.checked = checked
   const disabled = asBoolean(value.disabled)
   if (disabled !== undefined) props.disabled = disabled
+  const open = asBoolean(value.open)
+  if (open !== undefined) props.open = open
   if (typeof value.value === 'string') props.value = value.value
   if (BUTTON_TYPES.includes(value.type as ButtonType)) props.type = value.type as ButtonType
   if (typeof value.action === 'string') props.action = value.action

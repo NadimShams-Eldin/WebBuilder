@@ -36,6 +36,11 @@ describe('prop input conversion', () => {
     assert.deepEqual(inputToProp('disabled', 'false'), { disabled: false })
   })
 
+  it('coerces the modal open flag to a boolean', () => {
+    assert.deepEqual(inputToProp('open', 'true'), { open: true })
+    assert.deepEqual(inputToProp('open', 'false'), { open: false })
+  })
+
   it('keeps a heading level inside the 1..6 range', () => {
     assert.deepEqual(inputToProp('level', '4'), { level: 4 })
     assert.deepEqual(inputToProp('level', '9'), { level: 2 })

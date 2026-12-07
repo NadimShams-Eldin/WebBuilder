@@ -10,12 +10,19 @@ import { parseAssetHref, resolveMediaSrc } from './assets.ts'
 import { DEFAULT_THEME } from './createProject.ts'
 import { pageFileName, resolveHref } from './pages.ts'
 import { sanitizeCssValue, sanitizeFontFamily, sanitizeHref, sanitizeMediaSrc } from './sanitize.ts'
-import { tabsCss, toggleCss } from './renderBlocks.ts'
+import { modalCss, tabsCss, toggleCss } from './renderBlocks.ts'
+import { translate } from './i18n.ts'
 import type { Node, NodeStyle, Page, Project } from './types.ts'
 
 function projectLang(project: Project): 'ar' | 'en' {
   if (project.language === 'ar' || project.language === 'en') return project.language
   return project.theme.direction === 'ltr' ? 'en' : 'ar'
+}
+
+/** The language of the rendered content. Without a project there is nothing
+ *  to derive it from, so Arabic — the default direction — is assumed. */
+function contentLang(project?: Project): 'ar' | 'en' {
+  return project ? projectLang(project) : 'ar'
 }
 
 function escapeHtml(value: string): string {
@@ -171,6 +178,25 @@ export function renderHtml(
       const bar = node.children.length ? `<div class="${cls}-bar">${labels}</div>` : ''
       return `${openTag('div', node)}${radios}${bar}${panels}</div>`
     }
+    case 'modal': {
+      const cls = classNameFor(node.id)
+      if (!cls || node.children.length < 2) return ''
+      const open = node.props.open === true
+      const trigger = node.children[0]
+      const content = node.children.slice(1)
+      const hidden = open ? '' : ' hidden'
+      const closeLabel = escapeAttr(translate(contentLang(project), 'modal.close'))
+      const triggerHtml = `<span class="${cls}-trigger" data-qmodal-open="${cls}">${renderHtml(trigger, project, resolveLinks, assetUrl)}</span>`
+      const body = content
+        .map((child) => renderHtml(child, project, resolveLinks, assetUrl))
+        .join('')
+      const dialog =
+        `<div class="${cls}-dialog" role="dialog" aria-modal="true" aria-label="${escapeHtml(node.name)}" data-qmodal-dialog="${cls}">` +
+        body +
+        `<button type="button" class="${cls}-close" data-qmodal-close="${cls}" aria-label="${closeLabel}">×</button>` +
+        `</div>`
+      return `<div class="${cls}" data-qmodal="${cls}">${triggerHtml}<div class="${cls}-backdrop" data-qmodal-backdrop="${cls}"${hidden}>${dialog}</div></div>`
+    }
     case 'input': {
       const inputType = p.inputType ?? 'text'
       if (inputType === 'textarea') {
@@ -223,6 +249,7 @@ export function renderCss(project: Project): string {
       }
       if (cls && node.type === 'toggle') lines.push(toggleCss(cls))
       if (cls && node.type === 'tabs') lines.push(tabsCss(cls, node.children.length))
+      if (cls && node.type === 'modal') lines.push(modalCss(cls))
     }
     for (const child of node.children) walk(child)
   }

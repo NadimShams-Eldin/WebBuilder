@@ -110,6 +110,7 @@ export const CONTENT_FIELDS: Partial<Record<NodeType, PropField[]>> = {
       ],
     },
   ],
+  modal: [{ key: 'open', labelKey: 'prop.open', kind: 'checkbox' }],
 }
 
 export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleField[] }> = [

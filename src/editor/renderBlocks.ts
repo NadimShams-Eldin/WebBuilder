@@ -37,3 +37,20 @@ export function tabsCss(cls: string, panelCount: number): string {
   }
   return rules.join('\n')
 }
+
+/** The modal's ready-made look: a transparent trigger wrapper, a fixed
+ *  backdrop that hides itself, the dialog card and its close button. The
+ *  close button is pinned to the inline end so RTL and LTR both read right,
+ *  and the reduced-motion query drops the transitions. */
+export function modalCss(cls: string): string {
+  const backdrop = `${cls}-backdrop`
+  const dialog = `${cls}-dialog`
+  return [
+    `.${cls}-trigger { display: contents; }`,
+    `.${backdrop} { position: fixed; inset: 0; display: grid; place-items: center; background-color: rgba(0,0,0,0.5); padding: 1rem; z-index: 50; transition: opacity 0.15s ease; }`,
+    `.${backdrop}[hidden] { display: none; }`,
+    `.${dialog} { position: relative; display: grid; gap: 0.75rem; inline-size: min(30rem, 100%); background-color: #ffffff; color: #171717; border-radius: 0.75rem; padding: 1.25rem; box-shadow: 0 1rem 2rem rgba(0,0,0,0.25); transition: transform 0.15s ease; }`,
+    `.${cls}-close { position: absolute; inset-block-start: 0.5rem; inset-inline-end: 0.5rem; inline-size: 1.75rem; block-size: 1.75rem; border: 0; border-radius: 999px; background-color: transparent; color: #525252; font-size: 1rem; cursor: pointer; }`,
+    `@media (prefers-reduced-motion: reduce) { .${backdrop}, .${dialog} { transition: none; } }`,
+  ].join('\n')
+}

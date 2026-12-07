@@ -118,6 +118,15 @@ describe('createNode', () => {
     assert.equal(node.style.display, 'flex')
     assert.equal(isContainerType('tabs'), true)
   })
+
+  it('builds a modal as a container with the open flag off', () => {
+    const node = createNode('modal', 'md1')
+    assert.equal(node.type, 'modal')
+    assert.equal(node.name, 'نافذة منبثقة')
+    assert.deepEqual(node.props, { open: false })
+    assert.equal(node.style.display, 'flex')
+    assert.equal(isContainerType('modal'), true)
+  })
 })
 
 describe('css whitelist', () => {
@@ -689,5 +698,81 @@ describe('tabs block', () => {
   it('renders nothing for an interactive block whose id fails sanitizing', () => {
     assert.equal(renderHtml(createNode('toggle', 'bad id!')), '')
     assert.equal(renderHtml(createNode('tabs', 'bad id!')), '')
+  })
+})
+describe('modal block', () => {
+  it('renders a modal as a trigger plus a hidden dialog', () => {
+    const modal = createNode('modal', 'm_1')
+    modal.name = 'تأكيد'
+    const trigger = createNode('button', 'm_1t')
+    const body = createNode('text', 'm_1b')
+    body.props = { text: 'هل تريد المتابعة؟' }
+    modal.children = [trigger, body]
+    const html = renderHtml(modal)
+    assert.match(html, /<div class="q-m_1" data-qmodal="q-m_1">/)
+    assert.match(html, /<span class="q-m_1-trigger" data-qmodal-open="q-m_1">/)
+    assert.match(html, /data-qid="m_1t"/)
+    assert.match(html, /<div class="q-m_1-backdrop" data-qmodal-backdrop="q-m_1" hidden>/)
+    assert.match(
+      html,
+      /<div class="q-m_1-dialog" role="dialog" aria-modal="true" aria-label="تأكيد" data-qmodal-dialog="q-m_1">/,
+    )
+    assert.match(
+      html,
+      /<button type="button" class="q-m_1-close" data-qmodal-close="q-m_1" aria-label="إغلاق">×<\/button>/,
+    )
+    assert.match(html, /هل تريد المتابعة؟/)
+  })
+
+  it('renders an initially open modal without the hidden attribute', () => {
+    const modal = createNode('modal', 'm_2')
+    modal.children = [createNode('button', 'm_2t'), createNode('text', 'm_2b')]
+    modal.props = { open: true }
+    const html = renderHtml(modal)
+    assert.equal(html.includes('q-m_2-backdrop" data-qmodal-backdrop="q-m_2" hidden'), false)
+    assert.match(html, /<div class="q-m_2-backdrop" data-qmodal-backdrop="q-m_2">/)
+  })
+
+  it('escapes the dialog accessible name', () => {
+    const modal = createNode('modal', 'm_3')
+    const raw = '<script>x</script>&"'
+    modal.name = raw
+    modal.children = [createNode('button', 'm_3t'), createNode('text', 'm_3b')]
+    const html = renderHtml(modal)
+    assert.equal(html.includes('<script>x'), false)
+    const amp = String.fromCharCode(38)
+    const escaped = raw
+      .replaceAll(amp, `${amp}amp;`)
+      .replaceAll('<', `${amp}lt;`)
+      .replaceAll('>', `${amp}gt;`)
+      .replaceAll('"', `${amp}quot;`)
+    assert.ok(html.includes(escaped))
+  })
+
+  it('renders nothing for a modal without children', () => {
+    assert.equal(renderHtml(createNode('modal', 'm_4')), '')
+  })
+
+  it('renders nothing for a modal whose id fails sanitizing', () => {
+    assert.equal(renderHtml(createNode('modal', 'bad id!')), '')
+  })
+
+  it('emits the modal css with the backdrop, the dialog and the hidden rule', () => {
+    const modal = createNode('modal', 'm_5')
+    modal.children = [createNode('button', 'm_5t'), createNode('text', 'm_5b')]
+    const css = renderCss(projectWith(modal))
+    assert.match(
+      css,
+      /\.q-m_5-backdrop \{ position: fixed; inset: 0; display: grid; place-items: center;/,
+    )
+    assert.match(css, /\.q-m_5-backdrop\[hidden\] \{ display: none; \}/)
+    assert.match(css, /\.q-m_5-dialog \{ position: relative; display: grid;/)
+    assert.match(css, /\.q-m_5-trigger \{ display: contents; \}/)
+    assert.match(
+      css,
+      /\.q-m_5-close \{ position: absolute; inset-block-start: 0\.5rem; inset-inline-end: 0\.5rem;/,
+    )
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
+    assert.ok(!css.includes('left: 0.5rem'))
   })
 })

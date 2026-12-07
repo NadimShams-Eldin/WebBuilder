@@ -74,6 +74,19 @@ describe('project json', () => {
     assert.equal(node.props.checked, true)
     assert.equal(node.props.disabled, true)
   })
+
+  it('keeps a modal open flag across serialize and parse', () => {
+    const project = createProject('قطمة')
+    const modal = createNode('modal', 'md1')
+    modal.children = [createNode('button', 'md1t'), createNode('text', 'md1b')]
+    modal.props = { open: true }
+    project.pages[0].root.children = [modal]
+    const parsed = parseProjectJson(serializeProject(project))
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    const node = parsed.project.pages[0].root.children[0]
+    assert.equal(node.props.open, true)
+  })
 })
 
 describe('project schema version', () => {
