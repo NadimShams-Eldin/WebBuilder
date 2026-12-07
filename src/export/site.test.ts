@@ -222,6 +222,24 @@ describe('buildSite', () => {
       String(files.find((file) => file.path === 'script.js')?.content).includes('data-qmodal-open'),
     )
 
+    // Second page with a modal (modal on pages[1])
+    const project2 = createProject()
+    const page2 = addPageToProject(project2, 'Page 2')
+    const modal2 = createNode('modal', 'm_2')
+    modal2.children = [createNode('image', 'm_2t'), createNode('text', 'm_2b')]
+    page2.project.pages[1].root.children = [modal2]
+    assert.equal(needsSiteScript(page2.project), true)
+    const files2 = buildSite(page2.project)
+    assert.ok(files2.some((file) => file.path === 'script.js'))
+    const index2 = String(files2.find((file) => file.path === 'index.html')?.content)
+    // The second page's index.html should also contain the modal script
+    assert.ok(index2.includes('src="script.js"'))
+    assert.ok(
+      String(files2.find((file) => file.path === 'script.js')?.content).includes(
+        'data-qmodal-open',
+      ),
+    )
+
     const plain = createProject()
     plain.pages[0].root.children = [createNode('heading', 'h')]
     const noModal = buildSite(plain)

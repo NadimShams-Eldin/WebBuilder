@@ -64,12 +64,19 @@ export const MODAL_SCRIPT_BODY = `(function () {
     backdrop.hidden = false
 
     // Save last focused element
-    openStack.push(document.activeElement)
+    var savedElement = document.activeElement
+    // Capture the modal root at open time so closeModal can find it
+    // even when the trigger is not focusable (e.g. text/heading inside display:contents)
+    var modalRoot = modal
+
+    // Save savedElement, modalRoot, and cleanup on the stack
+    openStack.push(savedElement)
+    openStack.push(modalRoot)
 
     // Trap focus inside dialog
     var cleanup = trapFocus(dialog)
 
-    // Push cleanup onto openStack alongside the saved element
+    // Push cleanup onto openStack alongside the saved element and modal root
     openStack.push(cleanup)
 
     // Move focus to first focusable element inside dialog, or dialog itself
@@ -89,14 +96,16 @@ export const MODAL_SCRIPT_BODY = `(function () {
       cleanup()
     }
 
+    // Pop the modal root (captured at open time)
+    var modalRoot = openStack.pop()
+    if (!modalRoot) return
+
     // Pop the saved element (the one that had focus before the modal opened)
     var savedElement = openStack.pop()
     if (!savedElement) return
 
-    // Find the modal container using the saved element
-    var modal = savedElement.closest('[data-qmodal]')
-    if (!modal) return
-
+    // Use the stored modal root (not re-derived from savedElement)
+    var modal = modalRoot
     var backdrop = modal.querySelector('[data-qmodal-backdrop]')
     var dialog = modal.querySelector('[data-qmodal-dialog]')
 
