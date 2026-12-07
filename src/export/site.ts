@@ -1,5 +1,6 @@
 import { ANIMATION_SCRIPT_BODY, hasScrollAnimation } from '../editor/animation.ts'
 import { decodeDataUrl, isSafeAsset } from '../editor/assets.ts'
+import { hasModal as hasModalImport, MODAL_SCRIPT_BODY } from '../editor/blockInteractions.ts'
 import { hasProjectInteractions, INTERACTION_SCRIPT_BODY } from '../editor/interactions.ts'
 import { pageFileName } from '../editor/pages.ts'
 import { renderCss, renderLinkedPageHtml } from '../editor/render.ts'
@@ -73,7 +74,9 @@ export function collectSiteAssets(project: Project): {
 export function siteScriptBody(project: Project): string {
   const hasScroll = project.pages.some((page) => hasScrollAnimation(page.root))
   const hasIx = hasProjectInteractions(project)
-  return [hasScroll ? ANIMATION_SCRIPT_BODY : '', hasIx ? INTERACTION_SCRIPT_BODY : '']
+  const hasModal = project.pages.some((page) => hasModalImport(page.root))
+  const modalBody = hasModal ? MODAL_SCRIPT_BODY : ''
+  return [hasScroll ? ANIMATION_SCRIPT_BODY : '', hasIx ? INTERACTION_SCRIPT_BODY : '', modalBody]
     .filter(Boolean)
     .join('\n')
 }

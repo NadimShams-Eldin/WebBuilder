@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { pageRuntimeScriptCombos } from './render.ts'
+import { MODAL_SCRIPT_BODY } from './blockInteractions.ts'
 
 const sha = (value: string) =>
   `sha256-${createHash('sha256').update(value, 'utf8').digest('base64')}`
@@ -18,5 +19,9 @@ describe('csp combos', () => {
     for (const combo of combos) {
       assert.ok(hashes.has(sha(combo)), `missing hash for combo: ${combo.slice(0, 40)}...`)
     }
+  })
+
+  it('MODAL_SCRIPT_BODY is valid JavaScript', () => {
+    assert.doesNotThrow(() => new Function(MODAL_SCRIPT_BODY))
   })
 })

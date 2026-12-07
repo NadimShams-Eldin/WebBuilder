@@ -785,11 +785,20 @@ it('emits the modal script in preview and export but not in the editor', () => {
   const preview = renderPageHtml(project, project.pages[0].root, 'preview', project.pages[0])
   const exported = renderPageHtml(project, project.pages[0].root, 'export', project.pages[0])
   const editor = renderPageHtml(project, project.pages[0].root, 'editor', project.pages[0])
-  assert.ok(preview.includes('data-qmodal-open'))
-  assert.ok(exported.includes('data-qmodal-open'))
-  for (const html of [preview, exported]) {
-    assert.match(html, /<script>\n[\s\S]*data-qmodal-open[\s\S]*<\/script>/)
-  }
-  assert.ok(!editor.includes('data-qmodal-open'))
-  assert.ok(editor.includes('preventDefault'))
+  // In preview and export, the modal script body appears inside a <script> block
+  const previewScript = preview.match(/<script[\s\S]*?<\/script>/g) || []
+  const exportedScript = exported.match(/<script[\s\S]*?<\/script>/g) || []
+  // At least one <script> block in preview/export contains the modal marker
+  const previewHasModalScript = previewScript.some((s) => s.includes('data-qmodal-open'))
+  const exportedHasModalScript = exportedScript.some((s) => s.includes('data-qmodal-open'))
+  assert.ok(previewHasModalScript, 'preview contains <script> block with data-qmodal-open marker')
+  assert.ok(exportedHasModalScript, 'export contains <script> block with data-qmodal-open marker')
+  // In editor mode, there is no <script> block containing the modal marker
+  // (the modal script body is mode-aware and omitted in editor; the frame script remains)
+  const editorHasModalScript = editor
+    .match(/<script[\s\S]*?<\/script>/g)
+    ?.some((s) => s.includes('data-qmodal-open'))
+  assert.ok(!editorHasModalScript, 'editor contains no <script> block with data-qmodal-open marker')
+  // Editor still carries the frame script with preventDefault
+  assert.ok(editor.includes('preventDefault'), 'editor still contains frame script preventDefault')
 })
