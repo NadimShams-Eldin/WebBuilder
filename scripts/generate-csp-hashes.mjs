@@ -6,9 +6,11 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ANIMATION_SCRIPT_BODY as ANIM_BODY } from '../src/editor/animation.ts'
-import { INTERACTION_SCRIPT_BODY } from '../src/editor/interactions.ts'
-import { CANVAS_EDITOR_SCRIPT, CANVAS_PREVIEW_SCRIPT } from '../src/editor/render.ts'
+import {
+  pageRuntimeScriptCombos,
+  CANVAS_EDITOR_SCRIPT,
+  CANVAS_PREVIEW_SCRIPT,
+} from '../src/editor/render.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const target = join(root, 'docker/security-headers.conf')
@@ -24,12 +26,10 @@ function stripWrapper(script) {
   return inner
 }
 
-// pageRuntimeScript() composes one or both bodies with a leading newline.
-const runtimeCombos = []
-if (ANIM_BODY) runtimeCombos.push(`\n${ANIM_BODY}`)
-if (INTERACTION_SCRIPT_BODY) runtimeCombos.push(`\n${INTERACTION_SCRIPT_BODY}`)
-if (ANIM_BODY && INTERACTION_SCRIPT_BODY)
-  runtimeCombos.push(`\n${ANIM_BODY}\n${INTERACTION_SCRIPT_BODY}`)
+// pageRuntimeScriptCombos() from render.ts generates all combinations
+// of animation/interaction/modal script bodies. This ensures any new body
+// added to blockInteractions.ts automatically appears here.
+const runtimeCombos = pageRuntimeScriptCombos()
 
 const bodies = [
   stripWrapper(CANVAS_EDITOR_SCRIPT),

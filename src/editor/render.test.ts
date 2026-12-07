@@ -776,3 +776,20 @@ describe('modal block', () => {
     assert.ok(!css.includes('left: 0.5rem'))
   })
 })
+
+it('emits the modal script in preview and export but not in the editor', () => {
+  const project = createProject('قطمة')
+  const modal = createNode('modal', 'm_6')
+  modal.children = [createNode('button', 'm_6t'), createNode('text', 'm_6b')]
+  project.pages[0].root.children = [modal]
+  const preview = renderPageHtml(project, project.pages[0].root, 'preview', project.pages[0])
+  const exported = renderPageHtml(project, project.pages[0].root, 'export', project.pages[0])
+  const editor = renderPageHtml(project, project.pages[0].root, 'editor', project.pages[0])
+  assert.ok(preview.includes('data-qmodal-open'))
+  assert.ok(exported.includes('data-qmodal-open'))
+  for (const html of [preview, exported]) {
+    assert.match(html, /<script>\n[\s\S]*data-qmodal-open[\s\S]*<\/script>/)
+  }
+  assert.ok(!editor.includes('data-qmodal-open'))
+  assert.ok(editor.includes('preventDefault'))
+})

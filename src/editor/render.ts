@@ -5,6 +5,7 @@ import {
   renderAnimationCss,
 } from './animation.ts'
 import { hasInteractions, interactionAttr, INTERACTION_SCRIPT_BODY } from './interactions.ts'
+import { hasModal, MODAL_SCRIPT_BODY } from './blockInteractions.ts'
 import { cssClassName, filterStyle, toKebabCase } from './cssWhitelist.ts'
 import { parseAssetHref, resolveMediaSrc } from './assets.ts'
 import { DEFAULT_THEME } from './createProject.ts'
@@ -420,14 +421,28 @@ export const CANVAS_EDITOR_SCRIPT: string = EDITOR_SCRIPT
 /** Exported for the CSP hash generator (scripts/generate-csp-hashes.mjs). */
 export const CANVAS_PREVIEW_SCRIPT: string = PREVIEW_SCRIPT
 
-function pageRuntimeScript(node: Node): string {
+function pageRuntimeScript(node: Node, mode: PageHtmlMode = 'export'): string {
   const scroll = hasScrollAnimation(node)
   const ix = hasInteractions(node)
-  if (!scroll && !ix) return ''
-  const body = [scroll ? ANIMATION_SCRIPT_BODY : '', ix ? INTERACTION_SCRIPT_BODY : '']
-    .filter(Boolean)
-    .join('\n')
-  return `<script>\n${body}</script>`
+  const modal = hasModal(node)
+  if (!scroll && !ix && !modal) return ''
+  const parts = [
+    scroll ? ANIMATION_SCRIPT_BODY : '',
+    ix ? INTERACTION_SCRIPT_BODY : '',
+    mode !== 'editor' && modal ? MODAL_SCRIPT_BODY : '',
+  ]
+  const body = parts.filter(Boolean).join('\n')
+  return body ? `<script>\n${body}</script>` : ''
+}
+
+export function pageRuntimeScriptCombos(): string[] {
+  const parts = [ANIMATION_SCRIPT_BODY, INTERACTION_SCRIPT_BODY, MODAL_SCRIPT_BODY]
+  const combos: string[] = []
+  for (let mask = 1; mask < 1 << parts.length; mask += 1) {
+    const inner = parts.filter((_, i) => mask & (1 << i)).join('\n')
+    combos.push(`\n${inner}`)
+  }
+  return combos
 }
 
 export type PageHtmlMode = 'editor' | 'preview' | 'export'
@@ -459,7 +474,7 @@ ${precomputedCss ?? renderCss(project)}${editorChrome}
 <body>
 ${renderHtml(node, project, resolveLinks)}
 ${frameScript}
-${pageRuntimeScript(node)}
+${pageRuntimeScript(node, mode)}
 </body>
 </html>`
 }
