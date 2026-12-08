@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
   addAssetToProject,
+  ALLOWED_ASSET_TYPES,
   assetHref,
   collectAssetUsages,
   countAssetUsages,
   filterAssets,
   insertAssetImage,
+  isAllowedAssetType,
   removeAssetFromProject,
   renameAssetInProject,
   replaceAssetInProject,
@@ -85,5 +87,15 @@ describe('asset library', () => {
     assert.equal(filterAssets(assets, 'hero').length, 1)
     assert.equal(filterAssets(assets, 'png').length, 1)
     assert.equal(filterAssets(assets, '').length, 2)
+  })
+})
+
+describe('asset types', () => {
+  it('accepts web fonts as project assets', () => {
+    assert.ok(ALLOWED_ASSET_TYPES.includes('font/woff2'))
+    assert.ok(ALLOWED_ASSET_TYPES.includes('font/woff'))
+    assert.equal(isAllowedAssetType('font/woff2'), true)
+    assert.equal(isAllowedAssetType('font/woff'), true)
+    assert.equal(isAllowedAssetType('application/font-woff'), false)
   })
 })

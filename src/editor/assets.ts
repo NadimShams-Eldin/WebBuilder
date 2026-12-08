@@ -45,6 +45,8 @@ export const ALLOWED_ASSET_TYPES = [
   'image/gif',
   'image/webp',
   'image/svg+xml',
+  'font/woff2',
+  'font/woff',
 ] as const
 
 export type AssetError = 'too-large' | 'unsupported-type' | 'read-failed'
