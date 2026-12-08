@@ -42,7 +42,7 @@
 - Modify: `src/editor/nodeDefaults.ts` (مدخل `modal`)
 - Modify: `src/editor/render.ts` (حالة `case 'modal'` + `cls` guard)
 - Modify: `src/editor/renderBlocks.ts` (`modalCss(cls: string): string`)
-- Modify: `src/editor/propertyFields.ts` (`CONTENT_FIELDS.modal`)
+- Modify: `src/components/propertyFields.ts` (`CONTENT_FIELDS.modal` — الملف الفعلي للخريطة؛ `src/editor/propertyFields.ts` holds only the field types)
 - Modify: `src/editor/locales/ar.ts` + `src/editor/locales/en.ts` (`block.modal`, `prop.open`)
 - Modify: `src/components/propFields.ts` (`'open'` في قائمة المنطقية)
 - Modify: `src/editor/projectJson.ts` (`open` في `sanitizeProps`)
@@ -53,7 +53,7 @@
 - Consumes: لا شيء (أول مهمّة).
 - Produces: `nodeDefaults('modal')` تُرجع `{ props: { open: false }, style: { display: 'flex', flexDirection: 'column', gap: '0.5rem', width: '100%' } }`؛ `isContainerType('modal') === true`؛ `renderHtml(modalNode)` يُخرج الترميز أدناه؛ `modalCss(cls: string): string` يُخرج CSS الجاهز؛ `open` مسجّلة في نقطتَي التحويل.
 
-- [ ] **Step 1: اكتب الاختبارات الفاشلة** في `src/editor/render.test.ts` (وصف `modal block` جديد):
+- [x] **Step 1: اكتب الاختبارات الفاشلة** في `src/editor/render.test.ts` (وصف `modal block` جديد):
 
 ```ts
 it('renders a modal as a trigger plus a hidden dialog', () => {
@@ -178,12 +178,12 @@ it('emits the modal css with the backdrop, the dialog and the hidden rule', () =
 })
 ```
 
-- [ ] **Step 2: شغّلها وتأكّد من الفشل**
+- [x] **Step 2: شغّلها وتأكّد من الفشل**
 
 Run: `node --experimental-strip-types --test src/editor/render.test.ts src/editor/i18n.test.ts src/components/propFields.test.ts src/editor/projectJson.test.ts`
 Expected: FAIL (النوع `'modal'` غير معروف · tsc يعترض أيضًا · المفاتيح والقوائم غير موجودة)
 
-- [ ] **Step 3: نفّذ أدنى تغيير** —
+- [x] **Step 3: نفّذ أدنى تغيير** —
 
 1. `types.ts`: `'modal'` في `NODE_TYPE_GROUPS.interaction` وفي `CONTAINER_TYPES`؛ `open?: boolean` في `NodeProps`.
 2. `createNode.ts`: `modal: 'نافذة منبثقة'` في `NODE_TYPE_LABELS`.
@@ -216,12 +216,12 @@ case 'modal': {
 8. `propFields.ts`: `key === 'open'` في قائمة المنطقية.
 9. `projectJson.ts`: `const open = asBoolean(value.open); if (open !== undefined) props.open = open` في `sanitizeProps`.
 
-- [ ] **Step 4: شغّل الاختبارات والبوابات**
+- [x] **Step 4: شغّل الاختبارات والبوابات**
 
 Run: `node --experimental-strip-types --test src/editor/render.test.ts src/editor/i18n.test.ts src/components/propFields.test.ts src/editor/projectJson.test.ts && npx tsc -b`
 Expected: PASS · صفر أخطاء أنواع
 
-- [ ] **Step 5: التزم**
+- [x] **Step 5: التزم**
 
 ```bash
 git add src/editor/types.ts src/editor/createNode.ts src/editor/nodeDefaults.ts src/editor/render.ts src/editor/renderBlocks.ts src/editor/propertyFields.ts src/editor/locales/ar.ts src/editor/locales/en.ts src/components/propFields.ts src/editor/projectJson.ts src/editor/render.test.ts src/editor/i18n.test.ts src/components/propFields.test.ts src/editor/projectJson.test.ts
@@ -259,7 +259,7 @@ const sha = (value: string) =>
 describe('csp combos', () => {
   it('covers every runtime script the renderer can emit', () => {
     const combos = pageRuntimeScriptCombos()
-    assert.ok(combos.length >= 15) // كل مجموعة غير فارغة من أربعة أجسام
+    assert.ok(combos.length >= 7) // كل مجموعة غير فارغة من ثلاثة أجسام اليوم (ANIM/IX/MODAL)؛ يرتفع إلى 15 عند إضافة CAROUSEL_SCRIPT_BODY في خطة Carousel
     const conf = readFileSync('docker/security-headers.conf', 'utf8')
     const hashes = new Set([...conf.matchAll(/'(sha256-[A-Za-z0-9+/=]+)'/g)].map((m) => m[1]))
     for (const combo of combos) {
@@ -326,7 +326,7 @@ git commit -m "feat(blocks): wire the modal script through one csp combos source
 
 - Consumes: الكتلة تظهر في لوحة القطع تلقائيًا (`BLOCKS` مشتقّة من `NODE_TYPE_GROUPS`)؛ السكربت يعمل في المعاينة الحيّة.
 
-- [ ] **Step 1: اكتب اختبارات E2E الفاشلة**
+- [x] **Step 1: اكتب اختبارات E2E الفاشلة**
 
 ```ts
 test('the modal opens and closes by click, escape, the button and the backdrop', async ({
@@ -389,17 +389,17 @@ test('two modals stay independent and escape closes the top one', async ({ page 
 
 (استخدم المساعدات القائمة: `canvas` و`selectInTree` و`enterPreview` من رأس الملف، والنمط نفسه القائم في اختبارات التبويبات.)
 
-- [ ] **Step 2: شغّلها وتأكّد من الفشل**
+- [x] **Step 2: شغّلها وتأكّد من الفشل**
 
 Run: `npx playwright test blocks --reporter=list`
 Expected: FAIL (النافذة لا تُفتح — السكربت غير مُطلق بعد)
 
-- [ ] **Step 3: شغّلها للتأكّد من النجاح**
+- [x] **Step 3: شغّلها للتأكّد من النجاح**
 
 Run: `npx playwright test blocks --reporter=list`
 Expected: PASS
 
-- [ ] **Step 4: التزم**
+- [x] **Step 4: التزم**
 
 ```bash
 git add e2e/blocks.spec.ts
@@ -419,17 +419,17 @@ git commit -m "test(blocks): pin the modal interactions end to end"
 - Consumes: كل ما سبق.
 - Produces: لا شيء — التكامل يُثبّت السلوك على بناء الإنتاج.
 
-- [ ] **Step 1: البوابات الكاملة**
+- [x] **Step 1: البوابات الكاملة**
 
 Run: `npm test && npx playwright test && npm run lint && npx tsc -b && npx prettier --check . && npm run csp:check && npm run build`
 Expected: الكل أخضر (الوحدة 370+ · E2E 60+ بعد إضافة اختبارات النافذة)
 
-- [ ] **Step 2: دخان يدوي على بناء الإنتاج**
+- [x] **Step 2: دخان يدوي على بناء الإنتاج**
 
 Run: `npm run build` ثم `npx vite preview --port 4399` وافتحه في المتصفح:
 أضف `نافذة منبثقة` من لوحة القطع ← أضف `زر` ثم `عنوان` كأطفال (حدّد النافذة في الشجرة بين الإضافتين) ← ابدأ المعاينة الحيّة ← تحقّق: النقر على الزرّ يفتح النافذة والتركيز يدخلها، Esc يغلقها ويعود التركيز، × يغلقها، نقر الخلفية يغلقها؛ وافتح إعدادات النظام وفعّل «تقليل الحركة» (أو محاكاها) وتأكّد أنّ الحركة اختفت. التقط لقطتَي شاشة. أي انحراف → Phase 1 من `systematic-debugging`.
 
-- [ ] **Step 3: الالتزام**
+- [x] **Step 3: الالتزام**
 
 ```bash
 git add docs/superpowers/plans/2026-12-06-modal-block.md .superpowers/sdd/<workspace>/progress.md
