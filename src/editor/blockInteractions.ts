@@ -189,16 +189,6 @@ export const MODAL_SCRIPT_BODY = `(function () {
     closeModal()
   }, true)
 
-  // NEW: Handle Enter/Space key activation for non-native triggers (headings, images, etc.)
-  document.addEventListener('keydown', function (event) {
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    var target = event.target
-    if (target.closest('[data-qmodal-open]')) {
-      event.preventDefault()
-      openModal(target)
-    }
-  }, true)
-
   // Initialize any initially-open modals when the script loads
   initOpenModals()
 })()

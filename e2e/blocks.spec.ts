@@ -239,6 +239,8 @@ test('focus enters dialog and wraps when first control is disabled', async ({ pa
   // The first toggle should be disabled but focus should still enter the dialog
   const firstToggle = canvas(page).locator('input[type="checkbox"]').first()
   await expect(firstToggle).toBeDisabled()
+  // The skip-disabled behavior: focus lands on the only enabled control
+  await expect(canvas(page).locator('[data-qmodal-close]').first()).toBeFocused()
   // Try Tab — focus should move to the next focusable element (not get stuck on disabled)
   await firstToggle.focus()
   await page.keyboard.press('Tab')
