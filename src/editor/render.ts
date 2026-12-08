@@ -187,7 +187,30 @@ export function renderHtml(
       const content = node.children.slice(1)
       const hidden = open ? '' : ' hidden'
       const closeLabel = escapeAttr(translate(contentLang(project), 'modal.close'))
-      const triggerHtml = `<span class="${cls}-trigger" data-qmodal-open="${cls}">${renderHtml(trigger, project, resolveLinks, assetUrl)}</span>`
+
+      // Determine if the first child is a natively interactive element.
+      // The node 'type' corresponds to the HTML element it renders as:
+      // button → <button>, link → <a>, input → <input>, select → <select>, textarea → <textarea>
+      const nativeTypes: Record<string, boolean> = {
+        button: true,
+        link: true,
+        input: true,
+        select: true,
+        textarea: true,
+      }
+      const isNativeTrigger = nativeTypes[trigger.type] === true
+
+      let triggerHtml
+      if (isNativeTrigger) {
+        // Keep current span wrapper for native triggers (no nested button)
+        triggerHtml = `<span class="${cls}-trigger" data-qmodal-open="${cls}">${renderHtml(trigger, project, resolveLinks, assetUrl)}</span>`
+      } else {
+        // Render non-native trigger (heading, image, text, etc.) inside a real <button>
+        // so keyboard and AT get native semantics. No onclick — the existing
+        // delegated click handler is the single activation path.
+        triggerHtml = `<button type="button" class="${cls}-trigger" data-qmodal-open="${cls}">${renderHtml(trigger, project, resolveLinks, assetUrl)}</button>`
+      }
+
       const body = content
         .map((child) => renderHtml(child, project, resolveLinks, assetUrl))
         .join('')

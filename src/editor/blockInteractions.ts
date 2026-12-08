@@ -11,23 +11,40 @@ export function hasModal(node: Node): boolean {
 export const MODAL_SCRIPT_BODY = `(function () {
   var openStack = []
 
-  function isFocusable(el) {
-    return /input|select|textarea|button|a/.test(el.tagName.toLowerCase()) || el.isContentEditable
+  // Shared tabbable predicate: visible, non-disabled, non-hidden elements
+  function isTabbable(el) {
+    if (!el || el.nodeType !== 1) return false
+    // Check visibility (not hidden, not detached)
+    const style = window.getComputedStyle(el)
+    if (style.display === 'none') return false
+    if (style.visibility === 'hidden') return false
+    if (style.opacity === '0') return false
+    // Check disabled for form elements
+    if (el.disabled) return false
+    // Tag check: input, select, textarea, button, a, [href], [tabindex], [contenteditable]
+    const tag = el.tagName.toLowerCase()
+    if (tag === 'input' || tag === 'select' || tag === 'textarea' || tag === 'button' || tag === 'a') return true
+    if (el.getAttribute('href')) return true
+    if (el.getAttribute('tabindex')) {
+      const idx = el.getAttribute('tabindex')
+      return idx !== '-1' && !(Number(idx) < 0)
+    }
+    if (el.isContentEditable) return true
+    return false
   }
 
-  function getFirstFocusable(root) {
+  function getTabbable(root) {
+    const elements = []
     for (const child of root.querySelectorAll('*')) {
-      if (isFocusable(child)) {
-        return child
+      if (isTabbable(child)) {
+        elements.push(child)
       }
     }
-    return null
+    return elements
   }
 
   function trapFocus(dialog) {
-    const focusable = dialog.querySelectorAll(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-    )
+    var focusable = getTabbable(dialog)
     var first = focusable[0]
     var last = focusable[focusable.length - 1]
 
@@ -49,6 +66,25 @@ export const MODAL_SCRIPT_BODY = `(function () {
     document.addEventListener('keydown', handleKeydown, { capture: true, passive: false })
     return function () {
       document.removeEventListener('keydown', handleKeydown, { capture: true, passive: false })
+    }
+  }
+
+  // Initialize any initially-open modals into the state machine
+  function initOpenModals() {
+    // Find all modals that are already open (backdrop has no 'hidden' attribute)
+    var allModals = document.querySelectorAll('[data-qmodal]')
+    for (var i = 0; i < allModals.length; i++) {
+      var modal = allModals[i]
+      var backdrop = modal.querySelector('[data-qmodal-backdrop]')
+      // If backdrop does not have 'hidden', the modal was opened initially
+      if (!backdrop.hasAttribute('hidden')) {
+        // Find the trigger inside this modal
+        var trigger = modal.querySelector('[data-qmodal-open]')
+        if (trigger) {
+          // Open it using the same logic as click-activated openModal
+          openModal(trigger)
+        }
+      }
     }
   }
 
@@ -152,5 +188,18 @@ export const MODAL_SCRIPT_BODY = `(function () {
     if (event.key !== 'Escape') return
     closeModal()
   }, true)
+
+  // NEW: Handle Enter/Space key activation for non-native triggers (headings, images, etc.)
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    var target = event.target
+    if (target.closest('[data-qmodal-open]')) {
+      event.preventDefault()
+      openModal(target)
+    }
+  }, true)
+
+  // Initialize any initially-open modals when the script loads
+  initOpenModals()
 })()
 `
