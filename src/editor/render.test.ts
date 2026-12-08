@@ -753,6 +753,12 @@ describe('modal block', () => {
     assert.equal(renderHtml(createNode('modal', 'm_4')), '')
   })
 
+  it('renders nothing for a modal with only a trigger child', () => {
+    const modal = createNode('modal', 'm_9')
+    modal.children = [createNode('button', 'm_9t')]
+    assert.equal(renderHtml(modal), '')
+  })
+
   it('renders nothing for a modal whose id fails sanitizing', () => {
     assert.equal(renderHtml(createNode('modal', 'bad id!')), '')
   })
