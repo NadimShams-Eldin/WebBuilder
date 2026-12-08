@@ -101,15 +101,6 @@ test('a disabled checked toggle stays put when clicked in the preview', async ({
   await expect(box).toBeChecked()
 })
 
-/** Selects the NEWEST tree row with this label: the outline renders the most
-  recently added rows first, so .first() is the newest (the shared selectInTree
-  uses .last() and would re-select the first-added row once a second exists). */
-async function selectNewestInTree(page, label) {
-  await page.getByRole('button', { name: 'الطبقات' }).click()
-  await page.getByRole('button', { name: label }).first().click()
-  await page.getByRole('button', { name: 'القطع', exact: true }).click()
-}
-
 async function addModalWithTriggerAndContent(page, triggerLabel, contentLabel) {
   await page.getByRole('button', { name: 'نافذة منبثقة', exact: true }).first().click()
   await selectInTree(page, 'نافذة منبثقة')
