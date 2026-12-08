@@ -172,8 +172,15 @@ function formatLength(amount: number, unit: string): string {
   return `${formatNumber(amount)}${unit}`
 }
 
-function formatNumber(amount: number): string {
-  return String(Math.round(amount * 10000) / 10000)
+/** Formats a scale amount: at most four decimals, no trailing zeros.
+ *
+ *  The rounding happens once, on the decimal value itself: scaling by 10000
+ *  before rounding rounds a tie twice (0.00035 → 0.0004 instead of 0.0003),
+ *  and it also loses the fraction of a large value (1000000000000000.5 →
+ *  1000000000000000.4).
+ */
+export function formatNumber(amount: number): string {
+  return String(parseFloat(amount.toFixed(4)))
 }
 
 /** Splits a font stack into families, quoting the names that need it. */

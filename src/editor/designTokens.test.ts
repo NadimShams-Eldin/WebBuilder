@@ -5,6 +5,7 @@ import {
   attachTokens,
   defaultDesign,
   designIsDefault,
+  formatNumber,
   parseTailwindTheme,
   resolveTokenValue,
   snapToScale,
@@ -14,19 +15,34 @@ import { createNode } from './createNode.ts'
 
 const theme = readFileSync('node_modules/tailwindcss/theme.css', 'utf8')
 
+/** The font stack as the installed theme declares it, normalized by hand.
+ *
+ *  This is a second, independent reading of the source (the production parser
+ *  reads the theme block with its own regexes), so the two cross-check each
+ *  other instead of sharing one implementation.
+ */
+function fontStackFromTheme(css: string): string {
+  const declaration = /--font-sans:\s*([^;]+);/.exec(css)
+  assert.ok(declaration)
+  return declaration[1]
+    .split(',')
+    .map((part) => part.trim().replace(/^['"]|['"]$/g, ''))
+    .filter(Boolean)
+    .map((name) => (/\s/.test(name) ? `"${name}"` : name))
+    .join(', ')
+}
+
 describe('design tokens', () => {
   it('parses the installed tailwind theme into the design shape', () => {
     const design = parseTailwindTheme(theme)
     assert.equal(resolveTokenValue(design, 'space-4'), '1rem')
     assert.equal(resolveTokenValue(design, 'space-16'), '4rem')
     assert.equal(resolveTokenValue(design, 'size-96'), '24rem')
-    // The brief pinned Tailwind v3's stack; the installed v4.3.3 theme declares
-    // another one, and the spec forbids hand-written values — so the extracted
-    // stack is pinned here and cross-checked against the source below.
-    assert.equal(
-      resolveTokenValue(design, 'font-sans'),
-      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
-    )
+    // No hand-written stack: the expectation comes from the installed theme,
+    // so the parsed design, the committed default and the source all agree.
+    const expectedSans = fontStackFromTheme(theme)
+    assert.equal(resolveTokenValue(design, 'font-sans'), expectedSans)
+    assert.equal(resolveTokenValue(defaultDesign(), 'font-sans'), expectedSans)
     assert.equal(resolveTokenValue(design, 'radius-lg'), '0.5rem')
     assert.equal(resolveTokenValue(design, 'screen-sm'), '40rem')
     assert.ok(resolveTokenValue(design, 'color-blue-500'))
@@ -61,6 +77,22 @@ describe('design tokens', () => {
     )
     assert.deepEqual(snapToScale(design, 'padding', '17px'), { value: '16px', token: 'space-4' })
     assert.deepEqual(snapToScale(design, 'padding', '3px'), { value: '3px' })
+  })
+
+  it('formats numbers without floating point artifacts', () => {
+    // The artifacts a double-rounding formula produces: 0.10000000000000000555
+    // must read as 0.1, and 2.0000000000000004 must read as 2.
+    assert.equal(formatNumber(0.10000000000000000555), '0.1')
+    assert.equal(formatNumber(2.0000000000000004), '2')
+    // Four decimals at most, trailing zeros dropped.
+    assert.equal(formatNumber(0.12345), '0.1235')
+    assert.equal(formatNumber(1), '1')
+    assert.equal(formatNumber(0), '0')
+    // The rounding must happen once, on the decimal value itself: scaling by
+    // 10000 first rounds a tie twice (0.00035 → 0.0004 instead of 0.0003).
+    assert.equal(formatNumber(0.00035), '0.0003')
+    assert.equal(formatNumber(1.99995), '1.9999')
+    assert.equal(formatNumber(1000000000000000.5), '1000000000000000.5')
   })
 
   it('attaches a token signal only on exact scale matches', () => {
