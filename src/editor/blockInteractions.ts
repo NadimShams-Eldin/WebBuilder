@@ -115,10 +115,10 @@ export const MODAL_SCRIPT_BODY = `(function () {
     // Push cleanup onto openStack alongside the saved element and modal root
     openStack.push(cleanup)
 
-    // Move focus to first focusable element inside dialog, or dialog itself
-    var firstFocusable = getFirstFocusable(dialog)
-    if (firstFocusable) {
-      firstFocusable.focus()
+    // Move focus to first tabbable element inside dialog, or dialog itself
+    var focusable = getTabbable(dialog)
+    if (focusable && focusable.length > 0) {
+      focusable[0].focus()
     } else {
       dialog.setAttribute('tabindex', '-1')
       dialog.focus()

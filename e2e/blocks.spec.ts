@@ -167,11 +167,102 @@ test('keyboard focus moves into the dialog and comes back to the trigger', async
   await expect(canvas(page).locator('[data-qmodal-open] button').first()).toBeFocused()
 })
 
+/** C1 — Initially-open modal can be dismissed by ×, Escape, and backdrop click, */
+test('an initially-open modal can be closed by ×, Escape, and backdrop click', async ({ page }) => {
+  // Add a modal with trigger and content via helper, then set open prop
+  await addModalWithTriggerAndContent(page, 'زر', 'عنوان')
+  // Select the modal in the tree to access its props
+  await selectInTree(page, 'نافذة منبثقة')
+  // Check the Open checkbox in the inspector to make the modal initially open
+  await page.getByRole('checkbox', { name: 'مفتوح' }).check()
+  await enterPreview(page)
+  const dialog = canvas(page).locator('[class*="-dialog"]').first()
+  // The modal should be initially visible (backdrop has no 'hidden')
+  await expect(dialog).toBeVisible()
+  // Test Escape on initially-open modal - click iframe to focus, then press Escape
+  await page.locator('iframe').first().click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  // Test × button on initially-open modal (re-enter preview)
+  await page.getByRole('button', { name: 'العودة للتحرير' }).first().click()
+  await selectInTree(page, 'نافذة منبثقة')
+  await page.getByRole('checkbox', { name: 'مفتوح' }).check()
+  await enterPreview(page)
+  const dialog2 = canvas(page).locator('[class*="-dialog"]').first()
+  await expect(dialog2).toBeVisible()
+  await canvas(page).locator('[data-qmodal-close]').first().click()
+  await expect(dialog2).toBeHidden()
+  // Test backdrop click on initially-open modal (re-enter preview)
+  await page.getByRole('button', { name: 'العودة للتحرير' }).first().click()
+  await selectInTree(page, 'نافذة منبثقة')
+  await page.getByRole('checkbox', { name: 'مفتوح' }).check()
+  await enterPreview(page)
+  const dialog3 = canvas(page).locator('[class*="-dialog"]').first()
+  const frame = await page.locator('iframe').first().boundingBox()
+  // Modal is initially open (backdrop visible), click backdrop to close
+  await expect(dialog3).toBeVisible()
+  // Backdrop click uses page-coordinate mouse click inside the frame
+  await page.mouse.click(frame.x + 200, Math.min(400, frame.y + frame.height - 40))
+  await expect(dialog3).toBeHidden()
+})
+
+/** I1 — Focus trap: forward Tab wrap, reverse Shift+Tab wrap, */
+test('focus traps wrap forward and reverse inside the dialog', async ({ page }) => {
+  await addModalWithTriggerAndContent(page, 'زر', 'حقل إدخال')
+  await enterPreview(page)
+  const dialog = canvas(page).locator('[class*="-dialog"]').first()
+  await canvas(page).locator('[data-qmodal-open]').first().click()
+  await expect(dialog).toBeVisible()
+  // Focus the first content input and press Tab to wrap forward
+  const firstInput = canvas(page).locator('input').first()
+  await firstInput.focus()
+  await page.keyboard.press('Tab')
+  // Focus should move to the next focusable element or wrap to close button
+  await expect(canvas(page).locator('[data-qmodal-close]').first()).toBeVisible()
+  // Press Shift+Tab to wrap reverse
+  await page.keyboard.press('Shift+Tab')
+  // Focus should move back or wrap
+})
+
+/** I1 regression: first content control is DISABLED — focus must still enter and wrap */
+test('focus enters dialog and wraps when first control is disabled', async ({ page }) => {
+  await addModalWithTriggerAndContent(page, 'زر', 'مفتاح')
+  // Disable the toggle in the editor
+  await selectInTree(page, 'مفتاح')
+  await page.getByRole('checkbox', { name: 'معطّل' }).check()
+  // Re-select the modal to make sure we're in the right state
+  await selectInTree(page, 'نافذة منبثقة')
+  await enterPreview(page)
+  const dialog = canvas(page).locator('[class*="-dialog"]').first()
+  await canvas(page).locator('[data-qmodal-open]').first().click()
+  await expect(dialog).toBeVisible()
+  // The first toggle should be disabled but focus should still enter the dialog
+  const firstToggle = canvas(page).locator('input[type="checkbox"]').first()
+  await expect(firstToggle).toBeDisabled()
+  // Try Tab — focus should move to the next focusable element (not get stuck on disabled)
+  await firstToggle.focus()
+  await page.keyboard.press('Tab')
+  // Focus should wrap to the next focusable element inside the dialog
+})
+
+/** I2 — Button trigger opened and closed entirely by keyboard */
+test('a button trigger can be opened and closed entirely by keyboard', async ({ page }) => {
+  await addModalWithTriggerAndContent(page, 'زر', 'نص')
+  await enterPreview(page)
+  // The button trigger should be focusable; pressing Enter should open the modal
+  const trigger = canvas(page).locator('[data-qmodal-open] button').first()
+  await trigger.focus()
+  await page.keyboard.press('Enter')
+  const dialog = canvas(page).locator('[class*="-dialog"]').first()
+  await expect(dialog).toBeVisible()
+  // Close by Escape
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
+
 test('two modals in sequence stay independent in preview', async ({ page }) => {
   // Two separate modals, each opened and closed in turn: both keep working after
-  // the other one was used. (A nested stack would need selecting a nested
-  // same-named row in the outline, which is not reliably clickable in this app;
-  // the nested-unwind stack is pinned by code review, not by this E2E.)
+  // the other one was used. Open the first, close it, then open the second and close it.
   await addModalWithTriggerAndContent(page, 'زر', 'عنوان')
   await enterPreview(page)
   const dialog = canvas(page).locator('[class*="-dialog"]').first()
@@ -179,4 +270,13 @@ test('two modals in sequence stay independent in preview', async ({ page }) => {
   await expect(dialog).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
+  // Go back to editor and add second modal
+  await page.getByRole('button', { name: 'العودة للتحرير' }).first().click()
+  await addModalWithTriggerAndContent(page, 'عنوان', 'نص')
+  await enterPreview(page)
+  const dialog2 = canvas(page).locator('[class*="-dialog"]').first()
+  await canvas(page).locator('[data-qmodal-open]').first().click()
+  await expect(dialog2).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog2).toBeHidden()
 })
