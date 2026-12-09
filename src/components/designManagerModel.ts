@@ -72,6 +72,12 @@ export function editStep(
   name: string,
   value: string,
 ): Design {
+  // Runtime guard: the type excludes the font kind (its steps are family
+  // stacks, edited through setDesign), but a caller reaching this with a
+  // string 'font' would clobber the families with a flat map — refuse it.
+  // The cast keeps the compile-time exclusion above while making the runtime
+  // check legal.
+  if ((kind as string) === 'font') return design
   const safeName = sanitizeId(name)
   const safeValue = safeName ? sanitizeCssValue(safeName, value) : null
   if (!safeName || safeValue === null) return design

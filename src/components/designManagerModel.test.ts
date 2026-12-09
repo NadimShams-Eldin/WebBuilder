@@ -62,8 +62,9 @@ describe('designManagerModel: editStep', () => {
 
   it('editStep rejects font kind', () => {
     const design = { ...defaultDesign() }
-    DesignManager.editStep(design, 'font' as any, 'sans', 'Lato')
-    // Should be a no-op for font kind
-    assert.ok(true)
+    const result = DesignManager.editStep(design, 'font' as any, 'sans', 'Lato')
+    // a runtime no-op: the families survive and no flat font map appears
+    assert.deepEqual(result, design)
+    assert.ok(Array.isArray(result.font.families.sans))
   })
 })
