@@ -9,7 +9,7 @@ import { isWithinDepth, sanitizeCssValue, sanitizeFontFamily, sanitizeId } from 
 import { defaultDesign, type Design, resolveTokenValue } from './designTokens.ts'
 
 const MAX_TEXT_LENGTH = 20_000
-const MAX_ARRAY_LENGTH = 2_000
+export const MAX_ARRAY_LENGTH = 2_000
 import {
   NODE_TYPES,
   type Asset,
@@ -93,6 +93,26 @@ function sanitizeTheme(value: unknown): Theme {
   }
 }
 
+/** Font stacks stay arrays of family names: a stack collapsed into a string
+ *  would break resolveTokenValue (families.join) and the font head. */
+function sanitizeFamilies(value: Record<string, unknown>): Record<string, string[]> {
+  const families: Record<string, string[]> = {}
+  let count = 0
+  for (const [key, raw] of Object.entries(value)) {
+    if (count >= MAX_ARRAY_LENGTH) break
+    const name = sanitizeId(key)
+    if (!name) continue
+    const stack = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(',') : []
+    const safe = stack
+      .map((family) => (typeof family === 'string' ? sanitizeFontFamily(family) : ''))
+      .filter((family) => family.length > 0)
+    if (safe.length === 0) continue
+    families[name] = safe
+    count += 1
+  }
+  return families
+}
+
 function sanitizeDesign(value: unknown): Design {
   // Seed from default design so partial imports keep the default scale
   let design: Design = defaultDesign()
@@ -129,12 +149,10 @@ function sanitizeDesign(value: unknown): Design {
     value.font &&
     typeof value.font === 'object' &&
     'families' in value.font &&
-    typeof (value.font as any).families === 'object'
+    isRecord((value.font as { families?: unknown }).families)
   ) {
-    design.font.families = Object.fromEntries(
-      Object.entries((value.font as any).families).map(([k, v]) =>
-        [k, sanitizeFontFamily(String(v))].filter(Boolean),
-      ),
+    design.font.families = sanitizeFamilies(
+      (value.font as { families: Record<string, unknown> }).families,
     )
   }
   if (value.radius && typeof value.radius === 'object') {
@@ -164,18 +182,21 @@ function sanitizeDesign(value: unknown): Design {
       }
     }
   }
-  // fontAssets: keep only a record of string→string; drop arrays, numbers, etc.
-  if (
-    value.fontAssets &&
-    typeof value.fontAssets === 'object' &&
-    !Array.isArray(value.fontAssets)
-  ) {
-    design.fontAssets = {}
+  // fontAssets: a family key → the id of the uploaded font asset.  Only a
+  // record of safe ids survives, and the entry count is bounded like the
+  // other kinds' payloads.
+  if (isRecord(value.fontAssets)) {
+    const fontAssets: Record<string, string> = {}
+    let count = 0
     for (const [key, raw] of Object.entries(value.fontAssets)) {
-      if (typeof raw === 'string') {
-        design.fontAssets[key] = raw
-      }
+      if (count >= MAX_ARRAY_LENGTH) break
+      const family = sanitizeId(key)
+      const assetId = sanitizeId(raw)
+      if (!family || !assetId) continue
+      fontAssets[family] = assetId
+      count += 1
     }
+    if (count > 0) design.fontAssets = fontAssets
   }
   return design
 }

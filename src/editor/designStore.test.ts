@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { beforeEach, describe, it } from 'node:test'
 import { createProject } from './createProject.ts'
 import { useEditorStore } from './store.ts'
-import { useDesignStore, defaultDesign } from './designStore.ts'
-import { attachTokens, createNode } from './designTokens.ts'
+import { useDesignStore } from './designStore.ts'
+import { defaultDesign, attachTokens } from './designTokens.ts'
+import { createNode } from './createNode.ts'
 
 describe('design store: token signal attachment on exact matches', () => {
   beforeEach(() => {

@@ -10,7 +10,7 @@ import {
   PROJECT_STORAGE_KEY,
   savePersistedSession,
 } from './persist.ts'
-import { parseProjectJson, serializeProject } from './projectJson.ts'
+import { parseProjectJson, serializeProject, MAX_ARRAY_LENGTH } from './projectJson.ts'
 import { resolveTokenValue, defaultDesign } from './designTokens.ts'
 import { renderHtml } from './render.ts'
 
@@ -180,6 +180,101 @@ describe('project json', () => {
     if (!parsed.ok) return
     const design = parsed.project.design || defaultDesign()
     assert.deepEqual(design.fontAssets, { sans: 'f_1' })
+  })
+
+  it('keeps the font stack an array across serialize and parse', () => {
+    const project = createProject('خطوط')
+    project.design = {
+      ...defaultDesign(),
+      font: { families: { sans: ['Lato', 'sans-serif'] } },
+      fontAssets: { sans: 'f_1' },
+    }
+    const parsed = parseProjectJson(serializeProject(project))
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    const design = parsed.project.design || defaultDesign()
+    assert.deepEqual(design.font.families.sans, ['Lato', 'sans-serif'])
+    assert.deepEqual(design.fontAssets, { sans: 'f_1' })
+  })
+
+  it('loads a project whose font stack and font token are hostile', () => {
+    const raw = JSON.stringify({
+      id: 'prj',
+      name: 'x',
+      theme: { direction: 'rtl' },
+      design: { font: { families: { sans: ['Lato', 'sans-serif'] } } },
+      pages: [
+        {
+          id: 'p',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            children: [
+              {
+                id: 'bad1',
+                type: 'text',
+                name: 'نص',
+                props: { text: 'x' },
+                style: {},
+                animation: null,
+                tokens: { fontFamily: 'font-sans' },
+                children: [],
+              },
+            ],
+          },
+        },
+      ],
+    })
+    const parsed = parseProjectJson(raw)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    const design = parsed.project.design || defaultDesign()
+    assert.deepEqual(design.font.families.sans, ['Lato', 'sans-serif'])
+    assert.deepEqual(parsed.project.pages[0].root.children[0].tokens, { fontFamily: 'font-sans' })
+  })
+
+  it('caps the carried font assets entries and drops unsafe ids', () => {
+    const fontAssets: Record<string, string> = {}
+    for (let index = 0; index < MAX_ARRAY_LENGTH + 5; index += 1) {
+      fontAssets[`family${index}`] = `asset${index}`
+    }
+    fontAssets['bad family'] = 'asset1'
+    fontAssets['evil'] = 'asset 2'
+    const raw = JSON.stringify({
+      id: 'prj',
+      name: 'x',
+      theme: { direction: 'rtl' },
+      design: { fontAssets },
+      pages: [
+        {
+          id: 'p',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            children: [],
+          },
+        },
+      ],
+    })
+    const parsed = parseProjectJson(raw)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    const carried = parsed.project.design?.fontAssets || {}
+    assert.equal(Object.keys(carried).length, MAX_ARRAY_LENGTH)
+    assert.equal('bad family' in carried, false)
+    assert.equal('evil' in carried, false)
   })
 
   it('drops a design value above the numeric ceiling', () => {

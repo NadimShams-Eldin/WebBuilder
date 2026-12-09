@@ -1,9 +1,8 @@
 import { create } from 'zustand'
-import { defaultDesign, attachTokens as attachTokensOrig, resolveTokenValue, tokenForValue } from './designTokens.ts'
+import { defaultDesign } from './designTokens.ts'
 import type { Node } from './types.ts'
 import { useEditorStore } from './store.ts'
-import { createNode } from './createNode.ts'
-export { attachTokens as attachTokens } from './designTokens.ts'
+export { attachTokens } from './designTokens.ts'
 
 type DesignStoreState = {
   design: Design

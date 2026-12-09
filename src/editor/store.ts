@@ -43,7 +43,7 @@ import { createProjectActions } from './storeProject.ts'
 import { createSelectionActions } from './storeSelection.ts'
 import { createChromeActions } from './storeChrome.ts'
 import { createViewportActions } from './storeViewport.ts'
-import { useDesignStore, type DesignStoreState } from './designStore.ts'
+import { useDesignStore } from './designStore.ts'
 
 export type { Device }
 export { DEVICE_WIDTHS }
