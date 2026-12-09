@@ -828,27 +828,19 @@ describe('design head', () => {
     assert.equal(renderCss(withDefault), renderCss(plain))
   })
 
+  it('keeps the page html byte-identical for a default design', () => {
+    const root = tree()
+    const plain = projectWith(root)
+    const withDefault = projectWith(root)
+    withDefault.design = defaultDesign()
+    assert.equal(
+      renderPageHtml(withDefault, root, 'preview'),
+      renderPageHtml(plain, root, 'preview'),
+    )
+  })
+
   it('emits font face rules for fonts carried by project assets', () => {
     const project = createProject('خطوط')
-
-    it('emits no font face for a fontAssets entry pointing at a non-font asset', () => {
-      const project = createProject('خطوط')
-      project.assets = [
-        {
-          id: 'i_1',
-          name: 'pic',
-          mimeType: 'image/png',
-          src: 'data:image/png;base64,AA==',
-        },
-      ]
-      project.design = {
-        ...defaultDesign(),
-        font: { families: { sans: ['Lato', 'sans-serif'] } },
-        fontAssets: { sans: 'i_1' },
-      }
-      const head = renderDesignHead(project)
-      assert.equal(head.includes('@font-face'), false)
-    })
     const fontId = 'f_1'
     project.assets = [
       {
@@ -867,5 +859,80 @@ describe('design head', () => {
     assert.match(head, /@font-face/)
     assert.match(head, /font-family:\s*['"]?Lato/)
     assert.ok(head.includes('data:font/woff2;base64,'))
+  })
+
+  it('emits no font face for a fontAssets entry pointing at a non-font asset', () => {
+    const project = createProject('خطوط')
+    project.assets = [
+      {
+        id: 'i_1',
+        name: 'pic',
+        mimeType: 'image/png',
+        src: 'data:image/png;base64,AA==',
+      },
+    ]
+    project.design = {
+      ...defaultDesign(),
+      font: { families: { sans: ['Lato', 'sans-serif'] } },
+      fontAssets: { sans: 'i_1' },
+    }
+    const head = renderDesignHead(project)
+    assert.equal(head.includes('@font-face'), false)
+  })
+
+  it('keeps untrusted text out of the design head', () => {
+    const project = createProject('تصميم')
+    project.assets = [
+      {
+        id: 'f_1',
+        name: 'Lato',
+        mimeType: 'font/woff2',
+        src: `data:font/woff2;base64,${'A'.repeat(64)}`,
+      },
+      {
+        id: 'f_2',
+        name: 'evil',
+        mimeType: 'font/woff2',
+        src: `data:font/woff2;base64,${'A'.repeat(64)}</style><script>alert(1)</script>`,
+      },
+    ]
+    project.design = {
+      ...defaultDesign(),
+      font: {
+        families: {
+          sans: ['Lato', 'sans-serif'],
+          serif: ['Evil</style><script>alert(1)</script>'],
+        },
+      },
+      fontAssets: { sans: 'f_1', serif: 'f_2' },
+      color: { 'x</style><script>alert(1)</script>': '#f00' },
+    }
+    const head = renderDesignHead(project)
+    assert.ok(head.includes('@font-face'))
+    assert.equal(head.includes('</style>'), false)
+    assert.equal(head.includes('<script'), false)
+    assert.equal(head.includes('alert(1)'), false)
+  })
+
+  it('puts the design head inside a style element of the page', () => {
+    const project = createProject('خطوط')
+    project.assets = [
+      {
+        id: 'f_1',
+        name: 'Lato',
+        mimeType: 'font/woff2',
+        src: `data:font/woff2;base64,${'A'.repeat(64)}`,
+      },
+    ]
+    project.design = {
+      ...defaultDesign(),
+      font: { families: { sans: ['Lato', 'sans-serif'] } },
+      fontAssets: { sans: 'f_1' },
+    }
+    const page = project.pages[0]
+    const pageHtml = renderPageHtml(project, page.root, 'preview', page)
+    assert.ok(pageHtml.includes('<style>\n@font-face {'))
+    const linked = renderLinkedPageHtml(project, page, { stylesheetHref: 'styles.css' })
+    assert.ok(linked.includes('<style>\n@font-face {'))
   })
 })

@@ -1,6 +1,23 @@
 import { designIsDefault, COMMITTED_DEFAULT } from './designTokens.ts'
 import { resolveMediaSrc } from './assets.ts'
-import type { Project } from './types.ts'
+import { sanitizeCssValue, sanitizeFontFamily, sanitizeId } from './sanitize.ts'
+import type { Asset, Project } from './types.ts'
+
+/** The font mime types the asset library accepts. */
+const FONT_TYPES = new Set<string>(['font/woff2', 'font/woff'])
+
+/** A font file reaches the head only as a well-formed data URL of its own
+ *  mime type: the project file is untrusted input and the head is written
+ *  into the page as it is. */
+const FONT_DATA_URL = /^data:(font\/woff2|font\/woff);base64,([A-Za-z0-9+/]+={0,2})$/
+
+/** The resolved source of a font asset, or '' when it is not a font file. */
+function fontSrc(project: Project, asset: Asset): string {
+  const src = resolveMediaSrc(project, asset.src)
+  const match = FONT_DATA_URL.exec(src)
+  if (!match || match[1] !== asset.mimeType) return ''
+  return src
+}
 
 /** Emit the design head: @font-face rules for font assets and
  *  :root CSS custom properties for non-default color shades.
@@ -19,18 +36,19 @@ export function renderDesignHead(project: Project): string {
   if (project.design.fontAssets) {
     for (const [familyKey, assetId] of Object.entries(project.design.fontAssets)) {
       const families = project.design.font.families?.[familyKey]
-      if (!families || families.length === 0) continue
+      if (!Array.isArray(families) || families.length === 0) continue
 
       // Use the first family name as the font-face font-family.
-      const fontFamily = families[0]
+      const fontFamily = sanitizeFontFamily(families[0])
+      if (!fontFamily) continue
 
       // Find the asset in the project and verify it is a font type.
       const asset = project.assets.find((a) => a.id === assetId)
       if (!asset) continue
       // Only accept the two font mime-types; image assets produce no font-face rule.
-      if (asset.mimeType !== 'font/woff2' && asset.mimeType !== 'font/woff') continue
+      if (!FONT_TYPES.has(asset.mimeType)) continue
 
-      const src = resolveMediaSrc(project, asset.src)
+      const src = fontSrc(project, asset)
       if (!src) continue
 
       parts.push(`@font-face {`)
@@ -50,7 +68,13 @@ export function renderDesignHead(project: Project): string {
   for (const [key, value] of Object.entries(customColors)) {
     const defaultValue = defaultColors[key]
     if (defaultValue === undefined || defaultValue !== value) {
-      diffEntries.push([key, value])
+      // The shade name becomes a custom property: it must be a safe token
+      // name, and the value must survive the css sanitizer.
+      const name = sanitizeId(key)
+      if (!name) continue
+      const safeValue = sanitizeCssValue(name, value)
+      if (safeValue === null) continue
+      diffEntries.push([name, safeValue])
     }
   }
 

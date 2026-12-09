@@ -492,8 +492,8 @@ export function renderPageHtml(
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${escapeHtml(title)}</title>
-${designHead}<style>
-${precomputedCss ?? renderCss(project)}${editorChrome}
+<style>
+${designHead}${precomputedCss ?? renderCss(project)}${editorChrome}
 </style>
 </head>
 <body>
@@ -518,13 +518,17 @@ export function renderLinkedPageHtml(
     ? `<script src="${escapeAttr(options.scriptHref)}"></script>\n`
     : ''
   const designHead = renderDesignHead(project)
+  // The linked page carries its css in an external stylesheet, so the design
+  // head gets its own style element (empty for a default design, which keeps
+  // the output byte-identical).
+  const designStyle = designHead ? `<style>\n${designHead}</style>\n` : ''
   return `<!DOCTYPE html>
 <html lang="${projectLang(project)}" dir="${project.theme.direction}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${escapeHtml(title)}</title>
-${designHead}<link rel="stylesheet" href="${escapeAttr(options.stylesheetHref)}" />
+${designStyle}<link rel="stylesheet" href="${escapeAttr(options.stylesheetHref)}" />
 </head>
 <body>
 ${renderHtml(page.root, project, true, options.assetUrl)}
