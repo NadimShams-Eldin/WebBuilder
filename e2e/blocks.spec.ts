@@ -167,6 +167,22 @@ test('keyboard focus moves into the dialog and comes back to the trigger', async
   await expect(canvas(page).locator('[data-qmodal-open] button').first()).toBeFocused()
 })
 
+test('a heading trigger opens and closes entirely by keyboard', async ({ page }) => {
+  // The non-native trigger path: a heading child renders inside a real button
+  // wrapper, so it is focusable and Enter/Space activate it natively. If the
+  // wrapper regresses to a plain span, [data-qmodal-open] button never resolves
+  // and this test fails.
+  await addModalWithTriggerAndContent(page, 'عنوان', 'نص')
+  await enterPreview(page)
+  const dialog = canvas(page).locator('[class*="-dialog"]').first()
+  await expect(dialog).toBeHidden()
+  await canvas(page).locator('button[data-qmodal-open]').first().focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
+
 /** C1 — Initially-open modal can be dismissed by ×, Escape, and backdrop click, */
 test('an initially-open modal can be closed by ×, Escape, and backdrop click', async ({ page }) => {
   // Add a modal with trigger and content via helper, then set open prop

@@ -46,7 +46,8 @@ export function modalCss(cls: string): string {
   const backdrop = `${cls}-backdrop`
   const dialog = `${cls}-dialog`
   return [
-    `.${cls}-trigger { display: contents; }`,
+    `span.${cls}-trigger { display: contents; }`,
+    `button.${cls}-trigger { display: inline-block; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }`,
     `.${backdrop} { position: fixed; inset: 0; display: grid; place-items: center; background-color: rgba(0,0,0,0.5); padding: 1rem; z-index: 50; transition: opacity 0.15s ease; }`,
     `.${backdrop}[hidden] { display: none; }`,
     `.${dialog} { position: relative; display: grid; gap: 0.75rem; inline-size: min(30rem, 100%); background-color: #ffffff; color: #171717; border-radius: 0.75rem; padding: 1.25rem; box-shadow: 0 1rem 2rem rgba(0,0,0,0.25); transition: transform 0.15s ease; }`,

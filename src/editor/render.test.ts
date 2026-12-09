@@ -774,6 +774,9 @@ describe('modal block', () => {
     assert.match(css, /\.q-m_5-backdrop\[hidden\] \{ display: none; \}/)
     assert.match(css, /\.q-m_5-dialog \{ position: relative; display: grid;/)
     assert.match(css, /\.q-m_5-trigger \{ display: contents; \}/)
+    // the span wrapper stays layout-transparent; the button wrapper gets a real box
+    assert.match(css, /span\.q-m_5-trigger \{ display: contents; \}/)
+    assert.match(css, /button\.q-m_5-trigger \{ display: inline-block;[^}]*cursor: pointer; \}/)
     assert.match(
       css,
       /\.q-m_5-close \{ position: absolute; inset-block-start: 0\.5rem; inset-inline-end: 0\.5rem;/,
