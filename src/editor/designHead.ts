@@ -13,10 +13,9 @@ export function renderDesignHead(project: Project): string {
 
   const parts: string[] = []
 
-  // (a) @font-face rules for families that have a fontAssets entry.
-  //      The font-family name is taken from the families list;
-  //      the src is resolved through the existing resolveMediaSrc
-  //      / asset: pipeline.
+  // (a) @font-face rules for families that have a fontAssets entry,
+  //      but only when the referenced asset is a font type.
+  //      Non-font assets (e.g. images) in fontAssets produce no font-face rule.
   if (project.design.fontAssets) {
     for (const [familyKey, assetId] of Object.entries(project.design.fontAssets)) {
       const families = project.design.font.families?.[familyKey]
@@ -25,9 +24,11 @@ export function renderDesignHead(project: Project): string {
       // Use the first family name as the font-face font-family.
       const fontFamily = families[0]
 
-      // Find the asset in the project and resolve its src.
+      // Find the asset in the project and verify it is a font type.
       const asset = project.assets.find((a) => a.id === assetId)
       if (!asset) continue
+      // Only accept the two font mime-types; image assets produce no font-face rule.
+      if (asset.mimeType !== 'font/woff2' && asset.mimeType !== 'font/woff') continue
 
       const src = resolveMediaSrc(project, asset.src)
       if (!src) continue

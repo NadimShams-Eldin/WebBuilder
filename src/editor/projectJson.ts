@@ -164,6 +164,19 @@ function sanitizeDesign(value: unknown): Design {
       }
     }
   }
+  // fontAssets: keep only a record of string→string; drop arrays, numbers, etc.
+  if (
+    value.fontAssets &&
+    typeof value.fontAssets === 'object' &&
+    !Array.isArray(value.fontAssets)
+  ) {
+    design.fontAssets = {}
+    for (const [key, raw] of Object.entries(value.fontAssets)) {
+      if (typeof raw === 'string') {
+        design.fontAssets[key] = raw
+      }
+    }
+  }
   return design
 }
 
