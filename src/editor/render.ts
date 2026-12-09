@@ -13,6 +13,7 @@ import { pageFileName, resolveHref } from './pages.ts'
 import { sanitizeCssValue, sanitizeFontFamily, sanitizeHref, sanitizeMediaSrc } from './sanitize.ts'
 import { modalCss, tabsCss, toggleCss } from './renderBlocks.ts'
 import { translate } from './i18n.ts'
+import { renderDesignHead } from './designHead.ts'
 import type { Node, NodeStyle, Page, Project } from './types.ts'
 
 function projectLang(project: Project): 'ar' | 'en' {
@@ -484,13 +485,14 @@ export function renderPageHtml(
     mode === 'editor'
       ? '\nhtml, body { user-select: none; -webkit-user-select: none; cursor: default; }'
       : ''
+  const designHead = mode !== 'editor' ? renderDesignHead(project) : ''
   return `<!DOCTYPE html>
 <html lang="${projectLang(project)}" dir="${project.theme.direction}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${escapeHtml(title)}</title>
-<style>
+${designHead}<style>
 ${precomputedCss ?? renderCss(project)}${editorChrome}
 </style>
 </head>
@@ -515,19 +517,22 @@ export function renderLinkedPageHtml(
   const script = options.scriptHref
     ? `<script src="${escapeAttr(options.scriptHref)}"></script>\n`
     : ''
+  const designHead = renderDesignHead(project)
   return `<!DOCTYPE html>
 <html lang="${projectLang(project)}" dir="${project.theme.direction}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${escapeHtml(title)}</title>
-<link rel="stylesheet" href="${escapeAttr(options.stylesheetHref)}" />
+${designHead}<link rel="stylesheet" href="${escapeAttr(options.stylesheetHref)}" />
 </head>
 <body>
 ${renderHtml(page.root, project, true, options.assetUrl)}
 ${script}</body>
 </html>`
 }
+
+export { renderDesignHead } from './designHead.ts'
 
 export type ExportedPage = {
   fileName: string

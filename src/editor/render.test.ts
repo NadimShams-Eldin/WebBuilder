@@ -3,7 +3,14 @@ import { describe, it, beforeEach } from 'node:test'
 import { filterStyle, isAllowedCssProp, toKebabCase } from './cssWhitelist.ts'
 import { createNode, isContainerType, resetNodeIdSeq } from './createNode.ts'
 import { createProject } from './createProject.ts'
-import { renderCss, renderHtml, renderLinkedPageHtml, renderPageHtml } from './render.ts'
+import { defaultDesign } from './designTokens.ts'
+import {
+  renderCss,
+  renderHtml,
+  renderLinkedPageHtml,
+  renderPageHtml,
+  renderDesignHead,
+} from './render.ts'
 import type { Node, Project } from './types.ts'
 
 function tree(): Node {
@@ -810,4 +817,36 @@ it('emits the modal script in preview and export but not in the editor', () => {
   assert.ok(!editorHasModalScript, 'editor contains no <script> block with data-qmodal-open marker')
   // Editor still carries the frame script with preventDefault
   assert.ok(editor.includes('preventDefault'), 'editor still contains frame script preventDefault')
+})
+
+describe('design head', () => {
+  it('keeps the css byte-identical for a default design', () => {
+    const root = tree()
+    const plain = projectWith(root)
+    const withDefault = projectWith(root)
+    withDefault.design = defaultDesign()
+    assert.equal(renderCss(withDefault), renderCss(plain))
+  })
+
+  it('emits font face rules for fonts carried by project assets', () => {
+    const project = createProject('خطوط')
+    const fontId = 'f_1'
+    project.assets = [
+      {
+        id: fontId,
+        name: 'Lato',
+        mimeType: 'font/woff2',
+        src: `data:font/woff2;base64,${'A'.repeat(64)}`,
+      },
+    ]
+    project.design = {
+      ...defaultDesign(),
+      font: { families: { sans: ['Lato', 'sans-serif'] } },
+      fontAssets: { sans: fontId },
+    }
+    const head = renderDesignHead(project)
+    assert.match(head, /@font-face/)
+    assert.match(head, /font-family:\s*['"]?Lato/)
+    assert.ok(head.includes('data:font/woff2;base64,'))
+  })
 })

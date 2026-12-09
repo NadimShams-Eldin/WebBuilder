@@ -42,6 +42,8 @@ export type Design = {
  */
 export type TokenizedNode = Node & { tokens?: Record<string, string> }
 
+export { COMMITTED_DEFAULT }
+
 const DESIGN_KINDS: readonly DesignKind[] = [
   'color',
   'space',
