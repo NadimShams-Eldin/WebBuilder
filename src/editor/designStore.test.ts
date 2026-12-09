@@ -95,6 +95,13 @@ describe('design store: editStep propagation', () => {
     )
   })
 
+  it('drops a font asset registration whose asset id is not a safe id', () => {
+    const before = useDesignStore.getState().design.fontAssets
+    designStore.registerFontAsset('sans', 'bad id!')
+    const after = useDesignStore.getState().design.fontAssets
+    assert.deepEqual(after, before)
+  })
+
   it('keeps the stored value when the referenced step is gone', () => {
     const design = defaultDesign()
     const node = createNode('button', 'b_3')

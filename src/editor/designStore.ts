@@ -12,7 +12,10 @@ type DesignStoreState = {
 
 type DesignStoreActions = {
   setDesign: (design: Design) => void
-  editStep: (kind: DesignKind, name: string, value: string) => void
+  /** Edits one step of a value kind. The font kind is excluded: its steps are
+   *  family STACKS (arrays), not single values — font families are edited
+   *  through setDesign, which the design manager uses. */
+  editStep: (kind: Exclude<DesignKind, 'font'>, name: string, value: string) => void
   addShade: (name: string, value: string) => void
   registerFontAsset: (family: string, assetId: string) => void
 }
@@ -55,15 +58,15 @@ export const useDesignStore = create<DesignStoreState & DesignStoreActions>((set
     persistDesign(safe)
   },
 
-  editStep: (kind: DesignKind, name: string, value: string) => {
+  editStep: (kind: Exclude<DesignKind, 'font'>, name: string, value: string) => {
     const design = get().design
     const safeName = sanitizeId(name)
     const safeValue = safeName ? sanitizeCssValue(safeName, value) : null
     if (!safeName || safeValue === null) return
-    const nextDesign: Design =
-      kind === 'font'
-        ? design
-        : { ...design, [kind]: { ...stepMap(design)[kind], [safeName]: safeValue } }
+    const nextDesign: Design = {
+      ...design,
+      [kind]: { ...stepMap(design)[kind], [safeName]: safeValue },
+    }
     const ref = `${kind}-${safeName}`
 
     const project = useEditorStore.getState().project
@@ -106,10 +109,11 @@ export const useDesignStore = create<DesignStoreState & DesignStoreActions>((set
   registerFontAsset: (family: string, assetId: string) => {
     const design = get().design
     const safeFamily = sanitizeId(family)
-    if (!safeFamily) return
+    const safeAssetId = sanitizeId(assetId)
+    if (!safeFamily || !safeAssetId) return
     const nextDesign: Design = {
       ...design,
-      fontAssets: { ...design.fontAssets, [safeFamily]: assetId },
+      fontAssets: { ...design.fontAssets, [safeFamily]: safeAssetId },
     }
     set({ design: nextDesign })
     persistDesign(nextDesign)
