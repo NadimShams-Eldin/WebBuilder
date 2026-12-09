@@ -1,6 +1,7 @@
 import { translate } from './i18n.ts'
 import { updateComponentInstances } from './components.ts'
 import { resolvePage } from './pages.ts'
+import { attachTokens } from './designTokens.ts'
 import {
   addNodeToProject,
   duplicateNodeInProject,
@@ -144,7 +145,22 @@ function updateNodeById({ get, commit }: NodeDeps, id: string, patch: NodePatch)
   const { project, activePageId } = get()
   const linked = updateComponentInstances(project, id, patch, activePageId)
   const next = linked ?? updateNodeInProject(project, id, patch, activePageId)
-  if (next) commit({ project: next, selectedId: id }, id)
+  if (next) {
+    // Attach token signal on exact scale matches after style write.
+    // attachTokens reads the node's style and attaches signals for exact scale matches.
+    const design: Design = (project.design ?? defaultDesign) as Design
+    // Walk the project's node tree and attach tokens to nodes with matching styles
+    function walkAndAttach(nodes: Node[]): void {
+      for (const node of nodes) {
+        const tagged = attachTokens(design, node)
+        // Merge tokens back into the project node
+        ;(node as Node & { tokens?: Record<string, string> }).tokens = tagged.tokens
+        walkAndAttach(node.children ?? [])
+      }
+    }
+    walkAndAttach(next.children ?? [])
+    commit({ project: next, selectedId: id }, id)
+  }
 }
 
 function duplicateNodes({ get, commit }: NodeDeps, ids: string[]): boolean {

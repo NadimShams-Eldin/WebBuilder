@@ -36,12 +36,14 @@ import { resolvePage } from './pages.ts'
 import { type DropIntent, type NodePatch } from './tree.ts'
 import type { Asset, NodeStyle, NodeType, Page, Project } from './types.ts'
 import { DEVICE_WIDTHS, loadViewportPrefs, type Device } from './viewport.ts'
+import { defaultDesign } from './designTokens.ts'
 import { createAssetActions } from './storeAssets.ts'
 import { createNodeActions } from './storeNodes.ts'
 import { createProjectActions } from './storeProject.ts'
 import { createSelectionActions } from './storeSelection.ts'
 import { createChromeActions } from './storeChrome.ts'
 import { createViewportActions } from './storeViewport.ts'
+import { useDesignStore, type DesignStoreState } from './designStore.ts'
 
 export type { Device }
 export { DEVICE_WIDTHS }
@@ -218,6 +220,9 @@ export const useEditorStore = create<EditorState>((set, get) => {
     // immediately instead of hunting for where projects keep their size.
     if (!result.ok && result.error === 'quota') set({ rightTab: 'assets' })
   }
+
+  // Initialize design store from project's design, fallback to defaultDesign
+  useDesignStore.setState({ design: initialProject.design ?? defaultDesign() })
 
   return {
     ...createChromeActions(set, get, {
