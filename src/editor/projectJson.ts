@@ -113,7 +113,7 @@ function sanitizeFamilies(value: Record<string, unknown>): Record<string, string
   return families
 }
 
-function sanitizeDesign(value: unknown): Design {
+export function sanitizeDesign(value: unknown): Design {
   // Seed from default design so partial imports keep the default scale
   let design: Design = defaultDesign()
   if (!isRecord(value)) return design

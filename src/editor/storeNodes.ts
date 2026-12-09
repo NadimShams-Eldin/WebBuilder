@@ -1,7 +1,7 @@
 import { translate } from './i18n.ts'
 import { updateComponentInstances } from './components.ts'
 import { resolvePage } from './pages.ts'
-import { attachTokens } from './designTokens.ts'
+import { attachTokens, defaultDesign, type Design } from './designTokens.ts'
 import {
   addNodeToProject,
   duplicateNodeInProject,
@@ -141,25 +141,31 @@ function moveNodes({ get, set, commit }: NodeDeps, ids: string[], intent: DropIn
   return true
 }
 
+/** The node with this id in any page of the project, or null. */
+function findNodeById(project: Project, id: string): Node | null {
+  for (const page of project.pages) {
+    const found = findNode(page.root, id)
+    if (found) return found
+  }
+  return null
+}
+
 function updateNodeById({ get, commit }: NodeDeps, id: string, patch: NodePatch): void {
   const { project, activePageId } = get()
   const linked = updateComponentInstances(project, id, patch, activePageId)
   const next = linked ?? updateNodeInProject(project, id, patch, activePageId)
   if (next) {
-    // Attach token signal on exact scale matches after style write.
-    // attachTokens reads the node's style and attaches signals for exact scale matches.
-    const design: Design = (project.design ?? defaultDesign) as Design
-    // Walk the project's node tree and attach tokens to nodes with matching styles
-    function walkAndAttach(nodes: Node[]): void {
-      for (const node of nodes) {
-        const tagged = attachTokens(design, node)
-        // Merge tokens back into the project node
-        ;(node as Node & { tokens?: Record<string, string> }).tokens = tagged.tokens
-        walkAndAttach(node.children ?? [])
-      }
-    }
-    walkAndAttach(next.children ?? [])
-    commit({ project: next, selectedId: id }, id)
+    // Attach the token signal to the node that changed, on exact scale
+    // matches only: a written value that equals a scale step records the
+    // token; anything off-scale stays untouched.
+    const design: Design = project.design ?? defaultDesign()
+    const changed = findNodeById(next, id)
+    const tagged = changed ? attachTokens(design, changed) : null
+    const withTokens =
+      tagged && tagged.tokens
+        ? updateNodeInProject(next, id, { tokens: tagged.tokens }, activePageId)
+        : next
+    commit({ project: withTokens ?? next, selectedId: id }, id)
   }
 }
 

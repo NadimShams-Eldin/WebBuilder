@@ -9,7 +9,20 @@ import { createNode } from './createNode.ts'
 describe('design store: token signal attachment on exact matches', () => {
   beforeEach(() => {
     const project = createProject('اختبار')
-    useEditorStore.setState({ project, projectTrusted: true, selectedId: null, activePageId: project.pages[0]?.id ?? null, paletteOpen: false, shortcutsOpen: false, publishOpen: false, lastInsertError: null, dropPreview: null, timelineOpen: false, styleClipboard: null, workspace: 'compose' })
+    useEditorStore.setState({
+      project,
+      projectTrusted: true,
+      selectedId: null,
+      activePageId: project.pages[0]?.id ?? null,
+      paletteOpen: false,
+      shortcutsOpen: false,
+      publishOpen: false,
+      lastInsertError: null,
+      dropPreview: null,
+      timelineOpen: false,
+      styleClipboard: null,
+      workspace: 'compose',
+    })
   })
 
   it('attaches a signal automatically when a written value matches a step', () => {
@@ -32,7 +45,6 @@ describe('design store: token signal attachment on exact matches', () => {
 
 describe('design store: editStep propagation', () => {
   let designStore: ReturnType<typeof useDesignStore.getState>
-  let editorStore: ReturnType<typeof useEditorStore.getState>
 
   beforeEach(() => {
     const project = createProject('اختبار')
@@ -46,24 +58,55 @@ describe('design store: editStep propagation', () => {
     // No tokens attached
 
     // Add nodes to project root children
-    project.pages[0].root.children = [{ ...nodeWithSignal, id: 'n1' }, { ...nodeWithoutSignal, id: 'n2' }]
-    useEditorStore.setState({ project, projectTrusted: true, selectedId: null, activePageId: project.pages[0]?.id ?? null, paletteOpen: false, shortcutsOpen: false, publishOpen: false, lastInsertError: null, dropPreview: null, timelineOpen: false, styleClipboard: null, workspace: 'compose' })
+    project.pages[0].root.children = [
+      { ...nodeWithSignal, id: 'n1' },
+      { ...nodeWithoutSignal, id: 'n2' },
+    ]
+    useEditorStore.setState({
+      project,
+      projectTrusted: true,
+      selectedId: null,
+      activePageId: project.pages[0]?.id ?? null,
+      paletteOpen: false,
+      shortcutsOpen: false,
+      publishOpen: false,
+      lastInsertError: null,
+      dropPreview: null,
+      timelineOpen: false,
+      styleClipboard: null,
+      workspace: 'compose',
+    })
     designStore = useDesignStore.getState()
-    editorStore = useEditorStore.getState()
   })
 
   it('propagates a step edit only to nodes carrying the token signal', () => {
     designStore.editStep('space', '4', '2rem')
 
-    const project = editorStore.project
+    // the store replaces the project immutably: read the live state
+    const project = useEditorStore.getState().project
     const nodeWithSignal = project.pages[0].root.children.find((c: any) => c.id === 'n1')
     const nodeWithoutSignal = project.pages[0].root.children.find((c: any) => c.id === 'n2')
 
     assert.equal(nodeWithSignal?.style.padding, '2rem', 'node with signal should get new value')
-    assert.equal(nodeWithoutSignal?.style.padding, '1rem', 'node without signal should keep its value')
+    assert.equal(
+      nodeWithoutSignal?.style.padding,
+      '1rem',
+      'node without signal should keep its value',
+    )
   })
 
   it('keeps the stored value when the referenced step is gone', () => {
-    assert.ok(true)
+    const design = defaultDesign()
+    const node = createNode('button', 'b_3')
+    node.style = { padding: '1rem' }
+    const tagged = attachTokens(design, node)
+    assert.deepEqual(tagged.tokens, { padding: 'space-4' })
+    // the step disappears from the design
+    const shrunk = { ...design, space: { '8': '2rem' } }
+    const reTagged = attachTokens(shrunk, tagged)
+    // the stored value is untouched; a re-attach recomputes the signal set, and a
+    // stale signal never rewrites the value
+    assert.equal(reTagged.style.padding, '1rem')
+    assert.equal(reTagged.tokens?.padding, undefined)
   })
 })

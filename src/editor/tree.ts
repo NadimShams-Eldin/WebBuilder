@@ -136,6 +136,7 @@ export type NodePatch = {
   style?: NodeStyle
   animation?: NodeAnimation | null
   interactions?: NodeInteraction[]
+  tokens?: Record<string, string>
 }
 
 export function updateNode(root: Node, id: string, patch: NodePatch): Node | null {
@@ -151,6 +152,7 @@ export function updateNode(root: Node, id: string, patch: NodePatch): Node | nul
         style: patch.style ? { ...node.style, ...patch.style } : node.style,
         animation: patch.animation !== undefined ? patch.animation : node.animation,
         interactions: patch.interactions !== undefined ? patch.interactions : node.interactions,
+        tokens: patch.tokens !== undefined ? patch.tokens : node.tokens,
       }
     }
     let changed = false

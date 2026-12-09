@@ -1,8 +1,10 @@
 import { create } from 'zustand'
-import { defaultDesign } from './designTokens.ts'
-import type { Node } from './types.ts'
+import { defaultDesign, type Design, type DesignKind } from './designTokens.ts'
+import { sanitizeDesign } from './projectJson.ts'
+import { sanitizeCssValue, sanitizeId } from './sanitize.ts'
 import { useEditorStore } from './store.ts'
-export { attachTokens } from './designTokens.ts'
+import { updateNodeInProject } from './tree.ts'
+import type { Node, Project } from './types.ts'
 
 type DesignStoreState = {
   design: Design
@@ -10,85 +12,106 @@ type DesignStoreState = {
 
 type DesignStoreActions = {
   setDesign: (design: Design) => void
-  editStep: (kind: string, name: string, value: string) => void
-  addColor: (name: string, shades: Record<string, string>) => void
+  editStep: (kind: DesignKind, name: string, value: string) => void
+  addShade: (name: string, value: string) => void
   registerFontAsset: (family: string, assetId: string) => void
+}
+
+/** The step maps per kind; the font kind keeps its families under font.families. */
+function stepMap(design: Design): Record<Exclude<DesignKind, 'font'>, Record<string, string>> {
+  return {
+    color: design.color,
+    space: design.space,
+    size: design.size,
+    radius: design.radius,
+    shadow: design.shadow,
+    screen: design.screen,
+  }
+}
+
+/** Writes the design into the live project so it persists, exports and shares. */
+function persistDesign(design: Design): void {
+  const project = useEditorStore.getState().project
+  if (project) useEditorStore.setState({ project: { ...project, design } })
+}
+
+/** Every node of every page, depth first. */
+function eachNode(project: Project, visit: (node: Node) => void): void {
+  const stack: Node[] = project.pages.map((page) => page.root)
+  while (stack.length) {
+    const node = stack.pop()
+    if (!node) continue
+    visit(node)
+    stack.push(...node.children)
+  }
 }
 
 export const useDesignStore = create<DesignStoreState & DesignStoreActions>((set, get) => ({
   design: defaultDesign(),
 
-  setDesign: (design: Design) => set({ design }),
-
-  editStep: (kind: string, name: string, value: string) => {
-    const design = get().design
-    // Update the design's scale step
-    const updatedDesign = {
-      ...design,
-      [kind]: {
-        ...design[kind],
-        [name]: value,
-      },
-    }
-    set({ design: updatedDesign })
-
-    // Propagate the change to all nodes in the project that carry the token signal
-    const project = useEditorStore.getState().project
-    if (!project) return
-
-    // Build a set of token references we're editing, e.g. 'space-4'
-    const editedTokenRef = `${kind}-${name}`
-
-    // Walk the node tree and update styles for nodes with matching token signal
-    function walkNodes(nodes: Node[]): void {
-      for (const node of nodes) {
-        const tokens = node.tokens ?? {}
-        // Check if any of this node's token values match the edited reference
-        const matchedProp = Object.entries(tokens).find(
-          ([, tokenRef]) => tokenRef === editedTokenRef
-        )?.[0] // the property key (e.g. 'padding')
-
-        if (matchedProp) {
-          ;(node.style as Record<string, string>)[matchedProp] = value
-        }
-        // Recurse into children
-        walkNodes(node.children ?? [])
-      }
-    }
-
-    // Find all pages' root nodes and walk
-    for (const page of project.pages) {
-      walkNodes([page.root].flat())
-    }
+  setDesign: (design: Design) => {
+    const safe = sanitizeDesign(design)
+    set({ design: safe })
+    persistDesign(safe)
   },
 
-  addColor: (name: string, shades: Record<string, string>) => {
+  editStep: (kind: DesignKind, name: string, value: string) => {
     const design = get().design
-    set({
-      design: {
-        ...design,
-        color: {
-          ...design.color,
-          [name]: Object.entries(shades)
-            .reduce((acc, [key, val]) => ({ ...acc, [key]: val }), {}),
-        },
-      },
-    })
+    const safeName = sanitizeId(name)
+    const safeValue = safeName ? sanitizeCssValue(safeName, value) : null
+    if (!safeName || safeValue === null) return
+    const nextDesign: Design =
+      kind === 'font'
+        ? design
+        : { ...design, [kind]: { ...stepMap(design)[kind], [safeName]: safeValue } }
+    const ref = `${kind}-${safeName}`
+
+    const project = useEditorStore.getState().project
+    let nextProject: Project | null = project
+    if (project) {
+      for (const page of project.pages) {
+        const tagged: Array<{ node: Node; prop: string }> = []
+        eachNode(project, (node) => {
+          const prop = Object.entries(node.tokens ?? {}).find(
+            ([, tokenRef]) => tokenRef === ref,
+          )?.[0]
+          if (prop) tagged.push({ node, prop })
+        })
+        for (const { node, prop } of tagged) {
+          if (!nextProject) continue
+          nextProject = updateNodeInProject(
+            nextProject,
+            node.id,
+            { style: { ...node.style, [prop]: safeValue } },
+            page.id,
+          )
+        }
+      }
+    }
+    const finalProject = nextProject ? { ...nextProject, design: nextDesign } : null
+    set({ design: nextDesign })
+    if (finalProject) useEditorStore.setState({ project: finalProject })
+  },
+
+  addShade: (name: string, value: string) => {
+    const design = get().design
+    const safeName = sanitizeId(name)
+    const safeValue = safeName ? sanitizeCssValue(safeName, value) : null
+    if (!safeName || safeValue === null) return
+    const nextDesign: Design = { ...design, color: { ...design.color, [safeName]: safeValue } }
+    set({ design: nextDesign })
+    persistDesign(nextDesign)
   },
 
   registerFontAsset: (family: string, assetId: string) => {
     const design = get().design
-    set({
-      design: {
-        ...design,
-        font: {
-          ...design.font,
-          families: {
-            ...design.font.families,
-            [family]: [assetId],
-          },
-        },
-      },
-    })
+    const safeFamily = sanitizeId(family)
+    if (!safeFamily) return
+    const nextDesign: Design = {
+      ...design,
+      fontAssets: { ...design.fontAssets, [safeFamily]: assetId },
+    }
+    set({ design: nextDesign })
+    persistDesign(nextDesign)
   },
 }))
