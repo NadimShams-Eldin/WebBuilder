@@ -830,6 +830,25 @@ describe('design head', () => {
 
   it('emits font face rules for fonts carried by project assets', () => {
     const project = createProject('خطوط')
+
+    it('emits no font face for a fontAssets entry pointing at a non-font asset', () => {
+      const project = createProject('خطوط')
+      project.assets = [
+        {
+          id: 'i_1',
+          name: 'pic',
+          mimeType: 'image/png',
+          src: 'data:image/png;base64,AA==',
+        },
+      ]
+      project.design = {
+        ...defaultDesign(),
+        font: { families: { sans: ['Lato', 'sans-serif'] } },
+        fontAssets: { sans: 'i_1' },
+      }
+      const head = renderDesignHead(project)
+      assert.equal(head.includes('@font-face'), false)
+    })
     const fontId = 'f_1'
     project.assets = [
       {

@@ -150,6 +150,38 @@ describe('project json', () => {
     assert.equal(parsed.project.pages[0].root.children[0].tokens, undefined) // كل المراجع باطلة
   })
 
+  it('carries fontAssets through the sanitizer and drops hostile entries', () => {
+    const raw = JSON.stringify({
+      id: 'prj',
+      name: 'x',
+      theme: { direction: 'rtl' },
+      design: {
+        fontAssets: { sans: 'f_1', hostile: 5, arr: ['x'], num: 7 },
+      },
+      pages: [
+        {
+          id: 'p',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            children: [],
+          },
+        },
+      ],
+    })
+    const parsed = parseProjectJson(raw)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    const design = parsed.project.design || defaultDesign()
+    assert.deepEqual(design.fontAssets, { sans: 'f_1' })
+  })
+
   it('drops a design value above the numeric ceiling', () => {
     const raw = JSON.stringify({
       id: 'prj',
