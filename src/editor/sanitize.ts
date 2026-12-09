@@ -65,6 +65,10 @@ export function sanitizeCssValue(prop: string, value: string | number): string |
   if (!text || text.length > MAX_VALUE_LENGTH) return null
   if (hasControlChars(text) || CSS_BREAKOUT.test(text)) return null
 
+  // numeric ceiling: protect against hostile magnitudes in px/rem/em/%/vh/vw units
+  const ceilingNum = parseNumericCeiling(text)
+  if (ceilingNum !== null && Math.abs(ceilingNum) > 9999) return null
+
   const urls: string[] = []
   const withoutUrls = text.replace(URL_PATTERN, (_match, _quote: string, url: string) => {
     urls.push(url)
@@ -114,6 +118,16 @@ export function sanitizeMediaSrc(value: string): string {
   if (scheme === 'asset:') return INTERNAL_ID.test(text.slice(6)) ? text : ''
   if (scheme === 'data:') return DATA_IMAGE.test(text) ? text : ''
   return ''
+}
+
+function parseNumericCeiling(text: string): number | null {
+  // Parse values like 9999rem, 100vw, 50%, -5em, -9999px etc.
+  // Returns the numeric amount, or null if no numeric unit recognized.
+  const match = /^(-?\d*\.?\d+)(px|rem|em|%|vw|vh|pt)?$/.exec(text.trim())
+  if (!match) return null
+  const amount = Number(match[1])
+  if (!Number.isFinite(amount)) return null
+  return amount
 }
 
 export function sanitizeId(value: unknown): string {

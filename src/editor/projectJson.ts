@@ -94,18 +94,12 @@ function sanitizeTheme(value: unknown): Theme {
 }
 
 function sanitizeDesign(value: unknown): Design {
-  if (!isRecord(value)) return defaultDesign()
-  const design: Design = {
-    color: {},
-    space: {},
-    size: {},
-    font: { families: {} },
-    radius: {},
-    shadow: {},
-    screen: {},
-  }
-  // Copy known design keys with sanitization
+  // Seed from default design so partial imports keep the default scale
+  let design: Design = defaultDesign()
+  if (!isRecord(value)) return design
+  // Overlay each kind the payload explicitly carries; omitted kinds keep defaults
   if (value.color && typeof value.color === 'object') {
+    design.color = {}
     for (const [key, raw] of Object.entries(value.color)) {
       if (typeof raw === 'string') {
         const safe = sanitizeCssValue(key, raw)
@@ -114,6 +108,7 @@ function sanitizeDesign(value: unknown): Design {
     }
   }
   if (value.space && typeof value.space === 'object') {
+    design.space = {}
     for (const [key, raw] of Object.entries(value.space)) {
       if (typeof raw === 'string') {
         const safe = sanitizeCssValue(key, raw)
@@ -122,6 +117,7 @@ function sanitizeDesign(value: unknown): Design {
     }
   }
   if (value.size && typeof value.size === 'object') {
+    design.size = {}
     for (const [key, raw] of Object.entries(value.size)) {
       if (typeof raw === 'string') {
         const safe = sanitizeCssValue(key, raw)
@@ -142,6 +138,7 @@ function sanitizeDesign(value: unknown): Design {
     )
   }
   if (value.radius && typeof value.radius === 'object') {
+    design.radius = {}
     for (const [key, raw] of Object.entries(value.radius)) {
       if (typeof raw === 'string') {
         const safe = sanitizeCssValue(key, raw)
@@ -150,6 +147,7 @@ function sanitizeDesign(value: unknown): Design {
     }
   }
   if (value.shadow && typeof value.shadow === 'object') {
+    design.shadow = {}
     for (const [key, raw] of Object.entries(value.shadow)) {
       if (typeof raw === 'string') {
         const safe = sanitizeCssValue(key, raw)
@@ -158,6 +156,7 @@ function sanitizeDesign(value: unknown): Design {
     }
   }
   if (value.screen && typeof value.screen === 'object') {
+    design.screen = {}
     for (const [key, raw] of Object.entries(value.screen)) {
       if (typeof raw === 'string') {
         const safe = sanitizeCssValue(key, raw)
