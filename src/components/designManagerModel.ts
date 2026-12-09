@@ -1,0 +1,101 @@
+import type { Design, DesignKind } from '../editor/designTokens.ts'
+import { sanitizeCssValue } from '../editor/sanitize.ts'
+
+/** Add a color with its shades to a design. */
+export function addColor(design: Design, name: string, shades: Record<string, string>): Design {
+  const safeName = sanitizeId(name)
+  if (!safeName) return design
+  const newColor: Design['color'] = { ...design.color }
+  for (const [shadeKey, shadeValue] of Object.entries(shades)) {
+    newColor[`${safeName}-${shadeKey}`] = shadeValue
+  }
+  return {
+    ...design,
+    color: newColor,
+  }
+}
+
+/** Update a specific shade of a color. */
+export function updateShade(design: Design, name: string, shade: string, value: string): Design {
+  const safeName = sanitizeId(name)
+  const safeShade = sanitizeId(shade)
+  if (!safeName || !safeShade) return design
+  const newColor: Design['color'] = { ...design.color }
+  newColor[`${safeName}-${safeShade}`] = value
+  return {
+    ...design,
+    color: newColor,
+  }
+}
+
+/** Remove a step from a design. */
+export function removeStep(design: Design, kind: string, name: string): Design {
+  const safeName = sanitizeId(name)
+  if (!safeName) return design
+  // Only handle known non-font kinds that have flat Record<string, string> maps
+  const kindMaps: Record<string, keyof Design> = {
+    color: 'color',
+    space: 'space',
+    size: 'size',
+    radius: 'radius',
+    shadow: 'shadow',
+    screen: 'screen',
+  }
+  const key = kindMaps[kind]
+  if (key === undefined) return design
+  // Cast because kind is guaranteed to map to a non-font key
+  const designStep: Record<string, string> = design[key] as Record<string, string>
+  const newMap: Record<string, string> = { ...designStep }
+  delete newMap[safeName]
+  return {
+    ...design,
+    [key]: newMap,
+  }
+}
+
+/** Register a font asset into a design. */
+export function registerFont(design: Design, assetId: string): Design {
+  const safeAssetId = sanitizeId(assetId)
+  if (!safeAssetId) return design
+  const newFontAssets: Design['fontAssets'] = { ...(design.fontAssets ?? {}) }
+  newFontAssets[safeAssetId] = safeAssetId
+  return {
+    ...design,
+    fontAssets: newFontAssets,
+  }
+}
+
+/** Edit a single step of a value kind (excludes font by type). */
+export function editStep(
+  design: Design,
+  kind: Exclude<DesignKind, 'font'>,
+  name: string,
+  value: string,
+): Design {
+  const safeName = sanitizeId(name)
+  const safeValue = safeName ? sanitizeCssValue(safeName, value) : null
+  if (!safeName || safeValue === null) return design
+  // Map kind to its concrete record type
+  const kindMap: Record<Exclude<DesignKind, 'font'>, Record<string, string>> = {
+    color: design.color,
+    space: design.space,
+    size: design.size,
+    radius: design.radius,
+    shadow: design.shadow,
+    screen: design.screen,
+  }
+  const newMap: Record<string, string> = { ...kindMap[kind] }
+  newMap[safeName] = safeValue
+  return {
+    ...design,
+    [kind]: newMap,
+  }
+}
+
+function sanitizeId(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const text = value.trim()
+  if (!text) return ''
+  const safeId = /^[\p{L}\p{N}_.-]+$/u.test(text)
+  return safeId ? text : ''
+}

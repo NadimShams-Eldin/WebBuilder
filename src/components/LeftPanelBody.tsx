@@ -2,6 +2,7 @@ import { useEditorStore } from '../editor/store.ts'
 import type { Node, NodeAnimation } from '../editor/types.ts'
 import { useI18n } from '../editor/useI18n.ts'
 import { FieldControl } from './FieldControl'
+import { DesignPanel } from './DesignPanel'
 import { StyleInspector } from './StyleInspector'
 import { CONTENT_FIELDS } from './propertyFields.ts'
 import { propToInput, inputToProp } from './propFields.ts'
@@ -20,7 +21,7 @@ export function LeftPanelBody({
 }: {
   node: Node
   page: { root: Node }
-  tab: 'content' | 'style' | 'animation' | 'interactions'
+  tab: 'content' | 'style' | 'animation' | 'interactions' | 'design'
 }) {
   const { t } = useI18n()
   const project = useEditorStore((s) => s.project)
@@ -98,6 +99,8 @@ export function LeftPanelBody({
           onChange={(animation) => updateSelected({ animation })}
           t={t}
         />
+      ) : tab === 'design' ? (
+        <DesignPanel />
       ) : (
         <InteractionFields
           node={node}

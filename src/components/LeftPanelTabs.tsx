@@ -6,6 +6,7 @@ const TABS: { id: LeftTab; labelKey: string }[] = [
   { id: 'style', labelKey: 'tabs.style' },
   { id: 'animation', labelKey: 'tabs.animation' },
   { id: 'interactions', labelKey: 'tabs.interactions' },
+  { id: 'design', labelKey: 'design.tokens' },
 ]
 
 /** The four tabs of the left panel. */
