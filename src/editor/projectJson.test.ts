@@ -149,6 +149,76 @@ describe('project json', () => {
     assert.equal(resolveTokenValue(design, 'space-evil'), undefined)
     assert.equal(parsed.project.pages[0].root.children[0].tokens, undefined) // كل المراجع باطلة
   })
+
+  it('drops a design value above the numeric ceiling', () => {
+    const raw = JSON.stringify({
+      id: 'prj',
+      name: 'x',
+      theme: { direction: 'rtl' },
+      design: {
+        size: { huge: '999999rem', big: '100rem', ok: '24rem' },
+        space: { huge: '999999px', ok: '1rem' },
+      },
+      pages: [
+        {
+          id: 'p',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            children: [],
+          },
+        },
+      ],
+    })
+    const parsed = parseProjectJson(raw)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    const design = parsed.project.design || defaultDesign()
+    assert.equal(resolveTokenValue(design, 'size-huge'), undefined)
+    assert.equal(resolveTokenValue(design, 'size-big'), '100rem')
+    assert.equal(resolveTokenValue(design, 'size-ok'), '24rem')
+    assert.equal(resolveTokenValue(design, 'space-huge'), undefined)
+    assert.equal(resolveTokenValue(design, 'space-ok'), '1rem')
+  })
+
+  it('keeps the default scale for the kinds a partial design omits', () => {
+    const raw = JSON.stringify({
+      id: 'prj',
+      name: 'x',
+      theme: { direction: 'rtl' },
+      design: { color: { red: '#f00' } },
+      pages: [
+        {
+          id: 'p',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            children: [],
+          },
+        },
+      ],
+    })
+    const parsed = parseProjectJson(raw)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    const design = parsed.project.design || defaultDesign()
+    assert.equal(resolveTokenValue(design, 'color-red'), '#f00')
+    assert.equal(resolveTokenValue(design, 'space-4'), '1rem')
+    assert.equal(resolveTokenValue(design, 'size-96'), '24rem')
+    assert.ok(resolveTokenValue(design, 'font-sans'))
+  })
 })
 
 describe('project schema version', () => {
