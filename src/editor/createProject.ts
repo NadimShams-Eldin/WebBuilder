@@ -1,5 +1,6 @@
 import { createId, createNode } from './createNode.ts'
 import type { Page, Project, Theme } from './types.ts'
+import { defaultDesign } from './designTokens.ts'
 
 export const DEFAULT_THEME: Theme = {
   fontFamily: 'system-ui, sans-serif',
@@ -22,6 +23,7 @@ export function createProject(name = 'مشروع جديد'): Project {
     id: createId('prj'),
     name,
     theme: { ...DEFAULT_THEME },
+    design: defaultDesign(),
     pages: [createPage()],
     assets: [],
     components: [],

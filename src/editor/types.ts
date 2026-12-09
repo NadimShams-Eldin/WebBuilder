@@ -1,3 +1,5 @@
+import type { Design } from './designTokens.ts'
+
 export const NODE_TYPE_GROUPS = {
   layout: ['container', 'flex', 'grid', 'spacer', 'divider'],
   content: ['heading', 'text', 'list', 'link', 'image', 'icon', 'video'],
@@ -100,6 +102,7 @@ export type Node = {
   name: string
   props: NodeProps
   style: NodeStyle
+  tokens?: Record<string, string>
   animation: NodeAnimation | null
   interactions: NodeInteraction[]
   children: Node[]
@@ -147,4 +150,6 @@ export type Project = {
   pages: Page[]
   assets: Asset[]
   components: ComponentDef[]
+  /** Optional per-project design token system; filled by createProject() and sanitized on import. */
+  design?: Design
 }

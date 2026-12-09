@@ -11,6 +11,7 @@ import {
   savePersistedSession,
 } from './persist.ts'
 import { parseProjectJson, serializeProject } from './projectJson.ts'
+import { resolveTokenValue, defaultDesign } from './designTokens.ts'
 import { renderHtml } from './render.ts'
 
 describe('project json', () => {
@@ -86,6 +87,67 @@ describe('project json', () => {
     if (!parsed.ok) return
     const node = parsed.project.pages[0].root.children[0]
     assert.equal(node.props.open, true)
+  })
+
+  it('keeps a design and its node token signals across serialize and parse', () => {
+    const project = createProject('قطمة')
+    project.design = { ...defaultDesign(), space: { '4': '1.25rem' } }
+    const button = createNode('button', 'b_9')
+    button.style = { padding: '1rem' }
+    button.tokens = { padding: 'space-4' }
+    project.pages[0].root.children = [button]
+    const parsed = parseProjectJson(serializeProject(project))
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    assert.equal(resolveTokenValue(parsed.project.design || defaultDesign(), 'space-4'), '1.25rem')
+    assert.deepEqual(parsed.project.pages[0].root.children[0].tokens, { padding: 'space-4' })
+  })
+
+  it('drops a hostile design payload on import', () => {
+    const raw = JSON.stringify({
+      id: 'prj',
+      name: 'x',
+      theme: { direction: 'rtl' },
+      design: {
+        space: { '4': '1rem', evil: 'url(javascript:alert(1))' },
+        color: { shades: { bad: 'javascript:alert(1)' }, ok: '#fff' },
+        size: { '9999': '999999rem' },
+      },
+      pages: [
+        {
+          id: 'p',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            children: [
+              {
+                id: 'bad1',
+                type: 'button',
+                name: 'زر',
+                props: {},
+                style: {},
+                animation: null,
+                tokens: { padding: 'space-evil', color: 'nope-1' },
+                children: [],
+              },
+            ],
+          },
+        },
+      ],
+    })
+    const parsed = parseProjectJson(raw)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    const design = parsed.project.design || defaultDesign()
+    assert.equal(resolveTokenValue(design, 'space-4'), '1rem')
+    assert.equal(resolveTokenValue(design, 'space-evil'), undefined)
+    assert.equal(parsed.project.pages[0].root.children[0].tokens, undefined) // كل المراجع باطلة
   })
 })
 

@@ -6,6 +6,7 @@ import { DEFAULT_THEME } from './createProject.ts'
 import { isAllowedCssProp } from './cssWhitelist.ts'
 import { uniqueSlug } from './pages.ts'
 import { isWithinDepth, sanitizeCssValue, sanitizeFontFamily, sanitizeId } from './sanitize.ts'
+import { defaultDesign, type Design, resolveTokenValue } from './designTokens.ts'
 
 const MAX_TEXT_LENGTH = 20_000
 const MAX_ARRAY_LENGTH = 2_000
@@ -92,6 +93,81 @@ function sanitizeTheme(value: unknown): Theme {
   }
 }
 
+function sanitizeDesign(value: unknown): Design {
+  if (!isRecord(value)) return defaultDesign()
+  const design: Design = {
+    color: {},
+    space: {},
+    size: {},
+    font: { families: {} },
+    radius: {},
+    shadow: {},
+    screen: {},
+  }
+  // Copy known design keys with sanitization
+  if (value.color && typeof value.color === 'object') {
+    for (const [key, raw] of Object.entries(value.color)) {
+      if (typeof raw === 'string') {
+        const safe = sanitizeCssValue(key, raw)
+        if (safe !== null) design.color[key] = safe
+      }
+    }
+  }
+  if (value.space && typeof value.space === 'object') {
+    for (const [key, raw] of Object.entries(value.space)) {
+      if (typeof raw === 'string') {
+        const safe = sanitizeCssValue(key, raw)
+        if (safe !== null) design.space[key] = safe
+      }
+    }
+  }
+  if (value.size && typeof value.size === 'object') {
+    for (const [key, raw] of Object.entries(value.size)) {
+      if (typeof raw === 'string') {
+        const safe = sanitizeCssValue(key, raw)
+        if (safe !== null) design.size[key] = safe
+      }
+    }
+  }
+  if (
+    value.font &&
+    typeof value.font === 'object' &&
+    'families' in value.font &&
+    typeof (value.font as any).families === 'object'
+  ) {
+    design.font.families = Object.fromEntries(
+      Object.entries((value.font as any).families).map(([k, v]) =>
+        [k, sanitizeFontFamily(String(v))].filter(Boolean),
+      ),
+    )
+  }
+  if (value.radius && typeof value.radius === 'object') {
+    for (const [key, raw] of Object.entries(value.radius)) {
+      if (typeof raw === 'string') {
+        const safe = sanitizeCssValue(key, raw)
+        if (safe !== null) design.radius[key] = safe
+      }
+    }
+  }
+  if (value.shadow && typeof value.shadow === 'object') {
+    for (const [key, raw] of Object.entries(value.shadow)) {
+      if (typeof raw === 'string') {
+        const safe = sanitizeCssValue(key, raw)
+        if (safe !== null) design.shadow[key] = safe
+      }
+    }
+  }
+  if (value.screen && typeof value.screen === 'object') {
+    for (const [key, raw] of Object.entries(value.screen)) {
+      if (typeof raw === 'string') {
+        const safe = sanitizeCssValue(key, raw)
+        if (safe !== null) design.screen[key] = safe
+      }
+    }
+  }
+  return design
+}
+
 function sanitizeStyle(value: unknown): NodeStyle {
   if (!isRecord(value)) return {}
   const style: NodeStyle = {}
@@ -146,7 +222,12 @@ function sanitizeProps(value: unknown): NodeProps {
   return props
 }
 
-function sanitizeNode(value: unknown, usedIds: Set<string>, depth = 0): Node | null {
+function sanitizeNode(
+  value: unknown,
+  usedIds: Set<string>,
+  depth = 0,
+  design: Design = defaultDesign(),
+): Node | null {
   if (!isRecord(value) || !isNodeType(value.type)) return null
   if (!isWithinDepth(depth)) return null
   let id = sanitizeId(value.id)
@@ -154,7 +235,7 @@ function sanitizeNode(value: unknown, usedIds: Set<string>, depth = 0): Node | n
   usedIds.add(id)
   const children = Array.isArray(value.children)
     ? value.children
-        .map((child) => sanitizeNode(child, usedIds, depth + 1))
+        .map((child) => sanitizeNode(child, usedIds, depth + 1, design))
         .filter((child): child is Node => Boolean(child))
     : []
   const node: Node = {
@@ -166,6 +247,18 @@ function sanitizeNode(value: unknown, usedIds: Set<string>, depth = 0): Node | n
     animation: normalizeAnimation(value.animation as Node['animation']),
     interactions: normalizeInteractions(value.interactions),
     children,
+  }
+  // Sanitize tokens: keep only refs that exist in the project's design
+  const rawTokens = value.tokens
+  if (typeof rawTokens === 'object' && !Array.isArray(rawTokens) && rawTokens !== null) {
+    const tokens: Record<string, string> = {}
+    for (const [key, ref] of Object.entries(rawTokens)) {
+      if (typeof ref === 'string' && ref) {
+        const resolved = resolveTokenValue(design, ref)
+        if (resolved !== undefined) tokens[key] = ref
+      }
+    }
+    if (Object.keys(tokens).length > 0) node.tokens = tokens
   }
   const componentId = asString(value.componentId)
   const originId = asString(value.originId)
@@ -190,9 +283,14 @@ function sanitizeAsset(value: unknown, usedIds: Set<string>): Asset | null {
   return { id, name, mimeType: mimeType || 'application/octet-stream', src }
 }
 
-function sanitizePage(value: unknown, usedIds: Set<string>, slugs: Page[]): Page | null {
+function sanitizePage(
+  value: unknown,
+  usedIds: Set<string>,
+  slugs: Page[],
+  design: Design = defaultDesign(),
+): Page | null {
   if (!isRecord(value)) return null
-  const root = sanitizeNode(value.root, usedIds)
+  const root = sanitizeNode(value.root, usedIds, 0, design)
   if (!root) return null
   let id = sanitizeId(value.id)
   if (!id || usedIds.has(id)) id = createId('p')
@@ -208,10 +306,13 @@ export function sanitizeProject(value: unknown): Project | null {
   let id = sanitizeId(value.id)
   if (!id) id = createId('prj')
   usedIds.add(id)
+  // Sanitize design: fall back to default if absent or invalid
+  const rawDesign = value.design
+  const design = sanitizeDesign(rawDesign)
   const pagesRaw = Array.isArray(value.pages) ? value.pages : []
   const pages: Page[] = []
   for (const item of pagesRaw) {
-    const page = sanitizePage(item, usedIds, pages)
+    const page = sanitizePage(item, usedIds, pages, design)
     if (page) pages.push(page)
   }
   if (pages.length === 0) return null
@@ -225,7 +326,7 @@ export function sanitizeProject(value: unknown): Project | null {
   const components: ComponentDef[] = []
   for (const item of componentsRaw) {
     if (!isRecord(item)) continue
-    const root = sanitizeNode(item.root, usedIds)
+    const root = sanitizeNode(item.root, usedIds, 0, design)
     if (!root) continue
     let componentId = sanitizeId(item.id)
     if (!componentId || usedIds.has(componentId)) componentId = createId('cmp')
@@ -245,6 +346,7 @@ export function sanitizeProject(value: unknown): Project | null {
     language,
     name: asString(value.name, 'Qitma'),
     theme: sanitizeTheme(value.theme),
+    design,
     pages,
     assets,
     components,
