@@ -76,6 +76,14 @@ Note: `npm install` was re-run mid-session because node_modules had been left
 partially wiped (`@playwright/test` missing); the restore is legitimate and
 `package-lock.json` reflects it.
 
+## Review verdict (controller-run, 2026-12-10)
+
+**APPROVE with one recorded Low finding.** The two dispatched read-only reviewers never returned a verdict (the first session unreachable, the replacement silent past 35 minutes), so the controller ran the review with the same axes rather than block the chain.
+
+Verified on the tree: changed files within the repo's limits (DesignPanel 315, designManagerModel 120, designStore 111, spec 204 lines; no function near 120); no sleeps, no skip/fixme, no tautologies in the new E2E; the `persistDesignProject` wiring complete (type `store.ts:90`, implementation `store.ts:253`, uses `designStore.ts:39` and `:97`); design lives in the project object with one save path; propagation only to token-carrying nodes (unit + browser pinned); the head preview/export-only and byte-identical for a default design (pinned).
+
+**Low (recorded, not fixed):** `cssFamilyName` maps `a.b.woff2` and `a-b.woff2` to the same family `a-b` — registering both leaves the last one's face rule. No security impact (the family name stays sanitized; every emitted rule references a real asset id). A future round can add a short hash suffix if multi-file families are ever needed.
+
 ## Files
 
 - `e2e/design.spec.ts` (new)
