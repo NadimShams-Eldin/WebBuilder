@@ -47,6 +47,13 @@ const fontFamily: StyleField = {
   quick: [],
 }
 
+const color: StyleField = {
+  prop: 'color',
+  labelKey: 'style.color',
+  kind: 'color',
+  tokenKind: 'color',
+}
+
 describe('design chips', () => {
   it('renders the scale steps in the field unit around the current value', () => {
     const chips = Chips.chipsForField(padding, design, '16px')
@@ -212,13 +219,20 @@ describe('design chips: the review-findings pass', () => {
 
   it('badges a color field on an exact shade', () => {
     const [[name, value]] = Object.entries(design.color)
-    const colorField: StyleField = {
-      prop: 'color',
-      labelKey: 'style.color',
-      kind: 'color',
-      tokenKind: 'color',
-    }
-    assert.equal(Chips.resolveFieldToken(design, null, colorField, value), `color-${name}`)
+    assert.equal(Chips.resolveFieldToken(design, null, color, value), `color-${name}`)
+  })
+
+  it('gives the color kind no chips — the badge carries the vocabulary', () => {
+    // the shades are oklch() strings: ten raw oklch chips under a color field
+    // is unreadable, and the exact-match badge is what the field earns
+    assert.deepEqual(Chips.chipsForField(color, design), [])
+  })
+
+  it('keeps a static extra whose step sits outside the current window', () => {
+    // the window moved up to 200px; 4px is a scale step but no chip shows it,
+    // so the static extra must stay reachable (the task-2 ruling)
+    const chips = Chips.chipsForField(padding, design, '200px')
+    assert.ok(chips.map((chip) => chip.label).includes('4px'), 'the low extra survives')
   })
 })
 

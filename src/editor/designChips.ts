@@ -102,6 +102,11 @@ export function chipsForField(field: StyleField, design: Design, current?: strin
       .map(([name, stack]) => ({ label: name, value: stack.join(', ') }))
   }
 
+  // The color kind earns the badge, not chips: its steps are oklch() strings,
+  // and ten raw oklch buttons under a color field are unreadable. A swatch
+  // grid is a separate decision, out of this phase's scope.
+  if (field.tokenKind === 'color') return []
+
   const entries = Object.entries(mapOf(design, field.tokenKind) ?? {})
   const scaleUnit = parseLength(entries[0]?.[1] ?? '')?.unit || 'px'
   const unit = displayUnitOf(current, scaleUnit)
@@ -163,9 +168,11 @@ export function chipsForField(field: StyleField, design: Design, current?: strin
 
   const chosen: StyleChip[] = [...window, ...extras.slice(0, MAX_CHIPS - window.length)]
 
-  // A static extra is redundant when its VALUE is already on a chip, even in
-  // another unit: 4px is the 0.25rem step, and two chips writing one value is
-  // a lie about the scale
+  // A static extra is redundant when its value is already on a SHOWN chip or
+  // when its px value is covered by the window in another unit (4px is the
+  // 0.25rem step). A scale step OUTSIDE the window is not covered, so its
+  // static extra stays reachable when the window moves away from it.
+  const own = new Set(chosen.map((chip) => chip.value))
   const coveredPx = new Set(
     rankable
       .filter((step) => window.some((chip) => chip.value === step.label))
@@ -173,11 +180,11 @@ export function chipsForField(field: StyleField, design: Design, current?: strin
   )
   for (const value of field.quick ?? []) {
     if (chosen.length >= MAX_CHIPS) break
-    if (seen.has(value)) continue
+    if (own.has(value)) continue
     const parsed = parseLength(value)
     const px = parsed ? lengthInPx(parsed) : undefined
     if (px !== undefined && coveredPx.has(px)) continue
-    seen.add(value)
+    own.add(value)
     chosen.push({ label: value, value })
   }
   return chosen

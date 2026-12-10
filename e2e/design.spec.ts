@@ -333,6 +333,29 @@ test('a token-less value keeps its output and shows no badge', async ({ page }) 
     .toBe(true)
 })
 
+test('the badge writes the current step value after the step is edited', async ({ page }) => {
+  await seedTwoButtons(page)
+  await selectNode(page, 'b1')
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+  const paddingRow = page.locator('[data-row="padding"]')
+  await page.getByRole('textbox', { name: 'الحشو' }).first().fill('1rem')
+  await expect(paddingRow.getByRole('button', { name: 'رمز: space-4' })).toBeVisible()
+
+  // edit the step: the tagged node follows to the new value
+  await page.getByRole('button', { name: 'الرموز التصميمية' }).click()
+  await page.getByRole('combobox', { name: 'خطوة المسافة' }).selectOption('4')
+  await page.getByRole('textbox', { name: 'قيمة المسافة' }).fill('2rem')
+  await page.getByRole('button', { name: 'تعديل' }).first().click()
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+  await expect.poll(async () => (await nodeStyleOf(page, 'b1'))?.padding).toBe('2rem')
+
+  // the badge click resolves the token against the LIVE design: it writes the
+  // step's new value, never the stale one the signal was attached with
+  await paddingRow.getByRole('button', { name: 'رمز: space-4' }).click()
+  await expect(page.getByRole('textbox', { name: 'الحشو' }).first()).toHaveValue('2rem')
+  await expect.poll(async () => (await nodeStyleOf(page, 'b1'))?.padding).toBe('2rem')
+})
+
 test('a color added in the manager survives a reload', async ({ page }) => {
   await seedTwoButtons(page)
   await selectNode(page, 'b1')

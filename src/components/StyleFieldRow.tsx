@@ -14,10 +14,10 @@ const BADGE_CLASS =
   'shrink-0 rounded-md border border-blue-200 bg-blue-50 px-1.5 py-1 text-[10px] font-medium text-blue-700 hover:border-blue-400 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900'
 
 /** One property row: its label, the control, the unit select when the field
- *  carries a unit, the token badge, and the quick chips. The label wraps the
- *  control so the input carries its accessible name (keyboard and AT users,
- *  and the E2E); the chips stay outside the label so their text never joins
- *  that name. The chips and the badge token are derived once per
+ *  carries a unit, the token badge, and the quick chips. Nothing wraps the
+ *  control in an ancestor label: the control carries an explicit aria-label,
+ *  so the unit text and the badge token never join the field's accessible
+ *  name. The chips and the badge token are derived once per
  *  field/design/node change, not on every render of the inspector. */
 export function StyleFieldRow({
   field,
@@ -33,6 +33,7 @@ export function StyleFieldRow({
   onChange: (raw: string) => void
 }) {
   const { t } = useI18n()
+  const label = t(field.labelKey)
   const unit = splitLength(value).unit || 'px'
   const { chips, token } = useMemo(
     () => ({
@@ -50,52 +51,51 @@ export function StyleFieldRow({
 
   return (
     <div data-row={field.prop} className="flex flex-col gap-1">
-      <label className="flex flex-col gap-1">
-        <span className="text-xs text-neutral-500 dark:text-neutral-400">{t(field.labelKey)}</span>
-        <div className="flex items-start gap-1">
-          <div className="min-w-0 flex-1">
-            <FieldControl
-              kind={field.kind}
-              value={value}
-              options={field.optionKeys?.map((option) => ({
-                value: option.value,
-                label: option.labelKey ? t(option.labelKey) : option.value,
-              }))}
-              onChange={(next) => onChange(next)}
-            />
-          </div>
-          {field.unit ? (
-            <select
-              aria-label={t('insp.unit')}
-              title={t('insp.unit')}
-              value={unit}
-              onChange={(event) => {
-                const parsed = splitLength(value)
-                if (parsed.number === '') return
-                onChange(joinLength(parsed.number, event.target.value))
-              }}
-              className="shrink-0 rounded-md border border-neutral-200 bg-white px-1 py-1.5 text-xs text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
-            >
-              {LENGTH_UNITS.map((candidate) => (
-                <option key={candidate} value={candidate}>
-                  {candidate}
-                </option>
-              ))}
-            </select>
-          ) : null}
-          {token ? (
-            <button
-              type="button"
-              aria-label={`${t('insp.badge.token')}: ${token}`}
-              title={token}
-              onClick={snapToToken}
-              className={BADGE_CLASS}
-            >
-              {token}
-            </button>
-          ) : null}
+      <span className="text-xs text-neutral-500 dark:text-neutral-400">{label}</span>
+      <div className="flex items-start gap-1">
+        <div className="min-w-0 flex-1">
+          <FieldControl
+            kind={field.kind}
+            value={value}
+            ariaLabel={label}
+            options={field.optionKeys?.map((option) => ({
+              value: option.value,
+              label: option.labelKey ? t(option.labelKey) : option.value,
+            }))}
+            onChange={(next) => onChange(next)}
+          />
         </div>
-      </label>
+        {field.unit ? (
+          <select
+            aria-label={t('insp.unit')}
+            title={t('insp.unit')}
+            value={unit}
+            onChange={(event) => {
+              const parsed = splitLength(value)
+              if (parsed.number === '') return
+              onChange(joinLength(parsed.number, event.target.value))
+            }}
+            className="shrink-0 rounded-md border border-neutral-200 bg-white px-1 py-1.5 text-xs text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
+          >
+            {LENGTH_UNITS.map((candidate) => (
+              <option key={candidate} value={candidate}>
+                {candidate}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        {token ? (
+          <button
+            type="button"
+            aria-label={`${t('insp.badge.token')}: ${token}`}
+            title={token}
+            onClick={snapToToken}
+            className={BADGE_CLASS}
+          >
+            {token}
+          </button>
+        ) : null}
+      </div>
       {chips.length ? (
         <div className="flex flex-wrap gap-1">
           {chips.map((chip) => (
