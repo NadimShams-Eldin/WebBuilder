@@ -293,6 +293,7 @@ export const ar: Record<string, string> = {
   'insp.usedOnly': 'المستخدمة فقط',
   'insp.showAll': 'عرض الكل',
   'insp.noMatch': 'لا نتائج مطابقة',
+  'insp.badge.token': 'رمز',
   'insp.unit': 'الوحدة',
   'insp.badge.display': 'العرض',
   'insp.badge.gap': 'الفجوة',

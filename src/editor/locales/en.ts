@@ -296,6 +296,7 @@ export const en: Record<string, string> = {
   'insp.usedOnly': 'Used only',
   'insp.showAll': 'Show all',
   'insp.noMatch': 'No matching properties',
+  'insp.badge.token': 'token',
   'insp.unit': 'Unit',
   'insp.badge.display': 'Display',
   'insp.badge.gap': 'Gap',

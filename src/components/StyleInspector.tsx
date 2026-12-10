@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { chipsForField } from '../editor/designChips.ts'
+import { applyFieldWrite, chipsForField, resolveFieldToken } from '../editor/designChips.ts'
 import { useDesignStore } from '../editor/designStore.ts'
+import { resolveTokenValue } from '../editor/designTokens.ts'
 import { filterStyleFields, styleBadges } from '../editor/styleInspector.ts'
 import type { Node, NodeStyle } from '../editor/types.ts'
 import { useI18n } from '../editor/useI18n.ts'
@@ -51,7 +52,15 @@ export function StyleInspector({
     if (field.unit && raw !== '' && splitLength(raw).unit === '') {
       value = joinLength(raw, 'px')
     }
+    // the smart write: a value inside the snap tolerance takes its step
+    value = applyFieldWrite(design, field, value)
     onChange({ [field.prop]: value === '' ? undefined : value })
+  }
+
+  /** Writes the token's current step value back into the field. */
+  const snapToToken = (field: StyleField, token: string) => {
+    const next = resolveTokenValue(design, token)
+    if (next) onChange({ [field.prop]: next })
   }
 
   const segClass = (active: boolean) =>
@@ -116,12 +125,15 @@ export function StyleInspector({
                     {fields.map((field) => {
                       const value = node.style[field.prop]
                       const text = value === undefined ? '' : String(value)
+                      const token = resolveFieldToken(design, node, field, text)
                       return (
                         <StyleFieldRow
                           key={field.prop}
                           field={field}
                           value={text}
                           chips={chipsForField(field, design, text)}
+                          token={token}
+                          onSnapToToken={token ? () => snapToToken(field, token) : undefined}
                           onChange={(next) => setStyle(field, next)}
                         />
                       )

@@ -14,11 +14,17 @@ export function StyleFieldRow({
   field,
   value,
   chips,
+  token,
+  onSnapToToken,
   onChange,
 }: {
   field: StyleField
   value: string
   chips: StyleChip[]
+  /** The design token this value carries, when it has one. */
+  token?: string
+  /** Writes the token's current step value back into the field. */
+  onSnapToToken?: () => void
   onChange: (raw: string) => void
 }) {
   const { t } = useI18n()
@@ -57,6 +63,17 @@ export function StyleFieldRow({
                 </option>
               ))}
             </select>
+          ) : null}
+          {token && onSnapToToken ? (
+            <button
+              type="button"
+              aria-label={`${t('insp.badge.token')}: ${token}`}
+              title={token}
+              onClick={onSnapToToken}
+              className="shrink-0 rounded-md border border-blue-200 bg-blue-50 px-1.5 py-1 text-[10px] font-medium text-blue-700 hover:border-blue-400 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900"
+            >
+              {token}
+            </button>
           ) : null}
         </div>
       </label>

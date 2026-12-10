@@ -243,6 +243,41 @@ test('the inspector chips follow the design scale', async ({ page }) => {
   await expect(paddingRow.getByRole('button', { name: '16px', exact: true })).toHaveCount(0)
 })
 
+test('a value written on its step shows the token badge', async ({ page }) => {
+  await seedTwoButtons(page)
+  await selectNode(page, 'b1')
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+  const paddingRow = page.getByText('الحشو', { exact: true }).locator('xpath=ancestor::div[1]')
+  await page.getByRole('textbox', { name: 'الحشو' }).first().fill('1rem')
+  await expect(paddingRow.getByRole('button', { name: 'رمز: space-4' })).toBeVisible()
+})
+
+test('typing an off-step value snaps to the step', async ({ page }) => {
+  await seedTwoButtons(page)
+  await selectNode(page, 'b4')
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+  await page.getByRole('textbox', { name: 'الحشو' }).first().fill('16.5px')
+  await expect.poll(async () => (await nodeStyleOf(page, 'b4'))?.padding).toBe('16px')
+  const paddingRow = page.getByText('الحشو', { exact: true }).locator('xpath=ancestor::div[1]')
+  await expect(paddingRow.getByRole('button', { name: 'رمز: space-4' })).toBeVisible()
+})
+
+test('the badge writes the step own value into the field', async ({ page }) => {
+  await seedTwoButtons(page)
+  await selectNode(page, 'b1')
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+  // 16px is the same value as the space-4 step (1rem) in the other unit
+  await page.getByRole('textbox', { name: 'الحشو' }).first().fill('16px')
+  const paddingRow = page.getByText('الحشو', { exact: true }).locator('xpath=ancestor::div[1]')
+  const badge = paddingRow.getByRole('button', { name: 'رمز: space-4' })
+  await expect(badge).toBeVisible()
+
+  // the badge click writes the step's own value, not the typed one
+  await badge.click()
+  await expect(page.getByRole('textbox', { name: 'الحشو' }).first()).toHaveValue('1rem')
+  await expect.poll(async () => (await nodeStyleOf(page, 'b1'))?.padding).toBe('1rem')
+})
+
 test('a color added in the manager survives a reload', async ({ page }) => {
   await seedTwoButtons(page)
   await selectNode(page, 'b1')
