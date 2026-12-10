@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react'
-import { applyFieldWrite, chipsForField, resolveFieldToken } from '../editor/designChips.ts'
+import { applyFieldWrite } from '../editor/designChips.ts'
 import { useDesignStore } from '../editor/designStore.ts'
-import { resolveTokenValue } from '../editor/designTokens.ts'
 import { filterStyleFields, styleBadges } from '../editor/styleInspector.ts'
 import type { Node, NodeStyle } from '../editor/types.ts'
 import { useI18n } from '../editor/useI18n.ts'
 import { joinLength, splitLength, STYLE_GROUPS, type StyleField } from './propertyFields.ts'
-import { StyleFieldRow } from './StyleFieldRow.tsx'
+import { StyleGroupList } from './StyleGroupList.tsx'
 
 const DEFAULT_OPEN: Record<string, boolean> = {
   layout: true,
@@ -47,20 +46,14 @@ export function StyleInspector({
 
   const badges = styleBadges(node)
 
+  /** The value to store for a write: the unit default, then the smart snap. */
   const setStyle = (field: StyleField, raw: string) => {
     let value = raw
     if (field.unit && raw !== '' && splitLength(raw).unit === '') {
       value = joinLength(raw, 'px')
     }
-    // the smart write: a value inside the snap tolerance takes its step
     value = applyFieldWrite(design, field, value)
     onChange({ [field.prop]: value === '' ? undefined : value })
-  }
-
-  /** Writes the token's current step value back into the field. */
-  const snapToToken = (field: StyleField, token: string) => {
-    const next = resolveTokenValue(design, token)
-    if (next) onChange({ [field.prop]: next })
   }
 
   const segClass = (active: boolean) =>
@@ -104,46 +97,17 @@ export function StyleInspector({
       {sections.length === 0 ? (
         <p className="text-xs text-neutral-400">{t('insp.noMatch')}</p>
       ) : (
-        <div className="flex flex-col gap-2">
-          {sections.map(({ group, fields }) => {
-            const open = searching || openState[group.id]
-            return (
-              <section
-                key={group.id}
-                className="rounded-md border border-neutral-200 dark:border-neutral-800"
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenState((prev) => ({ ...prev, [group.id]: !open }))}
-                  className="flex w-full items-center justify-between px-2 py-1.5 text-xs font-semibold text-neutral-600 dark:text-neutral-300"
-                >
-                  <span>{t(group.labelKey)}</span>
-                  <span className="text-neutral-400">{open ? '−' : '+'}</span>
-                </button>
-                {open ? (
-                  <div className="flex flex-col gap-2 border-t border-neutral-100 p-2 dark:border-neutral-800">
-                    {fields.map((field) => {
-                      const value = node.style[field.prop]
-                      const text = value === undefined ? '' : String(value)
-                      const token = resolveFieldToken(design, node, field, text)
-                      return (
-                        <StyleFieldRow
-                          key={field.prop}
-                          field={field}
-                          value={text}
-                          chips={chipsForField(field, design, text)}
-                          token={token}
-                          onSnapToToken={token ? () => snapToToken(field, token) : undefined}
-                          onChange={(next) => setStyle(field, next)}
-                        />
-                      )
-                    })}
-                  </div>
-                ) : null}
-              </section>
-            )
-          })}
-        </div>
+        <StyleGroupList
+          sections={sections}
+          node={node}
+          design={design}
+          searchExpands={searching}
+          isOpen={(groupId) => openState[groupId] ?? false}
+          onToggle={(groupId) =>
+            setOpenState((prev) => ({ ...prev, [groupId]: !(prev[groupId] ?? false) }))
+          }
+          onWrite={setStyle}
+        />
       )}
     </div>
   )

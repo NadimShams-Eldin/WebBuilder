@@ -258,8 +258,13 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
     id: 'colors',
     labelKey: 'style.colors',
     fields: [
-      { prop: 'color', labelKey: 'style.color', kind: 'color' },
-      { prop: 'backgroundColor', labelKey: 'style.backgroundColor', kind: 'color' },
+      { prop: 'color', labelKey: 'style.color', kind: 'color', tokenKind: 'color' },
+      {
+        prop: 'backgroundColor',
+        labelKey: 'style.backgroundColor',
+        kind: 'color',
+        tokenKind: 'color',
+      },
     ],
   },
   {
@@ -285,7 +290,6 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         prop: 'boxShadow',
         labelKey: 'style.boxShadow',
         kind: 'text',
-        tokenKind: 'shadow',
         quick: ['none', '0 1px 2px rgba(0,0,0,.1)', '0 4px 12px rgba(0,0,0,.15)'],
       },
       { prop: 'opacity', labelKey: 'style.opacity', kind: 'text', quick: ['1', '0.75', '0.5'] },

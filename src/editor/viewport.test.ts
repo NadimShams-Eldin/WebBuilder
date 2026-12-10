@@ -5,6 +5,7 @@ import {
   DEVICE_WIDTHS,
   deviceWidths,
   loadViewportPrefs,
+  MAX_DEVICE_PX,
   parseViewportPrefs,
   saveViewportPrefs,
   serializeViewportPrefs,
@@ -25,6 +26,13 @@ describe('deviceWidths', () => {
     const custom = { ...design, screen: { ...design.screen, sm: '20rem', md: '60rem' } }
     assert.equal(deviceWidths(custom).phone, 320)
     assert.equal(deviceWidths(custom).tablet, 960)
+  })
+
+  it('clamps an oversized step to the documented device maximum', () => {
+    // the screen steps are user-editable free text: 9999rem is a legal sanitized
+    // value and would otherwise make the canvas a 160k-pixel layout box
+    const huge = { ...design, screen: { ...design.screen, sm: '9999rem' } }
+    assert.equal(deviceWidths(huge).phone, MAX_DEVICE_PX)
   })
 
   it('falls back per device for a step that is not a positive length', () => {

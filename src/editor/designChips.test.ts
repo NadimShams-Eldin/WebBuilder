@@ -173,6 +173,55 @@ describe('design chips: badge token', () => {
   })
 })
 
+describe('design chips: the review-findings pass', () => {
+  it('emits the scale chips in ascending value order', () => {
+    const chips = Chips.chipsForField(padding, design, '16px')
+    assert.deepEqual(
+      chips.map((chip) => chip.label),
+      ['4px', '8px', '12px', '16px', '20px', '24px', '28px', '32px', '0'],
+    )
+  })
+
+  it('caps the font chips at ten', () => {
+    const families: Record<string, string[]> = {}
+    for (let index = 1; index <= 14; index += 1)
+      families[`fam${index}`] = [`Fam${index}`, 'sans-serif']
+    const many = { ...design, font: { families } }
+    assert.equal(Chips.chipsForField(fontFamily, many).length, 10)
+  })
+
+  it('caps the non-length steps and keeps their labels unique', () => {
+    const steps: Record<string, string> = {}
+    for (let index = 1; index <= 14; index += 1) steps[`s${index}`] = `none${index}`
+    const many = { ...design, space: steps }
+    const chips = Chips.chipsForField(padding, many)
+    assert.equal(chips.length, 10, 'the cap holds on the extras path')
+    assert.equal(new Set(chips.map((chip) => chip.label)).size, chips.length, 'no duplicate labels')
+  })
+
+  it('shows one chip for two non-length steps with the same value', () => {
+    const many = { ...design, space: { a: 'none', b: 'none' } }
+    const chips = Chips.chipsForField(padding, many)
+    assert.equal(chips.filter((chip) => chip.label === 'none').length, 1)
+  })
+
+  it('never badges a value that belongs to another kind scale', () => {
+    const stack = 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif'
+    assert.equal(Chips.resolveFieldToken(design, null, padding, stack), undefined)
+  })
+
+  it('badges a color field on an exact shade', () => {
+    const [[name, value]] = Object.entries(design.color)
+    const colorField: StyleField = {
+      prop: 'color',
+      labelKey: 'style.color',
+      kind: 'color',
+      tokenKind: 'color',
+    }
+    assert.equal(Chips.resolveFieldToken(design, null, colorField, value), `color-${name}`)
+  })
+})
+
 describe('design chips: smart write', () => {
   it('snaps a value inside the tolerance to its step', () => {
     assert.equal(Chips.applyFieldWrite(design, padding, '16.5px'), '16px')

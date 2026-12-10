@@ -223,7 +223,7 @@ test('the inspector chips follow the design scale', async ({ page }) => {
   // the chips are the scale's steps in the field's own unit, around the value
   // (scoped to the padding row: the margin row and other groups carry chips
   // with the same label)
-  const paddingRow = page.getByText('الحشو', { exact: true }).locator('xpath=ancestor::div[1]')
+  const paddingRow = page.locator('[data-row="padding"]')
   await expect(paddingRow.getByRole('button', { name: '16px', exact: true })).toBeVisible()
   await expect(paddingRow.getByRole('button', { name: '4px', exact: true })).toBeVisible()
 
@@ -247,7 +247,7 @@ test('a value written on its step shows the token badge', async ({ page }) => {
   await seedTwoButtons(page)
   await selectNode(page, 'b1')
   await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
-  const paddingRow = page.getByText('الحشو', { exact: true }).locator('xpath=ancestor::div[1]')
+  const paddingRow = page.locator('[data-row="padding"]')
   await page.getByRole('textbox', { name: 'الحشو' }).first().fill('1rem')
   await expect(paddingRow.getByRole('button', { name: 'رمز: space-4' })).toBeVisible()
 })
@@ -258,7 +258,7 @@ test('typing an off-step value snaps to the step', async ({ page }) => {
   await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
   await page.getByRole('textbox', { name: 'الحشو' }).first().fill('16.5px')
   await expect.poll(async () => (await nodeStyleOf(page, 'b4'))?.padding).toBe('16px')
-  const paddingRow = page.getByText('الحشو', { exact: true }).locator('xpath=ancestor::div[1]')
+  const paddingRow = page.locator('[data-row="padding"]')
   await expect(paddingRow.getByRole('button', { name: 'رمز: space-4' })).toBeVisible()
 })
 
@@ -268,7 +268,7 @@ test('the badge writes the step own value into the field', async ({ page }) => {
   await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
   // 16px is the same value as the space-4 step (1rem) in the other unit
   await page.getByRole('textbox', { name: 'الحشو' }).first().fill('16px')
-  const paddingRow = page.getByText('الحشو', { exact: true }).locator('xpath=ancestor::div[1]')
+  const paddingRow = page.locator('[data-row="padding"]')
   const badge = paddingRow.getByRole('button', { name: 'رمز: space-4' })
   await expect(badge).toBeVisible()
 
@@ -304,7 +304,7 @@ test('a font family chip writes the stack and raises the signal', async ({ page 
   // the typography group is collapsed by default: open it, then click the
   // chip named after the family (it writes the whole stack, not the name)
   await page.getByRole('button', { name: 'خطوط' }).click()
-  const fontRow = page.getByText('عائلة الخط', { exact: true }).locator('xpath=ancestor::div[1]')
+  const fontRow = page.locator('[data-row="fontFamily"]')
   await expect(fontRow.getByRole('button', { name: 'sans', exact: true })).toBeVisible()
   await fontRow.getByRole('button', { name: 'sans', exact: true }).click()
 
@@ -318,7 +318,7 @@ test('a token-less value keeps its output and shows no badge', async ({ page }) 
   await seedTwoButtons(page)
   await selectNode(page, 'b4')
   await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
-  const paddingRow = page.getByText('الحشو', { exact: true }).locator('xpath=ancestor::div[1]')
+  const paddingRow = page.locator('[data-row="padding"]')
   await page.getByRole('textbox', { name: 'الحشو' }).first().fill('3px')
 
   // an off-scale value carries no token: no badge, no snap, no noise

@@ -8,7 +8,6 @@
  *  and designTokens.ts is frozen for this phase, so its private parseLength
  *  is not reachable from here.
  */
-import { defaultDesign } from './designTokens.ts'
 import type { Design, DesignKind } from './designTokens.ts'
 import type { StyleField } from './propertyFields.ts'
 import type { Node } from './types.ts'
@@ -46,12 +45,7 @@ function formatAmount(amount: number): string {
   return String(Number(amount.toFixed(4)))
 }
 
-/** The step map of a kind, or undefined for the kinds without one. */
-function stepsOf(design: Design, kind: DesignKind): Record<string, string> | undefined {
-  return mapOf(design, kind)
-}
-
-/** The kind's map, so Design is never indexed with the union type. */
+/** The kind's step map, so Design is never indexed with the union type. */
 function mapOf(design: Design, kind: DesignKind): Record<string, string> | undefined {
   switch (kind) {
     case 'color':
@@ -94,45 +88,47 @@ function stepInUnit(value: string, unit: string): { label: string; px: number } 
   return { label: value, px }
 }
 
-/** The chips of one field: the scale steps first (context-biased on the
- *  current value), then the field's own quick values the scale did not
- *  already produce. */
+/** The chips of one field: the scale steps first (a window biased on the
+ *  current value, emitted in ascending order), then the field's own quick
+ *  values the scale did not already produce — never more than ten in total. */
 export function chipsForField(field: StyleField, design: Design, current?: string): StyleChip[] {
   if (!field.tokenKind) {
     return (field.quick ?? []).map((value) => ({ label: value, value }))
   }
 
   if (field.tokenKind === 'font') {
-    return Object.entries(design.font.families).map(([name, stack]) => ({
-      label: name,
-      value: stack.join(', '),
-    }))
+    return Object.entries(design.font.families)
+      .slice(0, MAX_CHIPS)
+      .map(([name, stack]) => ({ label: name, value: stack.join(', ') }))
   }
 
-  const steps = stepsOf(design, field.tokenKind) ?? {}
-  const entries = Object.entries(steps)
+  const entries = Object.entries(mapOf(design, field.tokenKind) ?? {})
   const scaleUnit = parseLength(entries[0]?.[1] ?? '')?.unit || 'px'
   const unit = displayUnitOf(current, scaleUnit)
 
-  const rankable: Array<{ name: string; label: string; value: string; px: number }> = []
+  const rankable: Array<{ label: string; px: number }> = []
   const extras: StyleChip[] = []
   const seen = new Set<string>()
-  for (const [name, value] of entries) {
+  for (const [, value] of entries) {
     const rendered = stepInUnit(value, unit)
     if (!rendered) {
-      extras.push({ label: value, value })
+      // a non-length step (a shadow value, say) is still a scale value
+      if (!seen.has(value)) {
+        seen.add(value)
+        extras.push({ label: value, value })
+      }
       continue
     }
     // Two steps can hold the same value (the user sets space-4 to 2rem, which
     // space-8 already holds): one chip per distinct value, the first step wins
     if (seen.has(rendered.label)) continue
     seen.add(rendered.label)
-    rankable.push({ name, label: rendered.label, value, px: rendered.px })
+    rankable.push({ label: rendered.label, px: rendered.px })
   }
   // The window walks neighbours by index, so the steps stand in value order
   rankable.sort((left, right) => left.px - right.px)
 
-  const chosen: StyleChip[] = []
+  const window: StyleChip[] = []
   if (rankable.length > 0) {
     const currentPx =
       current === undefined
@@ -157,31 +153,32 @@ export function chipsForField(field: StyleField, design: Design, current?: strin
       down -= 1
       if (down < 0 && up >= rankable.length) break
     }
-    for (const index of order) {
+    // the chips stand in value order, not the order the walk found them in
+    for (const index of order.sort((left, right) => left - right)) {
       // a chip writes the value its label shows: in the field's unit, so the
       // click never flips the unit select
-      chosen.push({ label: rankable[index].label, value: rankable[index].label })
+      window.push({ label: rankable[index].label, value: rankable[index].label })
     }
   }
-  chosen.push(...extras)
 
-  const own = chosen.map((chip) => chip.value)
+  const chosen: StyleChip[] = [...window, ...extras.slice(0, MAX_CHIPS - window.length)]
+
   // A static extra is redundant when its VALUE is already on a chip, even in
   // another unit: 4px is the 0.25rem step, and two chips writing one value is
   // a lie about the scale
   const coveredPx = new Set(
     rankable
-      .filter((step) => chosen.some((chip) => chip.value === step.label))
+      .filter((step) => window.some((chip) => chip.value === step.label))
       .map((step) => step.px),
   )
   for (const value of field.quick ?? []) {
     if (chosen.length >= MAX_CHIPS) break
-    if (own.includes(value)) continue
+    if (seen.has(value)) continue
     const parsed = parseLength(value)
     const px = parsed ? lengthInPx(parsed) : undefined
     if (px !== undefined && coveredPx.has(px)) continue
+    seen.add(value)
     chosen.push({ label: value, value })
-    own.push(value)
   }
   return chosen
 }
@@ -239,17 +236,12 @@ function isKind(value: string): value is DesignKind {
   )
 }
 
-/** The token whose value is exactly the given one. */
+/** The token whose value is exactly the given one, scoped to the kinds the
+ *  property draws from: a serif stack typed into padding is not a font token,
+ *  because padding never draws from the font scale. */
 function exactToken(design: Design, prop: string, value: string): string | undefined {
   const text = value.trim()
-  for (const [name, tokenValue] of Object.entries(design.color)) {
-    if (tokenValue === text) return `color-${name}`
-  }
-  for (const [name, stack] of Object.entries(design.font.families)) {
-    if (stack.join(', ') === text) return `font-${name}`
-  }
-  const kinds = kindsForProp(prop)
-  for (const kind of kinds) {
+  for (const kind of kindsForProp(prop)) {
     const map = mapOf(design, kind)
     if (!map) continue
     for (const [name, tokenValue] of Object.entries(map)) {
@@ -260,7 +252,9 @@ function exactToken(design: Design, prop: string, value: string): string | undef
 }
 
 /** The scale kinds a property draws from (the prop-to-kind table phase one
- *  established, mirrored here because designTokens.ts is frozen). */
+ *  established, mirrored here because designTokens.ts is frozen). Only the
+ *  props that opted into the vocabulary appear: a prop without a tokenKind
+ *  never reaches this table. */
 const PROP_KINDS: Record<string, DesignKind[]> = {
   padding: ['space'],
   paddingTop: ['space'],
@@ -275,16 +269,11 @@ const PROP_KINDS: Record<string, DesignKind[]> = {
   gap: ['space'],
   rowGap: ['space'],
   columnGap: ['space'],
-  width: ['size'],
-  height: ['size'],
-  maxWidth: ['size'],
-  minHeight: ['size'],
   borderRadius: ['radius'],
   borderTopLeftRadius: ['radius'],
   borderTopRightRadius: ['radius'],
   borderBottomLeftRadius: ['radius'],
   borderBottomRightRadius: ['radius'],
-  boxShadow: ['shadow'],
   color: ['color'],
   backgroundColor: ['color'],
   borderColor: ['color'],
@@ -321,6 +310,3 @@ function snapTo(design: Design, prop: string, value: string): string {
   if (typed.unit === 'rem') return `${formatAmount(closest.px / ROOT_FONT_PX)}rem`
   return `${formatAmount(closest.px)}px`
 }
-
-/** The default design, re-exported so callers need one import site. */
-export { defaultDesign }
