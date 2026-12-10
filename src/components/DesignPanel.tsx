@@ -2,64 +2,82 @@ import { useMemo, useState } from 'react'
 import { useI18n } from '../editor/useI18n.ts'
 import { useEditorStore } from '../editor/store.ts'
 import { useDesignStore } from '../editor/designStore.ts'
-import { addColor, registerFont } from '../components/designManagerModel.ts'
+import { addColor, registerFont } from './designManagerModel.ts'
+import { ColorSection, StepSection } from './DesignPanelSections.tsx'
 
-/** Panel for the visual design tokens manager — shows as a new tab in the left panel. */
+/** Panel for the visual design tokens manager — shows as a new tab in the left
+ *  panel. Every value shown is read back from the store after an apply, so the
+ *  panel can never display (and then re-write) a value the design does not
+ *  hold. Step edits go through the store's propagating editStep action. */
 export function DesignPanel() {
   const { t } = useI18n()
   const design = useDesignStore((s) => s.design)
   const setDesign = useDesignStore((s) => s.setDesign)
-  const project = useEditorStore((s) => s.project)
-  // step edits go through the store action: it propagates the new value to
-  // every node carrying the token signal and persists with the project
   const editDesignStep = useDesignStore((s) => s.editStep)
+  const project = useEditorStore((s) => s.project)
 
   // ---------- Colors ----------
   const [colorName, setColorName] = useState('')
-  const [newShade, setNewShade] = useState('500')
-  const [shadeValue, setShadeValue] = useState('#')
+  const [shade, setShade] = useState('500')
+  const [shadeValue, setShadeValue] = useState('')
 
   const handleAddColor = () => {
-    if (!colorName || !newShade || !shadeValue) return
-    const shades: Record<string, string> = { [newShade]: shadeValue }
-    const newDesign = addColor(design, colorName, shades)
-    setDesign(newDesign)
+    if (!colorName || !shade || !shadeValue) return
+    setDesign(addColor(design, colorName, { [shade]: shadeValue }))
     setColorName('')
-    setNewShade('500')
     setShadeValue('')
   }
 
-  // ---------- Spacing ----------
+  // ---------- Step sections ----------
+  // Each section owns a step chooser and a value buffer. Changing the step
+  // loads that step's stored value, and applying writes it back: the buffer
+  // always follows the design instead of a hardcoded default.
   const [spaceStep, setSpaceStep] = useState('4')
-  const [spaceValue, setSpaceValue] = useState('1rem')
-
+  const [spaceValue, setSpaceValue] = useState(() => design.space['4'] ?? '')
+  const pickSpaceStep = (next: string) => {
+    setSpaceStep(next)
+    setSpaceValue(design.space[next] ?? '')
+  }
   const handleEditSpace = () => {
     if (!spaceStep) return
     editDesignStep('space', spaceStep, spaceValue)
-    setSpaceStep('4')
-    setSpaceValue('1rem')
+    setSpaceValue(useDesignStore.getState().design.space[spaceStep] ?? spaceValue)
   }
 
-  // ---------- Size ----------
   const [sizeStep, setSizeStep] = useState('96')
-  const [sizeValue, setSizeValue] = useState('24rem')
-
+  const [sizeValue, setSizeValue] = useState(() => design.size['96'] ?? '')
+  const pickSizeStep = (next: string) => {
+    setSizeStep(next)
+    setSizeValue(design.size[next] ?? '')
+  }
   const handleEditSize = () => {
     if (!sizeStep) return
     editDesignStep('size', sizeStep, sizeValue)
-    setSizeStep('96')
-    setSizeValue('24rem')
+    setSizeValue(useDesignStore.getState().design.size[sizeStep] ?? sizeValue)
   }
 
-  // ---------- Radius ----------
   const [radiusStep, setRadiusStep] = useState('lg')
-  const [radiusValue, setRadiusValue] = useState('0.5rem')
-
+  const [radiusValue, setRadiusValue] = useState(() => design.radius['lg'] ?? '')
+  const pickRadiusStep = (next: string) => {
+    setRadiusStep(next)
+    setRadiusValue(design.radius[next] ?? '')
+  }
   const handleEditRadius = () => {
     if (!radiusStep) return
     editDesignStep('radius', radiusStep, radiusValue)
-    setRadiusStep('lg')
-    setRadiusValue('0.5rem')
+    setRadiusValue(useDesignStore.getState().design.radius[radiusStep] ?? radiusValue)
+  }
+
+  const [screenStep, setScreenStep] = useState('sm')
+  const [screenValue, setScreenValue] = useState(() => design.screen['sm'] ?? '')
+  const pickScreenStep = (next: string) => {
+    setScreenStep(next)
+    setScreenValue(design.screen[next] ?? '')
+  }
+  const handleEditScreen = () => {
+    if (!screenStep) return
+    editDesignStep('screen', screenStep, screenValue)
+    setScreenValue(useDesignStore.getState().design.screen[screenStep] ?? screenValue)
   }
 
   // ---------- Fonts ----------
@@ -76,20 +94,8 @@ export function DesignPanel() {
     if (!fontAssetId) return
     const font = availableFonts.find((candidate) => candidate.id === fontAssetId)
     if (!font) return
-    const newDesign = registerFont(design, font.name, font.id)
-    setDesign(newDesign)
+    setDesign(registerFont(design, font.name, font.id))
     setFontAssetId('')
-  }
-
-  // ---------- Breakpoints ----------
-  const [screenStep, setScreenStep] = useState('sm')
-  const [screenValue, setScreenValue] = useState('640px')
-
-  const handleEditScreen = () => {
-    if (!screenStep) return
-    editDesignStep('screen', screenStep, screenValue)
-    setScreenStep('sm')
-    setScreenValue('640px')
   }
 
   return (
@@ -98,132 +104,39 @@ export function DesignPanel() {
         {t('design.tokens')}
       </h2>
 
-      {/* Colors */}
-      <div className="border rounded-md p-3 mb-4 bg-neutral-50 dark:bg-neutral-800">
-        <h3 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 mb-2">
-          {t('design.colors')}
-        </h3>
-        <div className="flex flex-col gap-2">
-          <label className="flex gap-2">
-            <span className="text-sm text-neutral-600 dark:text-neutral-400">
-              {t('design.colorName')}:
-            </span>
-            <input
-              value={colorName}
-              onChange={(e) => setColorName(e.target.value)}
-              className="flex-1 rounded border border-neutral-300 p-1 dark:border-neutral-600 bg-neutral-900 dark:text-neutral-100"
-            />
-          </label>
-          <label className="flex gap-2">
-            <span className="text-sm text-neutral-600 dark:text-neutral-400">
-              {t('design.shade')}:
-            </span>
-            <select
-              value={newShade}
-              onChange={(e) => setNewShade(e.target.value)}
-              className="rounded border border-neutral-300 p-1 dark:border-neutral-600 w-24"
-            >
-              <option value="500">500</option>
-              <option value="600">600</option>
-              <option value="700">700</option>
-              <option value="800">800</option>
-              <option value="900">900</option>
-            </select>
-          </label>
-          <label className="flex gap-2">
-            <span className="text-sm text-neutral-600 dark:text-neutral-400">
-              {t('design.value')}:
-            </span>
-            <input
-              value={shadeValue}
-              onChange={(e) => setShadeValue(e.target.value)}
-              type="color"
-              className="rounded border border-neutral-300 p-1 dark:border-neutral-600 bg-neutral-900 w-24"
-            />
-          </label>
-          <button
-            onClick={handleAddColor}
-            className="mt-1 px-3 py-1 rounded bg-primary-600 text-white text-sm hover:bg-primary-500"
-          >
-            {t('design.add')}
-          </button>
-        </div>
-      </div>
+      <ColorSection
+        colorName={colorName}
+        shade={shade}
+        shadeValue={shadeValue}
+        onName={setColorName}
+        onShade={setShade}
+        onValue={setShadeValue}
+        onAdd={handleAddColor}
+      />
 
-      {/* Spacing */}
-      <div className="border rounded-md p-3 mb-4 bg-neutral-50 dark:bg-neutral-800">
-        <h3 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 mb-2">
-          {t('design.spacing')}
-        </h3>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          {t('design.spaceStep')}:
-          <select
-            aria-label={t('design.spaceStep')}
-            value={spaceStep}
-            onChange={(e) => setSpaceStep(e.target.value)}
-            className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-24"
-          >
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="4">4</option>
-            <option value="8">8</option>
-            <option value="16">16</option>
-          </select>
-        </p>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          {t('design.spaceValue')}:
-          <input
-            aria-label={t('design.spaceValue')}
-            value={spaceValue}
-            onChange={(e) => setSpaceValue(e.target.value)}
-            className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-32"
-            type="text"
-          />
-        </p>
-        <button
-          onClick={handleEditSpace}
-          className="mt-2 px-3 py-1 rounded bg-primary-600 text-white text-sm hover:bg-primary-500"
-        >
-          {t('design.edit')}
-        </button>
-      </div>
+      <StepSection
+        titleKey="design.spacing"
+        stepKey="design.spaceStep"
+        valueKey="design.spaceValue"
+        options={['1', '2', '4', '8', '16']}
+        step={spaceStep}
+        value={spaceValue}
+        onStep={pickSpaceStep}
+        onValue={setSpaceValue}
+        onSubmit={handleEditSpace}
+      />
 
-      {/* Size */}
-      <div className="border rounded-md p-3 mb-4 bg-neutral-50 dark:bg-neutral-800">
-        <h3 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 mb-2">
-          {t('design.size')}
-        </h3>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          {t('design.sizeStep')}:
-          <select
-            aria-label={t('design.sizeStep')}
-            value={sizeStep}
-            onChange={(e) => setSizeStep(e.target.value)}
-            className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-24"
-          >
-            <option value="16">16</option>
-            <option value="32">32</option>
-            <option value="96">96</option>
-            <option value="auto">auto</option>
-          </select>
-        </p>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          {t('design.sizeValue')}:
-          <input
-            aria-label={t('design.sizeValue')}
-            value={sizeValue}
-            onChange={(e) => setSizeValue(e.target.value)}
-            className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-32"
-            type="text"
-          />
-        </p>
-        <button
-          onClick={handleEditSize}
-          className="mt-2 px-3 py-1 rounded bg-primary-600 text-white text-sm hover:bg-primary-500"
-        >
-          {t('design.edit')}
-        </button>
-      </div>
+      <StepSection
+        titleKey="design.size"
+        stepKey="design.sizeStep"
+        valueKey="design.sizeValue"
+        options={['16', '32', '96', 'auto']}
+        step={sizeStep}
+        value={sizeValue}
+        onStep={pickSizeStep}
+        onValue={setSizeValue}
+        onSubmit={handleEditSize}
+      />
 
       {/* Fonts */}
       <div className="border rounded-md p-3 mb-4 bg-neutral-50 dark:bg-neutral-800">
@@ -250,6 +163,7 @@ export function DesignPanel() {
           <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('design.noFonts')}</p>
         )}
         <button
+          type="button"
           onClick={handleRegisterFont}
           className="mt-2 px-3 py-1 rounded bg-primary-600 text-white text-sm hover:bg-primary-500"
         >
@@ -257,80 +171,29 @@ export function DesignPanel() {
         </button>
       </div>
 
-      {/* Radius */}
-      <div className="border rounded-md p-3 mb-4 bg-neutral-50 dark:bg-neutral-800">
-        <h3 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 mb-2">
-          {t('design.radius')}
-        </h3>
-        <p className="text-xs text-neutral-500 dark:text-neutral-300 mb-2">
-          {t('design.radiusStep')}:
-          <select
-            aria-label={t('design.radiusStep')}
-            value={radiusStep}
-            onChange={(e) => setRadiusStep(e.target.value)}
-            className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-24"
-          >
-            <option value="sm">sm</option>
-            <option value="md">md</option>
-            <option value="lg">lg</option>
-            <option value="xl">xl</option>
-          </select>
-        </p>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          {t('design.radiusValue')}:
-          <input
-            aria-label={t('design.radiusValue')}
-            value={radiusValue}
-            onChange={(e) => setRadiusValue(e.target.value)}
-            className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-32"
-            type="text"
-            step="0.1"
-          />
-        </p>
-        <button
-          onClick={handleEditRadius}
-          className="mt-2 px-3 py-1 rounded bg-primary-600 text-white text-sm hover:bg-primary-500"
-        >
-          {t('design.edit')}
-        </button>
-      </div>
+      <StepSection
+        titleKey="design.radius"
+        stepKey="design.radiusStep"
+        valueKey="design.radiusValue"
+        options={['sm', 'md', 'lg', 'xl']}
+        step={radiusStep}
+        value={radiusValue}
+        onStep={pickRadiusStep}
+        onValue={setRadiusValue}
+        onSubmit={handleEditRadius}
+      />
 
-      {/* Breakpoints */}
-      <div className="border rounded-md p-3 bg-neutral-50 dark:bg-neutral-800">
-        <h3 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 mb-2">
-          {t('design.breakpoints')}
-        </h3>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          {t('design.screenStep')}:
-          <select
-            aria-label={t('design.screenStep')}
-            value={screenStep}
-            onChange={(e) => setScreenStep(e.target.value)}
-            className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-24"
-          >
-            <option value="sm">sm</option>
-            <option value="md">md</option>
-            <option value="lg">lg</option>
-            <option value="xl">xl</option>
-          </select>
-        </p>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          {t('design.screenValue')}:
-          <input
-            aria-label={t('design.screenValue')}
-            value={screenValue}
-            onChange={(e) => setScreenValue(e.target.value)}
-            className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-32"
-            type="text"
-          />
-        </p>
-        <button
-          onClick={handleEditScreen}
-          className="mt-2 px-3 py-1 rounded bg-primary-600 text-white text-sm hover:bg-primary-500"
-        >
-          {t('design.edit')}
-        </button>
-      </div>
+      <StepSection
+        titleKey="design.breakpoints"
+        stepKey="design.screenStep"
+        valueKey="design.screenValue"
+        options={['sm', 'md', 'lg', 'xl']}
+        step={screenStep}
+        value={screenValue}
+        onStep={pickScreenStep}
+        onValue={setScreenValue}
+        onSubmit={handleEditScreen}
+      />
     </div>
   )
 }

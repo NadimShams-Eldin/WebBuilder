@@ -251,6 +251,10 @@ export const useEditorStore = create<EditorState>((set, get) => {
       },
     }),
     persistDesignProject: (project: Project) => {
+      // A design edit is its own history entry: without the reset the next
+      // keystroke inside the coalesce window would merge onto the snapshot
+      // from BEFORE the design edit, and one undo would revert both together.
+      coalesce = null
       set({ project })
       persistProject({ project, activePageId: get().activePageId })
     },

@@ -9,7 +9,7 @@ const TABS: { id: LeftTab; labelKey: string }[] = [
   { id: 'design', labelKey: 'design.tokens' },
 ]
 
-/** The four tabs of the left panel. */
+/** The tabs of the left panel. */
 export function LeftPanelTabs({ tab, setTab }: { tab: LeftTab; setTab: (tab: LeftTab) => void }) {
   const { t } = useI18n()
   const tabClass = (active: boolean) =>

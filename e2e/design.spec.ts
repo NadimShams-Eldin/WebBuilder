@@ -2,9 +2,10 @@ import { test, expect, type Page } from '@playwright/test'
 
 /** End-to-end proof that the design tokens work in the running app: a value
  *  written in the inspector attaches its token signal, editing the step in the
- *  visual manager propagates to the tagged node only, a color added in the
- *  manager survives a reload, a registered font asset emits a face rule in the
- *  page head, and a default design emits no head at all. */
+ *  visual manager propagates to the tagged node only — on the same page and
+ *  across pages — a color added in the manager survives a reload, a registered
+ *  font asset emits a face rule in the page head, and a default design emits
+ *  no head at all. */
 
 const STORAGE_KEY = 'qitma-project'
 const storedProject = (page: Page) => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)
@@ -27,13 +28,34 @@ async function enterPreview(page: Page) {
   await expect(page.getByRole('button', { name: 'العودة للتحرير' }).first()).toBeVisible()
 }
 
-/** Seed a project with one container holding two plain buttons: b1 will have
- *  its padding written on-scale (a token signal attaches), b2 off-scale
- *  (no signal, so a step edit must not touch it). */
+/** Seed a project with two pages, each holding plain buttons: page 1 has b1
+ *  (written on-scale, a signal attaches) and b4 (off-scale, no signal); page 2
+ *  has b2 (on-scale) and b3 (off-scale). The second page is what proves a step
+ *  edit propagates across pages: a single-page seed cannot see the defect. */
 async function seedTwoButtons(page: Page) {
   await page.goto('/')
   await page.evaluate(() => localStorage.clear())
   await page.evaluate(() => {
+    const button = (id: string, text: string) => ({
+      id,
+      type: 'button',
+      name: id,
+      props: { text },
+      style: {},
+      animation: null,
+      interactions: [],
+      children: [],
+    })
+    const root = (id: string, children: unknown[]) => ({
+      id,
+      type: 'container',
+      name: 'root',
+      props: {},
+      style: { display: 'flex', gap: '8px' },
+      animation: null,
+      interactions: [],
+      children,
+    })
     const project = {
       id: 'prj-design',
       name: 'تصميم',
@@ -50,37 +72,13 @@ async function seedTwoButtons(page: Page) {
           id: 'p1',
           name: 'Home',
           slug: 'index',
-          root: {
-            id: 'r',
-            type: 'container',
-            name: 'root',
-            props: {},
-            style: { display: 'flex', gap: '8px' },
-            animation: null,
-            interactions: [],
-            children: [
-              {
-                id: 'b1',
-                type: 'button',
-                name: 'b1',
-                props: { text: 'أول' },
-                style: {},
-                animation: null,
-                interactions: [],
-                children: [],
-              },
-              {
-                id: 'b2',
-                type: 'button',
-                name: 'b2',
-                props: { text: 'ثانٍ' },
-                style: {},
-                animation: null,
-                interactions: [],
-                children: [],
-              },
-            ],
-          },
+          root: root('r', [button('b1', 'أول'), button('b4', 'رابع')]),
+        },
+        {
+          id: 'p2',
+          name: 'Home 2',
+          slug: 'index-2',
+          root: root('r2', [button('b2', 'ثانٍ'), button('b3', 'ثالث')]),
         },
       ],
       assets: [],
@@ -95,7 +93,7 @@ async function seedTwoButtons(page: Page) {
   await expect(page.locator('iframe').first()).toBeVisible()
 }
 
-/** The style of a seeded node as persisted, or null when it is not found. */
+/** The style of a seeded node as persisted (any page), or null when missing. */
 async function nodeStyleOf(page: Page, qid: string) {
   return page.evaluate((id) => {
     const raw = localStorage.getItem('qitma-project')
@@ -112,8 +110,17 @@ async function nodeStyleOf(page: Page, qid: string) {
       }
       return null
     }
-    return walk(JSON.parse(raw).project.pages[0].root)
+    for (const page of JSON.parse(raw).project.pages) {
+      const found = walk(page.root)
+      if (found) return found
+    }
+    return null
   }, qid)
+}
+
+/** Switch the active page through the page tabs. */
+async function switchPage(page: Page, name: string) {
+  await page.getByRole('button', { name, exact: true }).click()
 }
 
 /** Select a node through the layer tree. The canvas keeps a floating selection
@@ -141,10 +148,10 @@ test('a spacing step edit propagates to the tagged node only', async ({ page }) 
   await page.getByRole('textbox', { name: 'الحشو' }).fill('1rem')
   await expect.poll(async () => (await nodeStyleOf(page, 'b1'))?.padding).toBe('1rem')
 
-  // b2: padding off-scale (3px) — no signal
-  await selectNode(page, 'b2')
+  // b4: padding off-scale (3px) — no signal
+  await selectNode(page, 'b4')
   await page.getByRole('textbox', { name: 'الحشو' }).fill('3px')
-  await expect.poll(async () => (await nodeStyleOf(page, 'b2'))?.padding).toBe('3px')
+  await expect.poll(async () => (await nodeStyleOf(page, 'b4'))?.padding).toBe('3px')
 
   // edit the step in the design manager
   await page.getByRole('button', { name: 'الرموز التصميمية' }).click()
@@ -167,6 +174,44 @@ test('a spacing step edit propagates to the tagged node only', async ({ page }) 
   const paddings = await buttonPaddings(page)
   expect(paddings).toContain('32px') // the tagged node followed the step
   expect(paddings).toContain('3px') // the untagged node kept its value
+})
+
+test('a step edit propagates across pages', async ({ page }) => {
+  await seedTwoButtons(page)
+
+  // page 1: b1 tagged on-scale
+  await selectNode(page, 'b1')
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+  await page.getByRole('textbox', { name: 'الحشو' }).fill('1rem')
+
+  // page 2: b2 tagged on-scale, b3 off-scale
+  await switchPage(page, 'Home 2')
+  await selectNode(page, 'b2')
+  await page.getByRole('textbox', { name: 'الحشو' }).fill('1rem')
+  await expect.poll(async () => (await nodeStyleOf(page, 'b2'))?.padding).toBe('1rem')
+  await selectNode(page, 'b3')
+  await page.getByRole('textbox', { name: 'الحشو' }).fill('3px')
+
+  // edit the step: the tagged node on THIS page follows in the render…
+  await page.getByRole('button', { name: 'الرموز التصميمية' }).click()
+  await page.getByRole('combobox', { name: 'خطوة المسافة' }).selectOption('4')
+  await page.getByRole('textbox', { name: 'قيمة المسافة' }).fill('2rem')
+  await page.getByRole('button', { name: 'تعديل' }).first().click()
+
+  await enterPreview(page)
+  await expect
+    .poll(
+      async () => {
+        const paddings = await buttonPaddings(page)
+        return paddings.includes('32px') && paddings.includes('3px')
+      },
+      { timeout: 5000 },
+    )
+    .toBe(true)
+
+  // …and the tagged node on the OTHER page followed in the project: a
+  // single-page seed cannot see the cross-page propagation defect
+  await expect.poll(async () => (await nodeStyleOf(page, 'b1'))?.padding).toBe('2rem')
 })
 
 test('a color added in the manager survives a reload', async ({ page }) => {
@@ -194,7 +239,7 @@ test('a registered font asset emits a face rule in the page head', async ({ page
   // are synthetic — what is pinned here is the face rule, not a real font)
   await page.getByRole('button', { name: 'الأصول', exact: true }).click()
   const chooser = page.waitForEvent('filechooser')
-  await page.getByText('رفع صورة', { exact: true }).click()
+  await page.getByText('رفع ملف', { exact: true }).click()
   const picker = await chooser
   await picker.setFiles({
     name: 'test.woff2',

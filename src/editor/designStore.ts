@@ -1,10 +1,10 @@
 import { create } from 'zustand'
 import { defaultDesign, type Design, type DesignKind } from './designTokens.ts'
 import { sanitizeDesign } from './projectJson.ts'
-import { sanitizeCssValue, sanitizeId } from './sanitize.ts'
+import { sanitizeDesignStep, sanitizeId } from './sanitize.ts'
 import { useEditorStore } from './store.ts'
 import { updateNodeInProject } from './tree.ts'
-import type { Node, Project } from './types.ts'
+import type { Node, NodeStyle, Project } from './types.ts'
 
 type DesignStoreState = {
   design: Design
@@ -39,14 +39,16 @@ function persistDesign(design: Design): void {
   if (state.project) state.persistDesignProject({ ...state.project, design })
 }
 
-/** Every node of every page, depth first. */
-function eachNode(project: Project, visit: (node: Node) => void): void {
-  const stack: Node[] = project.pages.map((page) => page.root)
-  while (stack.length) {
-    const node = stack.pop()
-    if (!node) continue
-    visit(node)
-    stack.push(...node.children)
+/** Every node of every page, depth first, with the page it lives on. */
+function eachNodeWithPage(project: Project, visit: (node: Node, pageId: string) => void): void {
+  for (const page of project.pages) {
+    const stack: Node[] = [page.root]
+    while (stack.length) {
+      const node = stack.pop()
+      if (!node) continue
+      visit(node, page.id)
+      stack.push(...node.children)
+    }
   }
 }
 
@@ -60,9 +62,13 @@ export const useDesignStore = create<DesignStoreState & DesignStoreActions>((set
   },
 
   editStep: (kind: Exclude<DesignKind, 'font'>, name: string, value: string) => {
-    const design = get().design
+    const project = useEditorStore.getState().project
+    // The design always follows the live project: after a replacement (import,
+    // demo load, undo/redo) the store may still hold the previous project's
+    // scale, and editing that would write the stale design back.
+    const design = project?.design ?? get().design
     const safeName = sanitizeId(name)
-    const safeValue = safeName ? sanitizeCssValue(safeName, value) : null
+    const safeValue = safeName ? sanitizeDesignStep(kind, safeName, value) : null
     if (!safeName || safeValue === null) return
     const nextDesign: Design = {
       ...design,
@@ -70,26 +76,31 @@ export const useDesignStore = create<DesignStoreState & DesignStoreActions>((set
     }
     const ref = `${kind}-${safeName}`
 
-    const project = useEditorStore.getState().project
     let nextProject: Project | null = project
     if (project) {
-      for (const page of project.pages) {
-        const tagged: Array<{ node: Node; prop: string }> = []
-        eachNode(project, (node) => {
-          const prop = Object.entries(node.tokens ?? {}).find(
-            ([, tokenRef]) => tokenRef === ref,
-          )?.[0]
-          if (prop) tagged.push({ node, prop })
-        })
-        for (const { node, prop } of tagged) {
-          if (!nextProject) continue
-          nextProject = updateNodeInProject(
-            nextProject,
-            node.id,
-            { style: { ...node.style, [prop]: safeValue } },
-            page.id,
-          )
-        }
+      // One pass over every page, and every tagged prop per node: the page
+      // loop this replaces re-targeted every node id at the iterated page, and
+      // the null return from a node that lived elsewhere poisoned the
+      // accumulator — dropping the whole edit on any multi-page project.
+      const targets: Array<{ id: string; pageId: string; style: NodeStyle }> = []
+      eachNodeWithPage(project, (node, pageId) => {
+        const props = Object.entries(node.tokens ?? {})
+          .filter(([, tokenRef]) => tokenRef === ref)
+          .map(([prop]) => prop)
+        if (props.length === 0) return
+        const style: NodeStyle = { ...node.style }
+        for (const prop of props) style[prop] = safeValue
+        targets.push({ id: node.id, pageId, style })
+      })
+      for (const target of targets) {
+        if (!nextProject) break
+        const updated = updateNodeInProject(
+          nextProject,
+          target.id,
+          { style: target.style },
+          target.pageId,
+        )
+        if (updated) nextProject = updated
       }
     }
     const finalProject = nextProject ? { ...nextProject, design: nextDesign } : null
@@ -98,9 +109,10 @@ export const useDesignStore = create<DesignStoreState & DesignStoreActions>((set
   },
 
   addShade: (name: string, value: string) => {
-    const design = get().design
+    const project = useEditorStore.getState().project
+    const design = project?.design ?? get().design
     const safeName = sanitizeId(name)
-    const safeValue = safeName ? sanitizeCssValue(safeName, value) : null
+    const safeValue = safeName ? sanitizeDesignStep('color', safeName, value) : null
     if (!safeName || safeValue === null) return
     const nextDesign: Design = { ...design, color: { ...design.color, [safeName]: safeValue } }
     set({ design: nextDesign })
@@ -120,3 +132,13 @@ export const useDesignStore = create<DesignStoreState & DesignStoreActions>((set
     persistDesign(nextDesign)
   },
 }))
+
+/** Re-seeds the design store from a project that just replaced the previous
+ *  one (import, demo load, undo/redo): every reader and every action must see
+ *  the new project's design, never the previous one. Called from the store
+ *  actions that swap the project — a module-level subscription would run
+ *  during designStore's evaluation, while its useEditorStore import is still
+ *  uninitialized (the two modules import each other). */
+export function syncDesignFromProject(project: Project | null): void {
+  useDesignStore.setState({ design: project?.design ?? defaultDesign() })
+}

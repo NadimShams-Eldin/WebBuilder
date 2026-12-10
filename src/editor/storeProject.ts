@@ -1,4 +1,5 @@
 import { createDemoProject } from './demoProject.ts'
+import { syncDesignFromProject } from './designStore.ts'
 import { translate } from './i18n.ts'
 import { resolvePage } from './pages.ts'
 import { parseProjectJson, serializeProject } from './projectJson.ts'
@@ -54,6 +55,7 @@ export function createProjectActions(deps: ProjectDeps) {
         lastInsertError: null,
         dropPreview: null,
       })
+      syncDesignFromProject(project)
       set({ projectTrusted: true })
     },
 
@@ -64,6 +66,7 @@ export function createProjectActions(deps: ProjectDeps) {
         selectedId: null,
         lastInsertError: null,
       })
+      syncDesignFromProject(project)
       set({ projectTrusted: true })
     },
 
@@ -81,6 +84,7 @@ export function createProjectActions(deps: ProjectDeps) {
         lastInsertError: null,
         dropPreview: null,
       })
+      syncDesignFromProject(parsed.project)
       set({ projectTrusted: false })
       return true
     },
@@ -103,6 +107,8 @@ export function createProjectActions(deps: ProjectDeps) {
         lastInsertError: null,
         dropPreview: null,
       })
+      // the snapshot carries its own design: the manager must follow it
+      syncDesignFromProject(result.snapshot.project)
       persistProject({
         project: result.snapshot.project,
         activePageId: result.snapshot.activePageId,
@@ -126,6 +132,7 @@ export function createProjectActions(deps: ProjectDeps) {
         lastInsertError: null,
         dropPreview: null,
       })
+      syncDesignFromProject(result.snapshot.project)
       persistProject({
         project: result.snapshot.project,
         activePageId: result.snapshot.activePageId,

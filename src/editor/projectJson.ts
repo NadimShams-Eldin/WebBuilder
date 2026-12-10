@@ -5,7 +5,13 @@ import { createId } from './createNode.ts'
 import { DEFAULT_THEME } from './createProject.ts'
 import { isAllowedCssProp } from './cssWhitelist.ts'
 import { uniqueSlug } from './pages.ts'
-import { isWithinDepth, sanitizeCssValue, sanitizeFontFamily, sanitizeId } from './sanitize.ts'
+import {
+  isWithinDepth,
+  sanitizeCssValue,
+  sanitizeDesignStep,
+  sanitizeFontFamily,
+  sanitizeId,
+} from './sanitize.ts'
 import { defaultDesign, type Design, resolveTokenValue } from './designTokens.ts'
 
 const MAX_TEXT_LENGTH = 20_000
@@ -122,7 +128,8 @@ export function sanitizeDesign(value: unknown): Design {
     design.color = {}
     for (const [key, raw] of Object.entries(value.color)) {
       if (typeof raw === 'string') {
-        const safe = sanitizeCssValue(key, raw)
+        // the shade name is not a css prop: check the value AS a color
+        const safe = sanitizeDesignStep('color', key, raw)
         if (safe !== null) design.color[key] = safe
       }
     }
@@ -281,11 +288,14 @@ function sanitizeNode(
     interactions: normalizeInteractions(value.interactions),
     children,
   }
-  // Sanitize tokens: keep only refs that exist in the project's design
+  // Sanitize tokens: the KEY must be a css property the renderer emits, and
+  // the ref must exist in the project's design — a signal on a property the
+  // renderer never writes would let a propagation inject it into node.style.
   const rawTokens = value.tokens
   if (typeof rawTokens === 'object' && !Array.isArray(rawTokens) && rawTokens !== null) {
     const tokens: Record<string, string> = {}
     for (const [key, ref] of Object.entries(rawTokens)) {
+      if (!isAllowedCssProp(key)) continue
       if (typeof ref === 'string' && ref) {
         const resolved = resolveTokenValue(design, ref)
         if (resolved !== undefined) tokens[key] = ref

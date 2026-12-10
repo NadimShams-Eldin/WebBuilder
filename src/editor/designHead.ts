@@ -1,6 +1,6 @@
 import { designIsDefault, COMMITTED_DEFAULT } from './designTokens.ts'
 import { resolveMediaSrc } from './assets.ts'
-import { sanitizeCssValue, sanitizeFontFamily, sanitizeId } from './sanitize.ts'
+import { sanitizeDesignStep, sanitizeFontFamily, sanitizeId } from './sanitize.ts'
 import type { Asset, Project } from './types.ts'
 
 /** The font mime types the asset library accepts. */
@@ -69,10 +69,10 @@ export function renderDesignHead(project: Project): string {
     const defaultValue = defaultColors[key]
     if (defaultValue === undefined || defaultValue !== value) {
       // The shade name becomes a custom property: it must be a safe token
-      // name, and the value must survive the css sanitizer.
+      // name, and the value must survive the css sanitizer AS a color.
       const name = sanitizeId(key)
       if (!name) continue
-      const safeValue = sanitizeCssValue(name, value)
+      const safeValue = sanitizeDesignStep('color', name, value)
       if (safeValue === null) continue
       diffEntries.push([name, safeValue])
     }
@@ -86,5 +86,8 @@ export function renderDesignHead(project: Project): string {
     parts.push(`}`)
   }
 
+  // A design that deviates only in a kind with no head output (an edited screen
+  // step) must not leave a bare newline inside the style element.
+  if (parts.length === 0) return ''
   return parts.join('\n') + '\n'
 }

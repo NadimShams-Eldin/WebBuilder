@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { defaultDesign } from '../editor/designTokens.ts'
+import { defaultDesign, type Design } from '../editor/designTokens.ts'
 import * as DesignManager from '../components/designManagerModel.ts'
 
 describe('designManagerModel: colors', () => {
@@ -10,20 +10,21 @@ describe('designManagerModel: colors', () => {
     // result gets the new color shades
     assert.equal(result.color['blue-500'], '#3b82f6')
     assert.equal(result.color['blue-600'], '#2563eb')
-    // original design is not mutated - its blue was already from defaultDesign,
-    // and we should not have removed it; the new color overwrites for that name
-    // (pure model returns new object, original reference unchanged)
-    // Just verify result has expected shape
+    // original design is not mutated: a new color map object
+    assert.notEqual(design.color, result.color)
     assert.ok(Object.hasOwn(result.color, 'blue-500'))
     assert.ok(Object.hasOwn(result.color, 'blue-600'))
   })
 
   it('updateShade updates a specific shade', () => {
-    const design = { ...defaultDesign(), color: { 'blue-500': '#3b82f6' } }
+    const design: Design = {
+      ...defaultDesign(),
+      color: { ...defaultDesign().color, 'blue-500': '#3b82f6' },
+    }
     const result = DesignManager.updateShade(design, 'blue', '600', '#2563eb')
     assert.equal(result.color['blue-600'], '#2563eb')
-    // original unchanged - blue-600 was from defaultDesign, now updated
-    assert.equal(result.color['blue-600'], '#2563eb')
+    // the original keeps its own value for that shade
+    assert.notEqual(design.color['blue-600'], '#2563eb')
   })
 
   it('removeStep removes a step from a design', () => {
@@ -66,6 +67,25 @@ describe('designManagerModel: editStep', () => {
     // a multi-word file name keeps one hyphenated family
     const spaced = DesignManager.registerFont(design, 'Noto Sans Arabic.woff2', 'f_2')
     assert.equal(spaced.fontAssets?.['Noto-Sans-Arabic'], 'f_2')
+  })
+
+  it('registerFont disambiguates two files that derive the same family', () => {
+    const design = { ...defaultDesign() }
+    const first = DesignManager.registerFont(design, 'Lato Bold.woff2', 'f_1')
+    const second = DesignManager.registerFont(first, 'Lato-Bold.woff2', 'f_2')
+    // both fonts stay reachable: the second registration gets its own family
+    assert.equal(first.fontAssets?.['Lato-Bold'], 'f_1')
+    assert.equal(second.fontAssets?.['Lato-Bold'], 'f_1')
+    assert.equal(second.fontAssets?.['Lato-Bold-2'], 'f_2')
+    assert.deepEqual(second.font.families['Lato-Bold-2'], ['Lato-Bold-2'])
+  })
+
+  it('registerFont keeps the family when the same asset re-registers', () => {
+    const design = { ...defaultDesign() }
+    const first = DesignManager.registerFont(design, 'Lato-Bold.woff2', 'f_1')
+    const again = DesignManager.registerFont(first, 'Lato Bold.woff2', 'f_1')
+    assert.equal(again.fontAssets?.['Lato-Bold'], 'f_1')
+    assert.equal(again.fontAssets?.['Lato-Bold-2'], undefined)
   })
 
   it('registerFont drops a family that sanitizes away and a hostile asset id', () => {

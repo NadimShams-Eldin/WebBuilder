@@ -95,6 +95,36 @@ describe('design store: editStep propagation', () => {
     )
   })
 
+  it('propagates a step edit across pages and to every tagged prop', () => {
+    const project = createProject('اختبار')
+    let first = createNode('button', 'b_1')
+    first.style = { padding: '1rem', gap: '1rem' }
+    first = attachTokens(defaultDesign(), first)
+    let second = createNode('button', 'b_2')
+    second.style = { padding: '1rem' }
+    second = attachTokens(defaultDesign(), second)
+    project.pages[0].root.children = [{ ...first, id: 'n1' }]
+    project.pages.push({
+      id: 'p2',
+      name: 'Home 2',
+      slug: 'index-2',
+      root: { ...second, id: 'n2' },
+    })
+    useEditorStore.setState({ project, activePageId: project.pages[0]?.id ?? null })
+    designStore.editStep('space', '4', '2rem')
+
+    const after = useEditorStore.getState().project
+    const nodeOne = after.pages[0].root.children.find((c: any) => c.id === 'n1')
+    const nodeTwo = after.pages[1].root
+    // both pages' tagged nodes followed the step
+    assert.equal(nodeOne?.style.padding, '2rem', 'page-1 padding followed')
+    assert.equal(nodeTwo?.style.padding, '2rem', 'page-2 padding followed')
+    // every tagged prop on the node followed, not just the first
+    assert.equal(nodeOne?.style.gap, '2rem', 'page-1 gap followed too')
+    // the project survived the edit and carries the new design
+    assert.equal(after.design?.space['4'], '2rem')
+  })
+
   it('drops a font asset registration whose asset id is not a safe id', () => {
     const before = useDesignStore.getState().design.fontAssets
     designStore.registerFontAsset('sans', 'bad id!')

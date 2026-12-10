@@ -97,6 +97,17 @@ export function sanitizeCssValue(prop: string, value: string | number): string |
   return text
 }
 
+/** A design step value, checked the way its kind demands: a color shade is a
+ *  color value (the shade name is not a CSS prop, so the color allowlist would
+ *  never run), any other kind is checked against its token name. */
+export function sanitizeDesignStep(
+  kind: string,
+  name: string,
+  value: string | number,
+): string | null {
+  return sanitizeCssValue(kind === 'color' ? 'color' : name, value)
+}
+
 export function sanitizeHref(value: string): string {
   const text = stripControl(value).trim()
   if (!text) return '#'

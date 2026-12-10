@@ -153,7 +153,7 @@ export const en: Record<string, string> = {
   'publish.openEditor': 'Open in editor',
   'publish.viewerHint': 'A site published from Qitma',
   'assets.label': 'Assets',
-  'assets.upload': 'Upload image',
+  'assets.upload': 'Upload file',
   'assets.empty': 'No assets yet. Upload an image to add it to the project library.',
   'assets.none': 'No asset',
   'assets.custom': 'Custom URL',

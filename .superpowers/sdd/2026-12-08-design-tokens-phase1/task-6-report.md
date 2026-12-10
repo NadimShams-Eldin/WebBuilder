@@ -76,7 +76,53 @@ Note: `npm install` was re-run mid-session because node_modules had been left
 partially wiped (`@playwright/test` missing); the restore is legitimate and
 `package-lock.json` reflects it.
 
-## Review verdict (controller-run, 2026-12-10)
+## Fix wave (2026-12-10, after the review verdict)
+
+The replacement read-only reviewer — written off as unreachable — completed
+after the controller's own review and returned **NEEDS FIXES** with a Critical
+the controller's pass had missed. The controller's earlier APPROVE is retracted;
+the wave below is the real outcome. All fixes were driven by a failing test or a
+probe first, and all gates were re-run on the final tree by the controller.
+
+1. **Critical — a step edit was silently dropped on every multi-page project.**
+   `editStep` looped `for (const page of project.pages)` while scanning every
+   page's nodes, then wrote each with the iterated page's id;
+   `updateNodeInProject` returns null for a node that is not on that page, so
+   the accumulator went permanently null and the persist was never reached.
+   Single-page projects were unaffected — which is why the unit tests and the
+   E2E seed were green. Fixed with one scan (`eachNodeWithPage`), the node's own
+   page id, and a guarded nullable. The controller's RED test (two pages, tagged
+   nodes on both, plus a two-prop node) failed before and passes after.
+2. **Critical — undo/redo/import/demo desynced the design store.** The project
+   was replaced without re-seeding `useDesignStore`, so the panel could display
+   and re-write a design the project no longer had. `syncDesignFromProject` now
+   runs at all five replacement points in `storeProject.ts`.
+3. **The panel lied about the design.** The step inputs reset to hardcoded
+   defaults after an edit, so a second click reverted the design. The buffers
+   now load the selected step's stored value and read back from the store after
+   every apply.
+4. **Only the first tagged prop per node propagated.** All matching props now
+   follow, in one update per node.
+5. **DesignPanel was 315 lines** with four near-duplicate step sections —
+   extracted `DesignPanelSections.tsx` (StepSection + ColorSection).
+6. **The E2E seed hid the Critical.** The seed is now two pages and a fifth
+   test pins cross-page propagation.
+7. **`cssFamilyName` collided two file names onto one family** — a second
+   registration appends a counter so the first font stays reachable.
+8. **Hardening:** the token-signal key is gated on `isAllowedCssProp` (a signal
+   can no longer park on a property the renderer never emits); design color
+   values are validated as colors on all three paths (new `sanitizeDesignStep`
+   helper); the quick chips moved outside the wrapping label (their text was
+   joining the control's accessible name); the duplicated `sanitizeId` (without
+   the length cap) replaced by the shared import; the upload copy corrected to
+   "رفع ملف" / "Upload file" now that fonts are accepted; the coalesce window
+   resets on design edits so one undo cannot swallow a keystroke with them; an
+   empty-parts design head no longer leaves a bare newline.
+
+Gates on the final tree, controller-run: unit suite green, E2E 74/74 (73 + the
+new cross-page test), lint clean, tsc 0, prettier clean, csp in sync, build ok.
+
+## Review verdict (controller-run, 2026-12-10) — SUPERSEDED by the fix wave above
 
 **APPROVE with one recorded Low finding.** The two dispatched read-only reviewers never returned a verdict (the first session unreachable, the replacement silent past 35 minutes), so the controller ran the review with the same axes rather than block the chain.
 

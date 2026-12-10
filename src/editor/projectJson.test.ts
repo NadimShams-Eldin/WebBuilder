@@ -150,6 +150,79 @@ describe('project json', () => {
     assert.equal(parsed.project.pages[0].root.children[0].tokens, undefined) // كل المراجع باطلة
   })
 
+  it('drops a token signal whose key is not a css property the renderer emits', () => {
+    const raw = JSON.stringify({
+      id: 'prj',
+      name: 'x',
+      theme: { direction: 'rtl' },
+      pages: [
+        {
+          id: 'p',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            children: [
+              {
+                id: 'c1',
+                type: 'button',
+                name: 'زر',
+                props: {},
+                style: {},
+                animation: null,
+                tokens: { mozBinding: 'space-4', padding: 'space-4' },
+                children: [],
+              },
+            ],
+          },
+        },
+      ],
+    })
+    const parsed = parseProjectJson(raw)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    // the allowlisted key survives; a propagation must never be able to inject
+    // a property the renderer does not emit
+    assert.deepEqual(parsed.project.pages[0].root.children[0].tokens, { padding: 'space-4' })
+  })
+
+  it('drops a design color shade whose value is not a color', () => {
+    const raw = JSON.stringify({
+      id: 'prj',
+      name: 'x',
+      theme: { direction: 'rtl' },
+      design: { color: { 'red-500': 'not-a-color', 'ok-500': '#3b82f6' } },
+      pages: [
+        {
+          id: 'p',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            children: [],
+          },
+        },
+      ],
+    })
+    const parsed = parseProjectJson(raw)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    const design = parsed.project.design || defaultDesign()
+    // the shade name is not a css prop, so the value is checked AS a color
+    assert.equal(design.color['ok-500'], '#3b82f6')
+    assert.equal(design.color['red-500'], undefined)
+  })
+
   it('carries fontAssets through the sanitizer and drops hostile entries', () => {
     const raw = JSON.stringify({
       id: 'prj',

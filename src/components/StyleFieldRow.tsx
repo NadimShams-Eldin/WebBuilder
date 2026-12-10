@@ -20,7 +20,7 @@ export function StyleFieldRow({
   const { t } = useI18n()
   const unit = splitLength(value).unit || 'px'
   return (
-    <div key={field.prop} className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1">
       <label className="flex flex-col gap-1">
         <span className="text-xs text-neutral-500 dark:text-neutral-400">{t(field.labelKey)}</span>
         <div className="flex items-start gap-1">
@@ -55,21 +55,23 @@ export function StyleFieldRow({
             </select>
           ) : null}
         </div>
-        {field.quick?.length ? (
-          <div className="flex flex-wrap gap-1">
-            {field.quick.map((candidate) => (
-              <button
-                key={candidate}
-                type="button"
-                onClick={() => onChange(candidate)}
-                className={QUICK_CLASS}
-              >
-                {candidate}
-              </button>
-            ))}
-          </div>
-        ) : null}
       </label>
+      {/* The quick chips stay OUTSIDE the label: inside it their text would
+          join the control's accessible name. */}
+      {field.quick?.length ? (
+        <div className="flex flex-wrap gap-1">
+          {field.quick.map((candidate) => (
+            <button
+              key={candidate}
+              type="button"
+              onClick={() => onChange(candidate)}
+              className={QUICK_CLASS}
+            >
+              {candidate}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }

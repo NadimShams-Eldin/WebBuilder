@@ -1,5 +1,5 @@
 import type { Design, DesignKind } from '../editor/designTokens.ts'
-import { sanitizeCssValue } from '../editor/sanitize.ts'
+import { sanitizeDesignStep, sanitizeId } from '../editor/sanitize.ts'
 
 /** Add a color with its shades to a design. */
 export function addColor(design: Design, name: string, shades: Record<string, string>): Design {
@@ -67,9 +67,18 @@ function cssFamilyName(family: string): string {
 /** Register a font asset under a family name: the asset feeds the family's
  *  stack, and the family is created (as itself) when it does not exist yet. */
 export function registerFont(design: Design, family: string, assetId: string): Design {
-  const safeFamily = sanitizeId(cssFamilyName(family))
+  const base = sanitizeId(cssFamilyName(family))
   const safeAssetId = sanitizeId(assetId)
-  if (!safeFamily || !safeAssetId) return design
+  if (!base || !safeAssetId) return design
+  // Two file names can derive the same family (Lato Bold vs Lato-Bold): a
+  // second registration appends a counter so the first font stays reachable in
+  // the head instead of being silently overwritten.
+  let safeFamily = base
+  let counter = 2
+  while (design.fontAssets?.[safeFamily] && design.fontAssets[safeFamily] !== safeAssetId) {
+    safeFamily = `${base}-${counter}`
+    counter += 1
+  }
   const newFontAssets: Design['fontAssets'] = {
     ...(design.fontAssets ?? {}),
     [safeFamily]: safeAssetId,
@@ -99,7 +108,7 @@ export function editStep(
   // check legal.
   if ((kind as string) === 'font') return design
   const safeName = sanitizeId(name)
-  const safeValue = safeName ? sanitizeCssValue(safeName, value) : null
+  const safeValue = safeName ? sanitizeDesignStep(kind, safeName, value) : null
   if (!safeName || safeValue === null) return design
   // Map kind to its concrete record type
   const kindMap: Record<Exclude<DesignKind, 'font'>, Record<string, string>> = {
@@ -116,12 +125,4 @@ export function editStep(
     ...design,
     [kind]: newMap,
   }
-}
-
-function sanitizeId(value: unknown): string {
-  if (typeof value !== 'string') return ''
-  const text = value.trim()
-  if (!text) return ''
-  const safeId = /^[\p{L}\p{N}_.-]+$/u.test(text)
-  return safeId ? text : ''
 }
