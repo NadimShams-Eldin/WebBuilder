@@ -1,0 +1,173 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { defaultDesign } from './designTokens.ts'
+import type { StyleField } from './propertyFields.ts'
+import * as Chips from './designChips.ts'
+
+const design = defaultDesign()
+
+const padding: StyleField = {
+  prop: 'padding',
+  labelKey: 'style.padding',
+  kind: 'text',
+  unit: true,
+  tokenKind: 'space',
+  quick: ['0', '4px', '8px', '16px', '24px', '32px'],
+}
+
+const maxWidth: StyleField = {
+  prop: 'maxWidth',
+  labelKey: 'style.maxWidth',
+  kind: 'text',
+  unit: true,
+  quick: ['480px', '768px', '1200px'],
+}
+
+const borderRadius: StyleField = {
+  prop: 'borderRadius',
+  labelKey: 'style.borderRadius',
+  kind: 'text',
+  unit: true,
+  tokenKind: 'radius',
+  quick: ['0', '4px', '8px', '16px', '9999px'],
+}
+
+const fontWeight: StyleField = {
+  prop: 'fontWeight',
+  labelKey: 'style.fontWeight',
+  kind: 'text',
+  quick: ['400', '500', '600', '700'],
+}
+
+const fontFamily: StyleField = {
+  prop: 'fontFamily',
+  labelKey: 'style.fontFamily',
+  kind: 'text',
+  tokenKind: 'font',
+  quick: [],
+}
+
+describe('design chips', () => {
+  it('renders the scale steps in the field unit around the current value', () => {
+    const chips = Chips.chipsForField(padding, design, '16px')
+    const labels = chips.map((chip) => chip.label)
+    assert.ok(labels.includes('12px'), 'the step below the current value')
+    assert.ok(labels.includes('16px'), 'the current step')
+    assert.ok(labels.includes('20px'), 'the step above the current value')
+    assert.ok(labels.includes('24px'), 'the second neighbour')
+    // the semantic extra survives, and a value no scale carries does not appear
+    assert.ok(labels.includes('0'), 'the zero extra')
+    assert.ok(!labels.includes('100%'), 'no invented value')
+    // writing a chip writes the same value the label shows
+    const sixteen = chips.find((chip) => chip.label === '16px')
+    assert.equal(sixteen?.value, '16px')
+  })
+
+  it('falls back to the scale own unit at the low window without a current value', () => {
+    const chips = Chips.chipsForField(padding, design)
+    const labels = chips.map((chip) => chip.label)
+    assert.ok(labels.includes('0.25rem'), 'the first step in rem')
+    assert.ok(labels.includes('1rem'), 'the fourth step in rem')
+    assert.ok(!labels.includes('12px'), 'no px without a field unit')
+    assert.ok(labels.includes('0'), 'the zero extra still there')
+  })
+
+  it('leaves a field outside the token vocabulary to its static list, in order', () => {
+    const chips = Chips.chipsForField(maxWidth, design, '480px')
+    assert.deepEqual(
+      chips.map((chip) => chip.label),
+      ['480px', '768px', '1200px'],
+    )
+  })
+
+  it('keeps the semantic extras the scale does not carry', () => {
+    const chips = Chips.chipsForField(borderRadius, design, '8px')
+    const labels = chips.map((chip) => chip.label)
+    assert.ok(labels.includes('9999px'), 'the pill radius survives')
+    assert.ok(labels.includes('0'), 'the zero extra')
+    assert.ok(labels.includes('8px'), 'the current step')
+    // no duplicate: a scale value the static list also carries appears once
+    assert.equal(labels.filter((label) => label === '8px').length, 1)
+  })
+
+  it('leaves a field without a token kind to its static list, in order', () => {
+    const chips = Chips.chipsForField(fontWeight, design)
+    assert.deepEqual(
+      chips.map((chip) => chip.label),
+      ['400', '500', '600', '700'],
+    )
+  })
+
+  it('labels a font chip with the family name and writes the whole stack', () => {
+    const chips = Chips.chipsForField(fontFamily, design)
+    const sans = chips.find((chip) => chip.label === 'sans')
+    assert.ok(sans, 'a chip named sans')
+    assert.equal(
+      sans?.value,
+      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
+    )
+    const serif = chips.find((chip) => chip.label === 'serif')
+    assert.equal(serif?.value, 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif')
+  })
+
+  it('never returns more than ten chips', () => {
+    for (const field of [padding, maxWidth, fontFamily, fontWeight]) {
+      assert.ok(Chips.chipsForField(field, design, '16px').length <= 10)
+    }
+  })
+})
+
+describe('design chips: badge token', () => {
+  it('prefers the node signal over a value match', () => {
+    const node = {
+      id: 'n1',
+      type: 'button' as const,
+      name: 'b1',
+      props: {},
+      style: { padding: '2rem' },
+      tokens: { padding: 'space-4' },
+      animation: null,
+      interactions: [],
+      children: [],
+    }
+    assert.equal(Chips.resolveFieldToken(design, node, padding, '2rem'), 'space-4')
+  })
+
+  it('falls back to a value match when the node carries no signal', () => {
+    assert.equal(Chips.resolveFieldToken(design, null, padding, '1rem'), 'space-4')
+  })
+
+  it('has no token for an off-scale value', () => {
+    assert.equal(Chips.resolveFieldToken(design, null, padding, '3px'), undefined)
+  })
+
+  it('ignores a signal whose ref does not resolve', () => {
+    const node = {
+      id: 'n2',
+      type: 'button' as const,
+      name: 'b2',
+      props: {},
+      style: { padding: '1rem' },
+      tokens: { padding: 'space-evil' },
+      animation: null,
+      interactions: [],
+      children: [],
+    }
+    assert.equal(Chips.resolveFieldToken(design, node, padding, '1rem'), 'space-4')
+  })
+})
+
+describe('design chips: smart write', () => {
+  it('snaps a value inside the tolerance to its step', () => {
+    assert.equal(Chips.applyFieldWrite(design, padding, '16.5px'), '16px')
+  })
+
+  it('keeps a value outside the tolerance as typed', () => {
+    assert.equal(Chips.applyFieldWrite(design, padding, '99rem'), '99rem')
+  })
+
+  it('passes a non-length value through untouched', () => {
+    assert.equal(Chips.applyFieldWrite(design, padding, 'auto'), 'auto')
+    assert.equal(Chips.applyFieldWrite(design, fontWeight, '650'), '650')
+  })
+})

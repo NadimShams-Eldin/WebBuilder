@@ -22,4 +22,6 @@ export type StyleField = {
   optionKeys?: Array<{ value: string; labelKey?: string }>
   unit?: boolean
   quick?: string[]
+  /** The design scale this field's values come from, when it has one. */
+  tokenKind?: import('./designTokens.ts').DesignKind
 }
