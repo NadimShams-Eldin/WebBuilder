@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react'
 import { useI18n } from '../editor/useI18n.ts'
 import { useEditorStore } from '../editor/store.ts'
 import { useDesignStore } from '../editor/designStore.ts'
-import { addColor, editStep, registerFont } from '../components/designManagerModel.ts'
-import { ALLOWED_ASSET_TYPES } from '../editor/assets.ts'
+import { addColor, registerFont } from '../components/designManagerModel.ts'
 
 /** Panel for the visual design tokens manager — shows as a new tab in the left panel. */
 export function DesignPanel() {
@@ -11,6 +10,9 @@ export function DesignPanel() {
   const design = useDesignStore((s) => s.design)
   const setDesign = useDesignStore((s) => s.setDesign)
   const project = useEditorStore((s) => s.project)
+  // step edits go through the store action: it propagates the new value to
+  // every node carrying the token signal and persists with the project
+  const editDesignStep = useDesignStore((s) => s.editStep)
 
   // ---------- Colors ----------
   const [colorName, setColorName] = useState('')
@@ -33,8 +35,7 @@ export function DesignPanel() {
 
   const handleEditSpace = () => {
     if (!spaceStep) return
-    const newDesign = editStep(design, 'space', spaceStep, spaceValue)
-    setDesign(newDesign)
+    editDesignStep('space', spaceStep, spaceValue)
     setSpaceStep('4')
     setSpaceValue('1rem')
   }
@@ -45,8 +46,7 @@ export function DesignPanel() {
 
   const handleEditSize = () => {
     if (!sizeStep) return
-    const newDesign = editStep(design, 'size', sizeStep, sizeValue)
-    setDesign(newDesign)
+    editDesignStep('size', sizeStep, sizeValue)
     setSizeStep('96')
     setSizeValue('24rem')
   }
@@ -57,8 +57,7 @@ export function DesignPanel() {
 
   const handleEditRadius = () => {
     if (!radiusStep) return
-    const newDesign = editStep(design, 'radius', radiusStep, radiusValue)
-    setDesign(newDesign)
+    editDesignStep('radius', radiusStep, radiusValue)
     setRadiusStep('lg')
     setRadiusValue('0.5rem')
   }
@@ -69,13 +68,15 @@ export function DesignPanel() {
   const availableFonts = useMemo(() => {
     if (!project) return []
     return (project.assets ?? [])
-      .filter((a) => ALLOWED_ASSET_TYPES.includes(a.mimeType as any))
+      .filter((a) => a.mimeType === 'font/woff2' || a.mimeType === 'font/woff')
       .map((a) => ({ id: a.id, name: a.name }))
   }, [project])
 
   const handleRegisterFont = () => {
     if (!fontAssetId) return
-    const newDesign = registerFont(design, fontAssetId)
+    const font = availableFonts.find((candidate) => candidate.id === fontAssetId)
+    if (!font) return
+    const newDesign = registerFont(design, font.name, font.id)
     setDesign(newDesign)
     setFontAssetId('')
   }
@@ -86,8 +87,7 @@ export function DesignPanel() {
 
   const handleEditScreen = () => {
     if (!screenStep) return
-    const newDesign = editStep(design, 'screen', screenStep, screenValue)
-    setDesign(newDesign)
+    editDesignStep('screen', screenStep, screenValue)
     setScreenStep('sm')
     setScreenValue('640px')
   }
@@ -158,6 +158,7 @@ export function DesignPanel() {
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
           {t('design.spaceStep')}:
           <select
+            aria-label={t('design.spaceStep')}
             value={spaceStep}
             onChange={(e) => setSpaceStep(e.target.value)}
             className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-24"
@@ -172,10 +173,11 @@ export function DesignPanel() {
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
           {t('design.spaceValue')}:
           <input
+            aria-label={t('design.spaceValue')}
             value={spaceValue}
             onChange={(e) => setSpaceValue(e.target.value)}
             className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-32"
-            type="number"
+            type="text"
           />
         </p>
         <button
@@ -194,6 +196,7 @@ export function DesignPanel() {
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
           {t('design.sizeStep')}:
           <select
+            aria-label={t('design.sizeStep')}
             value={sizeStep}
             onChange={(e) => setSizeStep(e.target.value)}
             className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-24"
@@ -207,10 +210,11 @@ export function DesignPanel() {
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
           {t('design.sizeValue')}:
           <input
+            aria-label={t('design.sizeValue')}
             value={sizeValue}
             onChange={(e) => setSizeValue(e.target.value)}
             className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-32"
-            type="number"
+            type="text"
           />
         </p>
         <button
@@ -261,6 +265,7 @@ export function DesignPanel() {
         <p className="text-xs text-neutral-500 dark:text-neutral-300 mb-2">
           {t('design.radiusStep')}:
           <select
+            aria-label={t('design.radiusStep')}
             value={radiusStep}
             onChange={(e) => setRadiusStep(e.target.value)}
             className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-24"
@@ -274,10 +279,11 @@ export function DesignPanel() {
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
           {t('design.radiusValue')}:
           <input
+            aria-label={t('design.radiusValue')}
             value={radiusValue}
             onChange={(e) => setRadiusValue(e.target.value)}
             className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-32"
-            type="number"
+            type="text"
             step="0.1"
           />
         </p>
@@ -297,6 +303,7 @@ export function DesignPanel() {
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
           {t('design.screenStep')}:
           <select
+            aria-label={t('design.screenStep')}
             value={screenStep}
             onChange={(e) => setScreenStep(e.target.value)}
             className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-24"
@@ -310,6 +317,7 @@ export function DesignPanel() {
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
           {t('design.screenValue')}:
           <input
+            aria-label={t('design.screenValue')}
             value={screenValue}
             onChange={(e) => setScreenValue(e.target.value)}
             className="ml-2 rounded border border-neutral-300 p-1 dark:border-neutral-600 w-32"

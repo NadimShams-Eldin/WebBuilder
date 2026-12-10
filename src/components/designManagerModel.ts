@@ -53,15 +53,35 @@ export function removeStep(design: Design, kind: string, name: string): Design {
   }
 }
 
-/** Register a font asset into a design. */
-export function registerFont(design: Design, assetId: string): Design {
+/** A family name that survives the CSS font-family sanitizer: the registration
+ *  starts from the asset's file name (Lato-Bold.woff2), so the extension is
+ *  dropped and the characters the sanitizer rejects (the dot among them)
+ *  become hyphens — otherwise the head emits nothing for the family. */
+function cssFamilyName(family: string): string {
+  return family
+    .replace(/\.[^./]+$/, '')
+    .replace(/[^\p{L}\p{N}_-]+/gu, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+/** Register a font asset under a family name: the asset feeds the family's
+ *  stack, and the family is created (as itself) when it does not exist yet. */
+export function registerFont(design: Design, family: string, assetId: string): Design {
+  const safeFamily = sanitizeId(cssFamilyName(family))
   const safeAssetId = sanitizeId(assetId)
-  if (!safeAssetId) return design
-  const newFontAssets: Design['fontAssets'] = { ...(design.fontAssets ?? {}) }
-  newFontAssets[safeAssetId] = safeAssetId
+  if (!safeFamily || !safeAssetId) return design
+  const newFontAssets: Design['fontAssets'] = {
+    ...(design.fontAssets ?? {}),
+    [safeFamily]: safeAssetId,
+  }
+  const families = { ...design.font.families }
+  if (!Array.isArray(families[safeFamily]) || families[safeFamily].length === 0) {
+    families[safeFamily] = [safeFamily]
+  }
   return {
     ...design,
     fontAssets: newFontAssets,
+    font: { families },
   }
 }
 

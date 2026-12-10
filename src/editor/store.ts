@@ -84,6 +84,10 @@ export type EditorState = {
   theme: EditorTheme
   locale: Locale
   setProject: (project: Project) => void
+  /** Writes a project produced by the design store through the same save path
+   *  as every other project mutation, so design edits persist with the
+   *  project (localStorage, export and share all read this one object). */
+  persistDesignProject: (project: Project) => void
   setSelectedId: (id: string | null) => void
   setActivePage: (pageId: string) => void
   setPaletteOpen: (open: boolean) => void
@@ -246,6 +250,10 @@ export const useEditorStore = create<EditorState>((set, get) => {
         coalesce = null
       },
     }),
+    persistDesignProject: (project: Project) => {
+      set({ project })
+      persistProject({ project, activePageId: get().activePageId })
+    },
     project: initialProject,
     projectTrusted: persisted ? persisted.trusted === true : true,
     selectedId: null,

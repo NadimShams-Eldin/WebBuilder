@@ -1,115 +1,228 @@
 import { test, expect, type Page } from '@playwright/test'
 
-/** Get the canvas iframe */
-function canvas(page) {
-  return page.frameLocator('iframe')
+/** End-to-end proof that the design tokens work in the running app: a value
+ *  written in the inspector attaches its token signal, editing the step in the
+ *  visual manager propagates to the tagged node only, a color added in the
+ *  manager survives a reload, a registered font asset emits a face rule in the
+ *  page head, and a default design emits no head at all. */
+
+const STORAGE_KEY = 'qitma-project'
+const storedProject = (page: Page) => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)
+
+const canvas = (page: Page) => page.frameLocator('iframe')
+
+/** The computed paddings of every button in the canvas document. */
+async function buttonPaddings(page: Page): Promise<string[]> {
+  return canvas(page)
+    .locator('button')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).padding))
 }
 
-/** Select a row in the outline tree by its visible label. */
-async function selectInTree(page, label) {
-  await page.getByRole('button', { name: 'layers' }).click()
-  await page.getByRole('button', { name: label }).last().click()
-  await page.getByRole('button', { name: 'cut', exact: true }).click()
+/** The markup of the canvas document's head: the main stylesheet is linked in
+ *  preview, so the design head is one of several style elements inside it. */
+const canvasHead = (page: Page) => canvas(page).locator('head').innerHTML()
+
+async function enterPreview(page: Page) {
+  await page.getByRole('button', { name: 'معاينة حية' }).first().click()
+  await expect(page.getByRole('button', { name: 'العودة للتحرير' }).first()).toBeVisible()
 }
 
-/** Open the live preview mode. */
-async function enterPreview(page) {
-  await page.getByRole('button', { name: 'Live Preview' }).first().click()
-  await expect(page.getByRole('button', { name: 'Back to Editing' }).first()).toBeVisible()
+/** Seed a project with one container holding two plain buttons: b1 will have
+ *  its padding written on-scale (a token signal attaches), b2 off-scale
+ *  (no signal, so a step edit must not touch it). */
+async function seedTwoButtons(page: Page) {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.evaluate(() => {
+    const project = {
+      id: 'prj-design',
+      name: 'تصميم',
+      version: 1,
+      language: 'ar',
+      theme: {
+        fontFamily: 'sans-serif',
+        backgroundColor: '#fff',
+        textColor: '#000',
+        direction: 'rtl',
+      },
+      pages: [
+        {
+          id: 'p1',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: { display: 'flex', gap: '8px' },
+            animation: null,
+            interactions: [],
+            children: [
+              {
+                id: 'b1',
+                type: 'button',
+                name: 'b1',
+                props: { text: 'أول' },
+                style: {},
+                animation: null,
+                interactions: [],
+                children: [],
+              },
+              {
+                id: 'b2',
+                type: 'button',
+                name: 'b2',
+                props: { text: 'ثانٍ' },
+                style: {},
+                animation: null,
+                interactions: [],
+                children: [],
+              },
+            ],
+          },
+        },
+      ],
+      assets: [],
+      components: [],
+    }
+    localStorage.setItem(
+      'qitma-project',
+      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+    )
+  })
+  await page.reload()
+  await expect(page.locator('iframe').first()).toBeVisible()
 }
 
-/** Open the design tokens panel (left-panel tab). */
-async function openDesignPanel(page) {
-  // Click the design tokens tab
-  await page.getByRole('button', { name: 'Design Tokens' }).click()
+/** The style of a seeded node as persisted, or null when it is not found. */
+async function nodeStyleOf(page: Page, qid: string) {
+  return page.evaluate((id) => {
+    const raw = localStorage.getItem('qitma-project')
+    if (!raw) return null
+    const walk = (node: {
+      id?: string
+      style?: Record<string, string>
+      children?: unknown[]
+    }): Record<string, string> | null => {
+      if (node.id === id) return node.style ?? null
+      for (const child of node.children ?? []) {
+        const found = walk(child as never)
+        if (found) return found
+      }
+      return null
+    }
+    return walk(JSON.parse(raw).project.pages[0].root)
+  }, qid)
 }
 
-/** Set a spacing step value. */
-async function setSpacingStep(page, step, value) {
-  await page.getByRole('select', { name: 'Spacing Step' }).selectOption(step)
-  await page.getByRole('input', { name: 'Value' }).fill(value)
-  await page.getByRole('button', { name: 'Edit' }).click()
+/** Select a node through the layer tree. The canvas keeps a floating selection
+ *  toolbar over the selected node, which can overlap a sibling and swallow a
+ *  sibling click; the tree rows are plain buttons in the app shell. The panel
+ *  header is the proof the selection landed on the intended node. */
+async function selectNode(page: Page, qid: string) {
+  await page.getByRole('button', { name: 'الطبقات' }).click()
+  await page.getByRole('button', { name: `B ${qid}`, exact: true }).click()
+  await expect(page.getByText(new RegExp(`^${qid} · `))).toBeVisible()
 }
 
-test.beforeEach(async ({ page, }) => {
-  // Switch to English locale to avoid Arabic encoding issues
-  try {
-    await page.evaluate(() => {
-      // @ts-ignore - store method
-      const store = (window as any).qitmaStore || {}
-      if (store.setLocale) store.setLocale('en')
-    })
-  } catch { /* ignore */ }
+test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => localStorage.clear())
   await page.reload()
-  await expect(page.locator('iframe').first()).toBeVisible()
 })
 
-test('editing a spacing step propagates to token-carrying node, untagged node keeps its value', async ({ page }) => {
-  openDesignPanel(page)
+test('a spacing step edit propagates to the tagged node only', async ({ page }) => {
+  await seedTwoButtons(page)
 
-  // Set spacing step '4' to '2rem' - this should propagate to nodes tagged with 'space-4'
-  await setSpacingStep(page, '4', '2rem')
+  // b1: padding exactly on the space-4 step (1rem) — a signal attaches
+  await selectNode(page, 'b1')
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+  await page.getByRole('textbox', { name: 'الحشو' }).fill('1rem')
+  await expect.poll(async () => (await nodeStyleOf(page, 'b1'))?.padding).toBe('1rem')
 
-  // Wait a moment for propagation
-  await page.waitForTimeout(500)
+  // b2: padding off-scale (3px) — no signal
+  await selectNode(page, 'b2')
+  await page.getByRole('textbox', { name: 'الحشو' }).fill('3px')
+  await expect.poll(async () => (await nodeStyleOf(page, 'b2'))?.padding).toBe('3px')
 
-  // Enter preview to check canvas rendering
+  // edit the step in the design manager
+  await page.getByRole('button', { name: 'الرموز التصميمية' }).click()
+  await page.getByRole('combobox', { name: 'خطوة المسافة' }).selectOption('4')
+  await page.getByRole('textbox', { name: 'قيمة المسافة' }).fill('2rem')
+  await page.getByRole('button', { name: 'تعديل' }).first().click()
+
   await enterPreview(page)
-
-  // The canvas should show the new spacing value '2rem' on nodes that had the signal
-  // and the old value '1rem' on untagged nodes
-  const body = canvas(page).locator('body')
-  const text = await body.textContent()
-  // Check that the new value appears somewhere in the canvas
-  expect(text?.includes('2rem')).toBe(true)
-  // The old value should still appear on untagged nodes
-  expect(text?.includes('1rem')).toBe(true)
+  // the canvas document rebuild is debounced, so the rendered page lags the
+  // store by up to ~800ms: wait for the rendered result, not a timeout
+  await expect
+    .poll(
+      async () => {
+        const paddings = await buttonPaddings(page)
+        return paddings.includes('32px') && paddings.includes('3px')
+      },
+      { timeout: 5000 },
+    )
+    .toBe(true)
+  const paddings = await buttonPaddings(page)
+  expect(paddings).toContain('32px') // the tagged node followed the step
+  expect(paddings).toContain('3px') // the untagged node kept its value
 })
 
-test('design survives a reload (localStorage) - token signals persisted', async ({ page }) => {
-  openDesignPanel(page)
-  await page.getByRole('input', { name: 'Color Name' }).fill('mycolor')
-  await page.getByRole('select', { name: 'Shade' }).selectOption('500')
-  await page.getByRole('input', { name: 'Color Value' }).fill('#3b82f6')
-  await page.getByRole('button', { name: 'Add' }).click()
+test('a color added in the manager survives a reload', async ({ page }) => {
+  await seedTwoButtons(page)
+  await selectNode(page, 'b1')
+  await page.getByRole('button', { name: 'الرموز التصميمية' }).click()
 
-  // Reload the page - design should persist
+  await page.getByRole('textbox', { name: 'اسم اللون' }).fill('mycolor')
+  await page.locator('input[type="color"]').fill('#3b82f6')
+  await page.getByRole('button', { name: 'إضافة' }).click()
+
+  // the design lives in the project object, so it persists with the autosave
+  await expect.poll(async () => (await storedProject(page)) ?? '').toContain('mycolor-500')
+
   await page.reload()
-  await expect(page.locator('iframe').first()).toBeVisible()
-
-  // Check that the design tokens panel still has the color
-  openDesignPanel(page)
-  // The color should still be there
-  await expect(page.getByText('mycolor')).toBeVisible()
+  const stored = await storedProject(page)
+  expect(stored).toContain('mycolor-500')
+  expect(stored).toContain('#3b82f6')
 })
 
-test('exported ZIP stylesheet carries @font-face when a font asset is registered', async ({ page }) => {
-  openDesignPanel(page)
+test('a registered font asset emits a face rule in the page head', async ({ page }) => {
+  await seedTwoButtons(page)
 
-  // Note: Real font file upload is infeasible in E2E.
-  // The unit tests already verify font head emission.
-  // We verify the export path reaches the render head by checking the ZIP
+  // upload a font asset through the assets tab of the right panel (the bytes
+  // are synthetic — what is pinned here is the face rule, not a real font)
+  await page.getByRole('button', { name: 'الأصول', exact: true }).click()
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByText('رفع صورة', { exact: true }).click()
+  const picker = await chooser
+  await picker.setFiles({
+    name: 'test.woff2',
+    mimeType: 'font/woff2',
+    buffer: Buffer.from('wOFF2-synthetic'),
+  })
+  await expect(page.getByText('test.woff2')).toBeVisible()
 
-  // Open the file menu and export
-  await page.getByRole('button', { name: 'File' }).click()
-  await page.getByRole('menu').getByRole('menuitem', { name: 'Export Web' }).click()
+  // register it in the design manager and read the head in the preview
+  await selectNode(page, 'b1')
+  await page.getByRole('button', { name: 'الرموز التصميمية' }).click()
+  await page.getByRole('radio', { name: 'test.woff2' }).check()
+  await page.getByRole('button', { name: 'تسجيل' }).click()
 
-  // Wait for download
-  const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Back to Editing' }).click()
+  await enterPreview(page)
+  // the canvas document rebuild is debounced: wait for the rebuilt head
+  await expect.poll(async () => canvasHead(page), { timeout: 5000 }).toContain('@font-face')
+  const head = await canvasHead(page)
+  expect(head).toContain('data:font/woff2;base64,')
+  expect(head).toContain('font-family: test') // the family derived from the file name
+})
 
-  const file = await download
-  const stream = await file.createReadStream()
-  const chunks = []
-  for await (const chunk of stream) chunks.push(chunk as Buffer)
-  const bytes = Buffer.concat(chunks)
-
-  // The ZIP should start with PK magic bytes
-  expect(bytes.subarray(0, 2).toString('latin1')).toBe('PK')
-
-  // Note: Without a real font upload, @font-face won't be in the exported CSS.
-  // This is expected per the controller ruling: "if a real font file upload is infeasible in E2E,
-  // pin the head emission through the unit tests already committed and say so in the report"
+test('a default design emits no head', async ({ page }) => {
+  await seedTwoButtons(page)
+  await enterPreview(page)
+  // read the head only after the preview document has rebuilt with the page
+  await expect(canvas(page).locator('[data-qid="b1"]')).toBeVisible({ timeout: 5000 })
+  const head = await canvasHead(page)
+  expect(head).not.toContain('@font-face')
+  expect(head).not.toContain(':root {')
 })

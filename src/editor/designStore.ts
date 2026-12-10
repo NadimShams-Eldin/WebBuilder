@@ -32,10 +32,11 @@ function stepMap(design: Design): Record<Exclude<DesignKind, 'font'>, Record<str
   }
 }
 
-/** Writes the design into the live project so it persists, exports and shares. */
+/** Writes the design into the live project through the editor store's save
+ *  path so it persists, exports and shares with the project. */
 function persistDesign(design: Design): void {
-  const project = useEditorStore.getState().project
-  if (project) useEditorStore.setState({ project: { ...project, design } })
+  const state = useEditorStore.getState()
+  if (state.project) state.persistDesignProject({ ...state.project, design })
 }
 
 /** Every node of every page, depth first. */
@@ -93,7 +94,7 @@ export const useDesignStore = create<DesignStoreState & DesignStoreActions>((set
     }
     const finalProject = nextProject ? { ...nextProject, design: nextDesign } : null
     set({ design: nextDesign })
-    if (finalProject) useEditorStore.setState({ project: finalProject })
+    if (finalProject) useEditorStore.getState().persistDesignProject(finalProject)
   },
 
   addShade: (name: string, value: string) => {

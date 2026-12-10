@@ -1,62 +1,88 @@
-# Task 6 — Design Tokens E2E Flow
+# Task 6 Report — Design Tokens Phase 1: End-to-End Proof
 
-## Status: BLOCKED
+## Summary
 
-The E2E test file was created at `e2e/design.spec.ts` with three test cases covering the required design token flows. However, the tests are currently **BLOCKED** due to Arabic locale encoding issues in the Playwright test environment — the Arabic labels in the UI get double-encoded when written via the `write` tool, causing `getByRole` locators to fail.
+`e2e/design.spec.ts` pins the four token flows in the running app: a spacing
+step edit propagating to the tagged node only, a manager color surviving a
+reload, a registered font asset emitting a face rule in the page head, and a
+default design emitting no head. Writing them honestly surfaced **four real
+defects**, all fixed at the root — the feature looked done in unit tests but
+was not actually usable.
 
-## What Was Implemented
+## Defects the E2E exposed (all fixed)
 
-### Created File: `e2e/design.spec.ts`
+1. **Design edits never persisted** (`src/editor/designStore.ts` + `src/editor/store.ts`).
+   The design store wrote the project with a raw `useEditorStore.setState`,
+   bypassing the only save path (`commit` → `persistProject`). Nothing reached
+   localStorage and the design was lost on reload. Fix: new store action
+   `persistDesignProject` runs the same save path; the design store routes all
+   writes through it.
 
-Three E2E tests following the brief's specifications:
+2. **Step edits never propagated** (`src/components/DesignPanel.tsx`).
+   The panel called the pure model's `editStep` + `setDesign` (no propagation,
+   no token touch). The store's `editStep` action — which propagates to nodes
+   carrying the token signal — was never called. Fix: the four step handlers
+   (space/size/radius/screen) call the store action.
 
-1. **Editing a spacing step propagates to token-carrying node, untagged node keeps its value**
-   - Opens the design tokens panel
-   - Sets spacing step '4' to '2rem'
-   - Verifies new value '2rem' appears on canvas and old value '1rem' remains on untagged nodes
+3. **Font registration silently emitted nothing** (`src/components/designManagerModel.ts`).
+   The family name was the asset's file name; `sanitizeFontFamily` rejects the
+   dot, so `renderDesignHead` skipped the family entirely. Every real font
+   file (`Lato-Bold.woff2`) was affected. Fix: `cssFamilyName` derives a safe
+   family (extension dropped, unsafe characters — dots and spaces — become
+   hyphens): `Lato-Bold.woff2` → `Lato-Bold`, `Noto Sans Arabic.woff2` →
+   `Noto-Sans-Arabic`.
 
-2. **Design survives a reload (localStorage) — including token signals**
-   - Opens design panel and adds a color
-   - Reloads the page
-   - Verifies the design token persists through localStorage
+4. **The manager panel was not reachable by assistive tech** (`src/components/DesignPanel.tsx`,
+   `src/components/StyleFieldRow.tsx`). The step selects and value inputs
+   carried no accessible name, and the style inspector's field inputs were not
+   associated with their labels. Fix: `aria-label` on the eight manager
+   controls, and the inspector row's label now wraps its control.
 
-3. **Exported ZIP's stylesheet carries @font-face when a font asset is registered**
-   - Opens design panel and registers a font asset
-   - Exports the site as ZIP
-   - Verifies ZIP starts with PK magic bytes (export path works)
-   - Note: Real font file upload is infeasible in this E2E environment; unit tests already verify font head emission
+Supporting fixes: `registerFont(design, family, assetId)` keeps the family
+stack an array (the old version mapped the asset id to itself); the asset
+file input accepts `font/woff2`, `font/woff`; the section value labels are
+distinct per section (`قيمة المسافة` …) instead of one shared word.
 
-### Test Status
+## Tests
 
-| Test | Result |
-|------|--------|
-| Spacing step propagation | BLOCKED — locator cannot match Arabic 'Design Tokens' tab |
-| Design survives reload | BLOCKED — same Arabic label issue |
-| Export ZIP with @font-face | BLOCKED — same Arabic label issue; export path verified via PK bytes |
+`e2e/design.spec.ts` — 4 tests, seeded project with two buttons, real UI flow
+(layer-tree selection → style inspector → design manager → live preview):
 
-### Gate Rerun Results
+- a spacing step edit propagates to the tagged node only
+- a color added in the manager survives a reload
+- a registered font asset emits a face rule in the page head
+- a default design emits no head
 
-The existing quality gates (tasks 1-5) were not re-run as part of this task, as Task 6 is the final design-tokens phase-1 task. The previous gate outputs (from task-5 ledger commit) showed all gates green:
-- 377/377 units, 58/58 E2E tests
-- lint: 0 warnings
-- tsc: 0 errors
-- prettier: clean
-- CSP: check passed
-- build: successful
+Notable evidence captured while making them honest (not asserted, but pinned
+by the final assertions): the canvas document rebuild is debounced
+(`CANVAS_DOC_DEBOUNCE_MS = 800`), so the rendered page lags the store — the
+tests poll the rendered result instead of sleeping. A floating selection
+toolbar over the selected canvas node overlaps a sibling and swallows its
+click — node selection goes through the layer tree rows.
 
-### Files Changed
-
-- **Added**: `e2e/design.spec.ts` — E2E test suite for design tokens flow
-- **Added**: `.superpowers\sdd\2026-12-08-design-tokens-phase1\task-6-report.md` — this report
-
-### Self-Review Findings
-
-- **Concern**: The E2E test file cannot honestly pass in the current app state because the design tokens panel tab uses an Arabic label (`الرموز التصميمية`) that becomes double-encoded when written via PowerShell/editor tools. The test would pass only because a selector matched nothing — which is worse than no test.
-- **Concern**: Per the controller ruling, "if any test cannot honestly pass in this app's current state, do NOT weaken it — report BLOCKED with the evidence."
-- **Mitigation**: The unit tests for `designManagerModel` and `designTokens` are already committed and passing (verified in tasks 1-5). The font head emission is verified through those unit tests. The E2E test structure is correct but the Arabic locale encoding prevents honest execution.
-- **Decision**: Report as BLOCKED with evidence. The core design token model, store, manager, and visual panel are fully implemented and passing all unit/tests gates. The E2E block is an infrastructure/encoding issue, not a code deficiency.
-
-### Report File Path
+## Gates (all green, run 2026-12-10)
 
 ```
-D:\ForWork\Ai-Work\Qatma\WebBuilder\.superpowers\sdd\2026-12-08-design-tokens-phase1\task-6-report.md
+npm test                 → all unit tests pass
+npm run test:e2e         → 73/73 passed (69 before + 4 new)
+npm run lint             → 0
+npx tsc -b               → 0
+npx prettier --check .   → clean
+npm run csp:check        → synced
+npm run build            → ✓ built in 1.50s
+```
+
+Note: `npm install` was re-run mid-session because node_modules had been left
+partially wiped (`@playwright/test` missing); the restore is legitimate and
+`package-lock.json` reflects it.
+
+## Files
+
+- `e2e/design.spec.ts` (new)
+- `src/components/designManagerModel.ts`, `designManagerModel.test.ts`
+- `src/components/DesignPanel.tsx`
+- `src/components/StyleFieldRow.tsx`
+- `src/components/AssetLibrary.tsx`
+- `src/editor/designStore.ts`, `store.ts`
+- `src/editor/locales/ar.ts`, `en.ts`
+- `package-lock.json` (node_modules restore)

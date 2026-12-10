@@ -39,18 +39,6 @@ describe('designManagerModel: colors', () => {
   })
 })
 
-describe('designManagerModel: font', () => {
-  it('registerFont registers a font asset with the given id as key', () => {
-    const design = defaultDesign()
-    const result = DesignManager.registerFont(design, 'some-asset-id')
-    // fontAssets should have the mapping with the assetId as key
-    assert.equal(result.fontAssets?.['some-asset-id'], 'some-asset-id')
-    // original unchanged (fontAssets was undefined, result gets new mapping)
-    assert.ok(result.fontAssets !== undefined)
-    assert.ok(Object.hasOwn(result.fontAssets, 'some-asset-id'))
-  })
-})
-
 describe('designManagerModel: editStep', () => {
   it('editStep edits a non-font step', () => {
     const design = { ...defaultDesign(), space: { '4': '1rem' } }
@@ -58,6 +46,32 @@ describe('designManagerModel: editStep', () => {
     assert.equal(result.space['4'], '2rem')
     // original unchanged
     assert.equal(design.space['4'], '1rem')
+  })
+
+  it('registerFont maps a family to its asset and keeps the stack an array', () => {
+    const design = { ...defaultDesign() }
+    const result = DesignManager.registerFont(design, 'lato', 'f_1')
+    assert.equal(result.fontAssets?.lato, 'f_1')
+    assert.ok(Array.isArray(result.font.families.lato))
+    assert.ok(Array.isArray(design.font.families.sans)) // original untouched
+  })
+
+  it('registerFont derives a css-safe family from a font file name', () => {
+    const design = { ...defaultDesign() }
+    const result = DesignManager.registerFont(design, 'Lato-Bold.woff2', 'f_1')
+    // the extension is dropped and the dot becomes a hyphen, so the family
+    // survives the css font-family sanitizer and the head can emit a face rule
+    assert.equal(result.fontAssets?.['Lato-Bold'], 'f_1')
+    assert.deepEqual(result.font.families['Lato-Bold'], ['Lato-Bold'])
+    // a multi-word file name keeps one hyphenated family
+    const spaced = DesignManager.registerFont(design, 'Noto Sans Arabic.woff2', 'f_2')
+    assert.equal(spaced.fontAssets?.['Noto-Sans-Arabic'], 'f_2')
+  })
+
+  it('registerFont drops a family that sanitizes away and a hostile asset id', () => {
+    const design = { ...defaultDesign() }
+    assert.deepEqual(DesignManager.registerFont(design, '!!!', 'f_1'), design)
+    assert.deepEqual(DesignManager.registerFont(design, 'lato', 'bad id!'), design)
   })
 
   it('editStep rejects font kind', () => {
