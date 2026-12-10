@@ -3,12 +3,14 @@ import { useMemo } from 'react'
 import { selectActivePage, useEditorStore } from '../editor/store.ts'
 import { findNode } from '../editor/tree.ts'
 import { useI18n } from '../editor/useI18n.ts'
-import { DEVICE_WIDTHS } from '../editor/viewport.ts'
+import { deviceWidths } from '../editor/viewport.ts'
+import { useDesignStore } from '../editor/designStore.ts'
 
 export function StatusBar() {
   const { t } = useI18n()
   const selectedId = useEditorStore((s) => s.selectedId)
   const device = useEditorStore((s) => s.device)
+  const design = useDesignStore((s) => s.design)
   const zoom = useEditorStore((s) => s.zoom)
   const lastSaveError = useEditorStore((s) => s.lastSaveError)
   const setRightTab = useEditorStore((s) => s.setRightTab)
@@ -93,7 +95,7 @@ export function StatusBar() {
           {t('status.page')}: {page?.name ?? '—'}
         </span>
         <span>
-          {t('status.device')}: {t(`device.${device}`)} {DEVICE_WIDTHS[device]}px
+          {t('status.device')}: {t(`device.${device}`)} {deviceWidths(design)[device]}px
         </span>
         <span>
           {t('status.zoom')}: {Math.round(zoom * 100)}%

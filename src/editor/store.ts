@@ -35,7 +35,7 @@ import {
 import { resolvePage } from './pages.ts'
 import { type DropIntent, type NodePatch } from './tree.ts'
 import type { Asset, NodeStyle, NodeType, Page, Project } from './types.ts'
-import { DEVICE_WIDTHS, loadViewportPrefs, type Device } from './viewport.ts'
+import { DEVICE_WIDTHS, deviceWidths, loadViewportPrefs, type Device } from './viewport.ts'
 import { defaultDesign } from './designTokens.ts'
 import { createAssetActions } from './storeAssets.ts'
 import { createNodeActions } from './storeNodes.ts'
@@ -46,7 +46,7 @@ import { createViewportActions } from './storeViewport.ts'
 import { useDesignStore } from './designStore.ts'
 
 export type { Device }
-export { DEVICE_WIDTHS }
+export { DEVICE_WIDTHS, deviceWidths }
 
 export type { LeftTab, RightTab } from './layoutPrefs.ts'
 

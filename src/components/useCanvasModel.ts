@@ -1,4 +1,5 @@
-import { DEVICE_WIDTHS, getActivePage, useEditorStore } from '../editor/store.ts'
+import { deviceWidths, getActivePage, useEditorStore } from '../editor/store.ts'
+import { useDesignStore } from '../editor/designStore.ts'
 import { findNode } from '../editor/tree.ts'
 import { useCanvasOverlay } from './useCanvasOverlay.ts'
 import { useCanvasSrcDoc } from './useCanvasDocument.ts'
@@ -22,12 +23,13 @@ export function useCanvasModel(openMenu: (id: string | null, x: number, y: numbe
   const updateNodeById = useEditorStore((s) => s.updateNodeById)
   const workspace = useEditorStore((s) => s.workspace)
   const gridOverlay = useEditorStore((s) => s.gridOverlay)
+  const design = useDesignStore((s) => s.design)
 
   const page = getActivePage(project, activePageId)
   const selectedNode = page && selectedId ? findNode(page.root, selectedId) : null
   const preview = workspace === 'preview'
   const srcDoc = useCanvasSrcDoc(project, activePageId, preview)
-  const width = DEVICE_WIDTHS[device]
+  const width = deviceWidths(design)[device]
 
   const {
     frameEl,

@@ -1,6 +1,7 @@
 import { selectCanRedo, selectCanUndo, useEditorStore } from '../editor/store.ts'
+import { useDesignStore } from '../editor/designStore.ts'
 import { useI18n } from '../editor/useI18n.ts'
-import { DEVICES, DEVICE_WIDTHS, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from '../editor/viewport.ts'
+import { DEVICES, deviceWidths, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from '../editor/viewport.ts'
 import { ToolButton, Divider } from './ToolButton'
 import { ToolbarChrome, ToolbarPanels, ToolbarViewport } from './ToolbarGroups'
 import { ClearIcon, DeleteIcon, DuplicateIcon, RedoIcon, UndoIcon } from './toolbarIcons'
@@ -10,6 +11,7 @@ import { ClearIcon, DeleteIcon, DuplicateIcon, RedoIcon, UndoIcon } from './tool
  *  toolbarIcons. */
 export function Toolbar() {
   const { t } = useI18n()
+  const design = useDesignStore((s) => s.design)
   const undo = useEditorStore((s) => s.undo)
   const redo = useEditorStore((s) => s.redo)
   const canUndo = useEditorStore(selectCanUndo)
@@ -73,7 +75,7 @@ export function Toolbar() {
         zoomMax={ZOOM_MAX}
         deviceIndex={deviceIndex}
         deviceCount={DEVICES.length}
-        deviceWidth={`${t(`device.${device}`)} · ${DEVICE_WIDTHS[device]}px`}
+        deviceWidth={`${t(`device.${device}`)} · ${deviceWidths(design)[device]}px`}
         onDevice={setDevice}
         onZoom={setZoom}
         labels={{

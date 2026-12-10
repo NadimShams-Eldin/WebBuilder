@@ -278,6 +278,24 @@ test('the badge writes the step own value into the field', async ({ page }) => {
   await expect.poll(async () => (await nodeStyleOf(page, 'b1'))?.padding).toBe('1rem')
 })
 
+test('the canvas device widths follow the design screens', async ({ page }) => {
+  await seedTwoButtons(page)
+  await selectNode(page, 'b1')
+
+  // the device switch is a cycle: desktop → tablet → phone
+  await page.getByRole('button', { name: 'لوحي' }).click()
+  await page.getByRole('button', { name: 'هاتف' }).click()
+  // the default screen scale drives the phone canvas: 640px, not 390
+  await expect(page.locator('iframe').first()).toHaveAttribute('data-width', '640')
+
+  // a custom step applies to the canvas while the device stays phone
+  await page.getByRole('button', { name: 'الرموز التصميمية' }).click()
+  await page.getByRole('combobox', { name: 'خطوة الشاشة' }).selectOption('sm')
+  await page.getByRole('textbox', { name: 'قيمة الشاشة' }).fill('20rem')
+  await page.getByRole('button', { name: 'تعديل' }).last().click()
+  await expect(page.locator('iframe').first()).toHaveAttribute('data-width', '320')
+})
+
 test('a color added in the manager survives a reload', async ({ page }) => {
   await seedTwoButtons(page)
   await selectNode(page, 'b1')

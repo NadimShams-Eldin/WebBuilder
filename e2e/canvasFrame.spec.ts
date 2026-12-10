@@ -71,8 +71,10 @@ test('switching the device resizes the frame and restores it', async ({ page }) 
   await page.getByRole('button', { name: 'لوحي' }).click()
   await expect(frame).toHaveAttribute('data-width', '768')
 
+  // the phone width now comes from the design's screen scale (sm = 40rem =
+  // 640px), not the fixed 390px — the owner's decision with phase two
   await page.getByRole('button', { name: 'هاتف' }).click()
-  await expect(frame).toHaveAttribute('data-width', '390')
+  await expect(frame).toHaveAttribute('data-width', '640')
 
   await page.getByRole('button', { name: 'لوحي' }).click()
   await expect(frame).toHaveAttribute('data-width', '768')

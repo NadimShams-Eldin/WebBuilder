@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import {
   clampZoom,
   DEVICE_WIDTHS,
+  deviceWidths,
   loadViewportPrefs,
   parseViewportPrefs,
   saveViewportPrefs,
@@ -11,6 +12,32 @@ import {
   ZOOM_MAX,
   ZOOM_MIN,
 } from './viewport.ts'
+import { defaultDesign } from './designTokens.ts'
+
+describe('deviceWidths', () => {
+  const design = defaultDesign()
+
+  it('reads the default screen scale: 1280/768/640', () => {
+    assert.deepEqual(deviceWidths(design), { desktop: 1280, tablet: 768, phone: 640 })
+  })
+
+  it('reads a custom step in the device value', () => {
+    const custom = { ...design, screen: { ...design.screen, sm: '20rem', md: '60rem' } }
+    assert.equal(deviceWidths(custom).phone, 320)
+    assert.equal(deviceWidths(custom).tablet, 960)
+  })
+
+  it('falls back per device for a step that is not a positive length', () => {
+    for (const sm of ['50vw', 'abc', '0px', '-20px']) {
+      const bad = { ...design, screen: { ...design.screen, sm } }
+      assert.equal(deviceWidths(bad).phone, DEVICE_WIDTHS.phone, 'the ' + sm + ' step')
+    }
+    // a deleted step falls back too
+    const rest = { ...design.screen }
+    delete rest.sm
+    assert.equal(deviceWidths({ ...design, screen: rest }).phone, DEVICE_WIDTHS.phone)
+  })
+})
 
 describe('clampZoom', () => {
   it('snaps to tenths and stays within bounds', () => {
