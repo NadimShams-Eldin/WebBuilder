@@ -296,6 +296,43 @@ test('the canvas device widths follow the design screens', async ({ page }) => {
   await expect(page.locator('iframe').first()).toHaveAttribute('data-width', '320')
 })
 
+test('a font family chip writes the stack and raises the signal', async ({ page }) => {
+  await seedTwoButtons(page)
+  await selectNode(page, 'b1')
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+
+  // the typography group is collapsed by default: open it, then click the
+  // chip named after the family (it writes the whole stack, not the name)
+  await page.getByRole('button', { name: 'خطوط' }).click()
+  const fontRow = page.getByText('عائلة الخط', { exact: true }).locator('xpath=ancestor::div[1]')
+  await expect(fontRow.getByRole('button', { name: 'sans', exact: true })).toBeVisible()
+  await fontRow.getByRole('button', { name: 'sans', exact: true }).click()
+
+  await expect
+    .poll(async () => (await nodeStyleOf(page, 'b1'))?.fontFamily)
+    .toContain('"Noto Sans"')
+  await expect(fontRow.getByRole('button', { name: 'رمز: font-sans' })).toBeVisible()
+})
+
+test('a token-less value keeps its output and shows no badge', async ({ page }) => {
+  await seedTwoButtons(page)
+  await selectNode(page, 'b4')
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+  const paddingRow = page.getByText('الحشو', { exact: true }).locator('xpath=ancestor::div[1]')
+  await page.getByRole('textbox', { name: 'الحشو' }).first().fill('3px')
+
+  // an off-scale value carries no token: no badge, no snap, no noise
+  await expect(paddingRow.getByRole('button', { name: /^رمز: / })).toHaveCount(0)
+
+  // the rendered page keeps the value exactly as written (the canvas document
+  // rebuild is debounced, so the render lags the store: wait for it)
+  await enterPreview(page)
+  await expect(canvas(page).locator('[data-qid="b4"]')).toBeVisible({ timeout: 5000 })
+  await expect
+    .poll(async () => (await buttonPaddings(page)).includes('3px'), { timeout: 5000 })
+    .toBe(true)
+})
+
 test('a color added in the manager survives a reload', async ({ page }) => {
   await seedTwoButtons(page)
   await selectNode(page, 'b1')
