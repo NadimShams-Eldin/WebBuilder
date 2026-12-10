@@ -116,11 +116,21 @@ export function chipsForField(field: StyleField, design: Design, current?: strin
 
   const rankable: Array<{ name: string; label: string; value: string; px: number }> = []
   const extras: StyleChip[] = []
+  const seen = new Set<string>()
   for (const [name, value] of entries) {
     const rendered = stepInUnit(value, unit)
-    if (rendered) rankable.push({ name, label: rendered.label, value, px: rendered.px })
-    else extras.push({ label: value, value })
+    if (!rendered) {
+      extras.push({ label: value, value })
+      continue
+    }
+    // Two steps can hold the same value (the user sets space-4 to 2rem, which
+    // space-8 already holds): one chip per distinct value, the first step wins
+    if (seen.has(rendered.label)) continue
+    seen.add(rendered.label)
+    rankable.push({ name, label: rendered.label, value, px: rendered.px })
   }
+  // The window walks neighbours by index, so the steps stand in value order
+  rankable.sort((left, right) => left.px - right.px)
 
   const chosen: StyleChip[] = []
   if (rankable.length > 0) {
@@ -156,12 +166,22 @@ export function chipsForField(field: StyleField, design: Design, current?: strin
   chosen.push(...extras)
 
   const own = chosen.map((chip) => chip.value)
+  // A static extra is redundant when its VALUE is already on a chip, even in
+  // another unit: 4px is the 0.25rem step, and two chips writing one value is
+  // a lie about the scale
+  const coveredPx = new Set(
+    rankable
+      .filter((step) => chosen.some((chip) => chip.value === step.label))
+      .map((step) => step.px),
+  )
   for (const value of field.quick ?? []) {
     if (chosen.length >= MAX_CHIPS) break
-    if (!own.includes(value)) {
-      chosen.push({ label: value, value })
-      own.push(value)
-    }
+    if (own.includes(value)) continue
+    const parsed = parseLength(value)
+    const px = parsed ? lengthInPx(parsed) : undefined
+    if (px !== undefined && coveredPx.has(px)) continue
+    chosen.push({ label: value, value })
+    own.push(value)
   }
   return chosen
 }

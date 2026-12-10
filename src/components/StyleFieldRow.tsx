@@ -1,4 +1,5 @@
 import { useI18n } from '../editor/useI18n.ts'
+import type { StyleChip } from '../editor/designChips.ts'
 import { FieldControl } from './FieldControl'
 import { joinLength, LENGTH_UNITS, splitLength, type StyleField } from './propertyFields.ts'
 
@@ -6,15 +7,18 @@ const QUICK_CLASS =
   'rounded border border-neutral-200 px-1.5 py-0.5 text-[10px] text-neutral-500 hover:border-blue-400 hover:text-blue-600 dark:border-neutral-700 dark:text-neutral-400 dark:hover:border-blue-400 dark:hover:border-blue-300'
 
 /** One property row: its label, the control, the unit select when the field
- *  carries a unit, and the quick values. The label wraps the control so the
- *  input carries its accessible name (keyboard and AT users, and the E2E). */
+ *  carries a unit, and the quick chips. The label wraps the control so the
+ *  input carries its accessible name (keyboard and AT users, and the E2E);
+ *  the chips stay outside the label so their text never joins that name. */
 export function StyleFieldRow({
   field,
   value,
+  chips,
   onChange,
 }: {
   field: StyleField
   value: string
+  chips: StyleChip[]
   onChange: (raw: string) => void
 }) {
   const { t } = useI18n()
@@ -58,16 +62,16 @@ export function StyleFieldRow({
       </label>
       {/* The quick chips stay OUTSIDE the label: inside it their text would
           join the control's accessible name. */}
-      {field.quick?.length ? (
+      {chips.length ? (
         <div className="flex flex-wrap gap-1">
-          {field.quick.map((candidate) => (
+          {chips.map((chip) => (
             <button
-              key={candidate}
+              key={chip.label}
               type="button"
-              onClick={() => onChange(candidate)}
+              onClick={() => onChange(chip.value)}
               className={QUICK_CLASS}
             >
-              {candidate}
+              {chip.label}
             </button>
           ))}
         </div>

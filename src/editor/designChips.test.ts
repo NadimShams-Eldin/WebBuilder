@@ -115,6 +115,22 @@ describe('design chips', () => {
       assert.ok(Chips.chipsForField(field, design, '16px').length <= 10)
     }
   })
+
+  it('drops a static extra whose value is on the scale in another unit', () => {
+    // the padding list carries 4px, which the space scale holds as 0.25rem
+    const chips = Chips.chipsForField(padding, design, '16px')
+    const labels = chips.map((chip) => chip.label)
+    assert.ok(labels.includes('4px'), 'the value is there, once')
+    assert.equal(labels.filter((label) => label === '4px').length, 1)
+  })
+
+  it('shows one chip for two steps that hold the same value', () => {
+    const edited = { ...design, space: { ...design.space, '4': '2rem' } }
+    const chips = Chips.chipsForField(padding, edited, '2rem')
+    const labels = chips.map((chip) => chip.label)
+    // space-4 was set to 2rem, which space-8 already holds: one chip, not two
+    assert.equal(labels.filter((label) => label === '2rem').length, 1)
+  })
 })
 
 describe('design chips: badge token', () => {

@@ -277,6 +277,7 @@ export const ar: Record<string, string> = {
   'style.minHeight': 'أدنى ارتفاع',
   'style.padding': 'الحشو',
   'style.margin': 'الهامش',
+  'style.fontFamily': 'عائلة الخط',
   'style.fontSize': 'الحجم',
   'style.fontWeight': 'الوزن',
   'style.lineHeight': 'ارتفاع السطر',

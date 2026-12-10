@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { chipsForField } from '../editor/designChips.ts'
+import { useDesignStore } from '../editor/designStore.ts'
 import { filterStyleFields, styleBadges } from '../editor/styleInspector.ts'
 import type { Node, NodeStyle } from '../editor/types.ts'
 import { useI18n } from '../editor/useI18n.ts'
@@ -23,6 +25,7 @@ export function StyleInspector({
   onChange: (style: NodeStyle) => void
 }) {
   const { t } = useI18n()
+  const design = useDesignStore((s) => s.design)
   const [query, setQuery] = useState('')
   const [usedOnly, setUsedOnly] = useState(false)
   const [openState, setOpenState] = useState<Record<string, boolean>>(DEFAULT_OPEN)
@@ -118,6 +121,7 @@ export function StyleInspector({
                           key={field.prop}
                           field={field}
                           value={text}
+                          chips={chipsForField(field, design, text)}
                           onChange={(next) => setStyle(field, next)}
                         />
                       )

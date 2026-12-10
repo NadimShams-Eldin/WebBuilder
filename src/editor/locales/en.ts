@@ -280,6 +280,7 @@ export const en: Record<string, string> = {
   'style.minHeight': 'Min height',
   'style.padding': 'Padding',
   'style.margin': 'Margin',
+  'style.fontFamily': 'Font family',
   'style.fontSize': 'Size',
   'style.fontWeight': 'Weight',
   'style.lineHeight': 'Line height',

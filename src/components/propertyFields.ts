@@ -149,6 +149,7 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         labelKey: 'style.gap',
         kind: 'text',
         unit: true,
+        tokenKind: 'space',
         quick: ['0', '4px', '8px', '12px', '16px', '24px'],
       },
       {
@@ -202,6 +203,7 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         labelKey: 'style.padding',
         kind: 'text',
         unit: true,
+        tokenKind: 'space',
         quick: ['0', '4px', '8px', '16px', '24px', '32px'],
       },
       {
@@ -209,6 +211,7 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         labelKey: 'style.margin',
         kind: 'text',
         unit: true,
+        tokenKind: 'space',
         quick: ['0', 'auto', '8px', '16px', '24px'],
       },
     ],
@@ -217,6 +220,13 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
     id: 'typography',
     labelKey: 'style.typography',
     fields: [
+      {
+        prop: 'fontFamily',
+        labelKey: 'style.fontFamily',
+        kind: 'text',
+        tokenKind: 'font',
+        quick: [],
+      },
       {
         prop: 'fontSize',
         labelKey: 'style.fontSize',
@@ -262,6 +272,7 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         labelKey: 'style.borderRadius',
         kind: 'text',
         unit: true,
+        tokenKind: 'radius',
         quick: ['0', '4px', '8px', '16px', '9999px'],
       },
     ],
@@ -274,6 +285,7 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         prop: 'boxShadow',
         labelKey: 'style.boxShadow',
         kind: 'text',
+        tokenKind: 'shadow',
         quick: ['none', '0 1px 2px rgba(0,0,0,.1)', '0 4px 12px rgba(0,0,0,.15)'],
       },
       { prop: 'opacity', labelKey: 'style.opacity', kind: 'text', quick: ['1', '0.75', '0.5'] },

@@ -214,6 +214,35 @@ test('a step edit propagates across pages', async ({ page }) => {
   await expect.poll(async () => (await nodeStyleOf(page, 'b1'))?.padding).toBe('2rem')
 })
 
+test('the inspector chips follow the design scale', async ({ page }) => {
+  await seedTwoButtons(page)
+  await selectNode(page, 'b1')
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+  await page.getByRole('textbox', { name: 'الحشو' }).first().fill('16px')
+
+  // the chips are the scale's steps in the field's own unit, around the value
+  // (scoped to the padding row: the margin row and other groups carry chips
+  // with the same label)
+  const paddingRow = page.getByText('الحشو', { exact: true }).locator('xpath=ancestor::div[1]')
+  await expect(paddingRow.getByRole('button', { name: '16px', exact: true })).toBeVisible()
+  await expect(paddingRow.getByRole('button', { name: '4px', exact: true })).toBeVisible()
+
+  // edit the step: the node follows, and the chips follow with it — the
+  // propagated value is the step's own value (2rem), so the chips now speak rem
+  await page.getByRole('button', { name: 'الرموز التصميمية' }).click()
+  await page.getByRole('combobox', { name: 'خطوة المسافة' }).selectOption('4')
+  await page.getByRole('textbox', { name: 'قيمة المسافة' }).fill('2rem')
+  await page.getByRole('button', { name: 'تعديل' }).first().click()
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+
+  await expect(page.getByRole('textbox', { name: 'الحشو' }).first()).toHaveValue('2rem')
+  await expect(paddingRow.getByRole('button', { name: '2rem', exact: true })).toBeVisible()
+  // the window moved up with the value: a step only the higher window shows
+  await expect(paddingRow.getByRole('button', { name: '2.5rem', exact: true })).toBeVisible()
+  // …and the px-labelled chips of the old window are gone
+  await expect(paddingRow.getByRole('button', { name: '16px', exact: true })).toHaveCount(0)
+})
+
 test('a color added in the manager survives a reload', async ({ page }) => {
   await seedTwoButtons(page)
   await selectNode(page, 'b1')
