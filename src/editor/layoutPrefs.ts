@@ -1,4 +1,4 @@
-export const LEFT_TABS = ['content', 'style', 'animation', 'interactions'] as const
+export const LEFT_TABS = ['content', 'style', 'animation', 'interactions', 'design'] as const
 export type LeftTab = (typeof LEFT_TABS)[number]
 
 export const RIGHT_TABS = ['blocks', 'outline', 'extracted', 'components', 'assets'] as const
@@ -58,7 +58,10 @@ export function isDensity(value: unknown): value is Density {
 
 export function clampPanelFontScale(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_LAYOUT.panelFontScale
-  return Math.min(PANEL_FONT_SCALES[PANEL_FONT_SCALES.length - 1], Math.max(PANEL_FONT_SCALES[0], value))
+  return Math.min(
+    PANEL_FONT_SCALES[PANEL_FONT_SCALES.length - 1],
+    Math.max(PANEL_FONT_SCALES[0], value),
+  )
 }
 
 export function isLeftTab(value: unknown): value is LeftTab {
@@ -97,9 +100,12 @@ export function coerceLayout(value: unknown): EditorLayout {
   }
   return {
     panels: {
-      left: typeof parsed.panels?.left === 'boolean' ? parsed.panels.left : DEFAULT_LAYOUT.panels.left,
+      left:
+        typeof parsed.panels?.left === 'boolean' ? parsed.panels.left : DEFAULT_LAYOUT.panels.left,
       right:
-        typeof parsed.panels?.right === 'boolean' ? parsed.panels.right : DEFAULT_LAYOUT.panels.right,
+        typeof parsed.panels?.right === 'boolean'
+          ? parsed.panels.right
+          : DEFAULT_LAYOUT.panels.right,
     },
     widths: {
       left: clampPanelWidth(parsed.widths?.left),
@@ -128,7 +134,9 @@ export function serializeLayoutPrefs(layout: EditorLayout): string {
 }
 
 export function loadLayoutPrefs(
-  storage: Pick<Storage, 'getItem'> | null = typeof localStorage === 'undefined' ? null : localStorage,
+  storage: Pick<Storage, 'getItem'> | null = typeof localStorage === 'undefined'
+    ? null
+    : localStorage,
 ): EditorLayout {
   if (!storage) return cloneLayout(DEFAULT_LAYOUT)
   try {
@@ -140,7 +148,9 @@ export function loadLayoutPrefs(
 
 export function saveLayoutPrefs(
   layout: EditorLayout,
-  storage: Pick<Storage, 'setItem'> | null = typeof localStorage === 'undefined' ? null : localStorage,
+  storage: Pick<Storage, 'setItem'> | null = typeof localStorage === 'undefined'
+    ? null
+    : localStorage,
 ): void {
   if (!storage) return
   try {

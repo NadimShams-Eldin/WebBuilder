@@ -1,22 +1,7 @@
 import type { NodeType } from '../editor/types.ts'
+import type { FieldKind, PropField, StyleField } from '../editor/propertyFields.ts'
 
-export type FieldKind = 'text' | 'textarea' | 'number' | 'select' | 'checkbox' | 'color'
-
-export type PropField = {
-  key: string
-  labelKey: string
-  kind: FieldKind
-  optionKeys?: Array<{ value: string; labelKey?: string; label?: string }>
-}
-
-export type StyleField = {
-  prop: string
-  labelKey: string
-  kind: FieldKind
-  optionKeys?: Array<{ value: string; labelKey?: string }>
-  unit?: boolean
-  quick?: string[]
-}
+export type { FieldKind, PropField, StyleField }
 
 export const LENGTH_UNITS = ['px', '%', 'rem', 'em', 'vw', 'vh'] as const
 
@@ -87,6 +72,11 @@ export const CONTENT_FIELDS: Partial<Record<NodeType, PropField[]>> = {
       ],
     },
   ],
+  toggle: [
+    { key: 'text', labelKey: 'prop.text', kind: 'text' },
+    { key: 'checked', labelKey: 'prop.checked', kind: 'checkbox' },
+    { key: 'disabled', labelKey: 'prop.disabled', kind: 'checkbox' },
+  ],
   input: [
     {
       key: 'inputType',
@@ -120,6 +110,7 @@ export const CONTENT_FIELDS: Partial<Record<NodeType, PropField[]>> = {
       ],
     },
   ],
+  modal: [{ key: 'open', labelKey: 'prop.open', kind: 'checkbox' }],
 }
 
 export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleField[] }> = [
@@ -158,6 +149,7 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         labelKey: 'style.gap',
         kind: 'text',
         unit: true,
+        tokenKind: 'space',
         quick: ['0', '4px', '8px', '12px', '16px', '24px'],
       },
       {
@@ -172,10 +164,34 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
     id: 'dimensions',
     labelKey: 'style.dimensions',
     fields: [
-      { prop: 'width', labelKey: 'style.width', kind: 'text', unit: true, quick: ['auto', '100%', '50%'] },
-      { prop: 'height', labelKey: 'style.height', kind: 'text', unit: true, quick: ['auto', '100%'] },
-      { prop: 'maxWidth', labelKey: 'style.maxWidth', kind: 'text', unit: true, quick: ['480px', '768px', '1200px'] },
-      { prop: 'minHeight', labelKey: 'style.minHeight', kind: 'text', unit: true, quick: ['0', '100vh'] },
+      {
+        prop: 'width',
+        labelKey: 'style.width',
+        kind: 'text',
+        unit: true,
+        quick: ['auto', '100%', '50%'],
+      },
+      {
+        prop: 'height',
+        labelKey: 'style.height',
+        kind: 'text',
+        unit: true,
+        quick: ['auto', '100%'],
+      },
+      {
+        prop: 'maxWidth',
+        labelKey: 'style.maxWidth',
+        kind: 'text',
+        unit: true,
+        quick: ['480px', '768px', '1200px'],
+      },
+      {
+        prop: 'minHeight',
+        labelKey: 'style.minHeight',
+        kind: 'text',
+        unit: true,
+        quick: ['0', '100vh'],
+      },
     ],
   },
   {
@@ -187,6 +203,7 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         labelKey: 'style.padding',
         kind: 'text',
         unit: true,
+        tokenKind: 'space',
         quick: ['0', '4px', '8px', '16px', '24px', '32px'],
       },
       {
@@ -194,6 +211,7 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         labelKey: 'style.margin',
         kind: 'text',
         unit: true,
+        tokenKind: 'space',
         quick: ['0', 'auto', '8px', '16px', '24px'],
       },
     ],
@@ -202,6 +220,13 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
     id: 'typography',
     labelKey: 'style.typography',
     fields: [
+      {
+        prop: 'fontFamily',
+        labelKey: 'style.fontFamily',
+        kind: 'text',
+        tokenKind: 'font',
+        quick: [],
+      },
       {
         prop: 'fontSize',
         labelKey: 'style.fontSize',
@@ -215,7 +240,12 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         kind: 'text',
         quick: ['400', '500', '600', '700'],
       },
-      { prop: 'lineHeight', labelKey: 'style.lineHeight', kind: 'text', quick: ['1', '1.25', '1.5', '2'] },
+      {
+        prop: 'lineHeight',
+        labelKey: 'style.lineHeight',
+        kind: 'text',
+        quick: ['1', '1.25', '1.5', '2'],
+      },
       {
         prop: 'textAlign',
         labelKey: 'style.textAlign',
@@ -228,8 +258,13 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
     id: 'colors',
     labelKey: 'style.colors',
     fields: [
-      { prop: 'color', labelKey: 'style.color', kind: 'color' },
-      { prop: 'backgroundColor', labelKey: 'style.backgroundColor', kind: 'color' },
+      { prop: 'color', labelKey: 'style.color', kind: 'color', tokenKind: 'color' },
+      {
+        prop: 'backgroundColor',
+        labelKey: 'style.backgroundColor',
+        kind: 'color',
+        tokenKind: 'color',
+      },
     ],
   },
   {
@@ -242,6 +277,7 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         labelKey: 'style.borderRadius',
         kind: 'text',
         unit: true,
+        tokenKind: 'radius',
         quick: ['0', '4px', '8px', '16px', '9999px'],
       },
     ],

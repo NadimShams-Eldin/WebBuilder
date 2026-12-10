@@ -1,5 +1,11 @@
 import { createId } from './createNode.ts'
-import type { InteractionAction, InteractionEvent, Node, NodeInteraction, Project } from './types.ts'
+import type {
+  InteractionAction,
+  InteractionEvent,
+  Node,
+  NodeInteraction,
+  Project,
+} from './types.ts'
 
 export const INTERACTION_EVENTS: readonly InteractionEvent[] = ['click', 'hover', 'leave', 'scroll']
 
@@ -19,10 +25,7 @@ export function isInteractionAction(value: unknown): value is InteractionAction 
   return (INTERACTION_ACTIONS as readonly string[]).includes(String(value))
 }
 
-export function normalizeInteraction(
-  value: unknown,
-  usedIds: Set<string>,
-): NodeInteraction | null {
+export function normalizeInteraction(value: unknown, usedIds: Set<string>): NodeInteraction | null {
   if (!value || typeof value !== 'object') return null
   const raw = value as NodeInteraction
   if (!isInteractionEvent(raw.event) || !isInteractionAction(raw.action)) return null

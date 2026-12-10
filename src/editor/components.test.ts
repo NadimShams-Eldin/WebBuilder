@@ -114,7 +114,15 @@ describe('component library', () => {
     const renamed = renameComponent(created!.project, created!.component.id, 'بطاقة')
     assert.equal(renamed!.components[0].name, 'بطاقة')
     const second = createComponentFromNode(
-      { ...renamed!, pages: [{ ...renamed!.pages[0], root: { ...renamed!.pages[0].root, children: [createNode('text', 't')] } }] },
+      {
+        ...renamed!,
+        pages: [
+          {
+            ...renamed!.pages[0],
+            root: { ...renamed!.pages[0].root, children: [createNode('text', 't')] },
+          },
+        ],
+      },
       't',
       undefined,
       'بطاقة',
@@ -123,6 +131,9 @@ describe('component library', () => {
     const removed = deleteComponent(created!.project, created!.component.id)
     assert.ok(removed)
     assert.equal(removed!.components.length, 0)
-    assert.equal(findNode(removed!.pages[0].root, created!.project.pages[0].root.children[0].id)?.componentId, undefined)
+    assert.equal(
+      findNode(removed!.pages[0].root, created!.project.pages[0].root.children[0].id)?.componentId,
+      undefined,
+    )
   })
 })

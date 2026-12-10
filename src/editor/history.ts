@@ -87,9 +87,9 @@ export function shouldCoalesceUpdate(
 ): boolean {
   return Boolean(
     coalesce &&
-      coalesce.kind === 'update' &&
-      selectedId &&
-      coalesce.id === selectedId &&
-      now - coalesce.at <= UPDATE_COALESCE_MS,
+    coalesce.kind === 'update' &&
+    selectedId &&
+    coalesce.id === selectedId &&
+    now - coalesce.at <= UPDATE_COALESCE_MS,
   )
 }

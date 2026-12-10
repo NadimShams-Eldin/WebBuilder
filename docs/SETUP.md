@@ -1,7 +1,7 @@
 # تشغيل قطمة على كل منصة
 
 المحرّر تطبيق ويب (React + Vite). لا يحتاج قاعدة بيانات. المتطلب الوحيد:
-**Node.js 20 أو أحدث** وnpm.
+**متطلب Node.js 22.12 أو أحدث** مع npm. الاختبارات تعتمد على `--experimental-strip-types` الذي يتطلّب 22.6+ على الأقل، والمشروع يستهدف 22.12.0 (انظر `.nvmrc`). Node 20 غير مدعوم. وnpm.
 
 المستودع: https://github.com/NadimShams-Eldin/WebBuilder
 
@@ -107,6 +107,13 @@ docker build -t qitma .
 docker run --rm -p 8080:80 qitma
 ```
 
+صورتا `node` و`nginx` في `Dockerfile` مثبّتتان بـdigest لا بوسم متغيّر، حتى لا يسلّم بناءٌ لاحق صورةً أعلى تغيّر صامت. عند الترقية حدّث الاثنين معًا وتحقق من الـdigest:
+
+```bash
+docker buildx imagetools inspect node:22-alpine
+docker buildx imagetools inspect nginx:1.27-alpine
+```
+
 ## 6. أوامر الجودة
 
 ```bash
@@ -141,3 +148,10 @@ public/         أصول ثابتة والنموذج التجريبي
 
 - **المحرّر كاملًا:** أرسل رابط GitHub أو ZIP للمجلد (بدون `node_modules` و`dist`).
 - **موقع بناه في قطمة:** من المحرّر «نشر» لنسخ رابط، أو «تصدير ويب» لملف ZIP يُفتح مباشرة في المتصفح.
+
+## اختبارات المتصفح (E2E)
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```

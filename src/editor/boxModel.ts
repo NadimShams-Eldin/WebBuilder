@@ -107,7 +107,12 @@ export function boxModelFromRect(
   }
 }
 
-export function ringStrips(outer: GuideRect, inner: GuideRect, sides: BoxSides, min = 0.5): BoxStrip[] {
+export function ringStrips(
+  outer: GuideRect,
+  inner: GuideRect,
+  sides: BoxSides,
+  min = 0.5,
+): BoxStrip[] {
   const strips: BoxStrip[] = []
   const innerBottom = inner.top + inner.height
   const innerRight = inner.left + inner.width

@@ -1,9 +1,31 @@
-import { ANIMATION_SCRIPT_BODY, hasScrollAnimation, normalizeAnimation, renderAnimationCss } from './animation.ts'
+import {
+  ANIMATION_SCRIPT_BODY,
+  hasScrollAnimation,
+  normalizeAnimation,
+  renderAnimationCss,
+} from './animation.ts'
 import { hasInteractions, interactionAttr, INTERACTION_SCRIPT_BODY } from './interactions.ts'
-import { filterStyle, toKebabCase } from './cssWhitelist.ts'
+import { hasModal, MODAL_SCRIPT_BODY } from './blockInteractions.ts'
+import { cssClassName, filterStyle, toKebabCase } from './cssWhitelist.ts'
 import { parseAssetHref, resolveMediaSrc } from './assets.ts'
+import { DEFAULT_THEME } from './createProject.ts'
 import { pageFileName, resolveHref } from './pages.ts'
+import { sanitizeCssValue, sanitizeFontFamily, sanitizeHref, sanitizeMediaSrc } from './sanitize.ts'
+import { modalCss, tabsCss, toggleCss } from './renderBlocks.ts'
+import { translate } from './i18n.ts'
+import { renderDesignHead } from './designHead.ts'
 import type { Node, NodeStyle, Page, Project } from './types.ts'
+
+function projectLang(project: Project): 'ar' | 'en' {
+  if (project.language === 'ar' || project.language === 'en') return project.language
+  return project.theme.direction === 'ltr' ? 'en' : 'ar'
+}
+
+/** The language of the rendered content. Without a project there is nothing
+ *  to derive it from, so Arabic — the default direction — is assumed. */
+function contentLang(project?: Project): 'ar' | 'en' {
+  return project ? projectLang(project) : 'ar'
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -19,12 +41,15 @@ function escapeAttr(value: string): string {
 }
 
 function classNameFor(id: string): string {
-  return `q-${id}`
+  return cssClassName(id)
 }
 
 function styleToDeclarations(style: NodeStyle): string {
   return filterStyle(style)
-    .map(([prop, value]) => `${toKebabCase(prop)}: ${value}`)
+    .flatMap(([prop, value]) => {
+      const safe = sanitizeCssValue(prop, value)
+      return safe ? [`${toKebabCase(prop)}: ${safe}`] : []
+    })
     .join('; ')
 }
 
@@ -46,12 +71,12 @@ function animationAttrs(node: Node): string {
 }
 
 function openTag(tag: string, node: Node, extra = ''): string {
-  const cls = classNameFor(node.id)
+  const cls = escapeAttr(classNameFor(node.id))
   return `<${tag} class="${cls}" data-qid="${escapeAttr(node.id)}" data-qtype="${node.type}"${animationAttrs(node)}${extra}>`
 }
 
 function voidTag(tag: string, node: Node, extra = ''): string {
-  const cls = classNameFor(node.id)
+  const cls = escapeAttr(classNameFor(node.id))
   return `<${tag} class="${cls}" data-qid="${escapeAttr(node.id)}" data-qtype="${node.type}"${animationAttrs(node)}${extra} />`
 }
 
@@ -64,9 +89,8 @@ function mediaSrc(
 ): string {
   if (!src) return ''
   const assetId = parseAssetHref(src)
-  if (!assetId) return src
-  if (assetUrl) return assetUrl(assetId)
-  return resolveMediaSrc(project, src)
+  const resolved = assetId ? (assetUrl ? assetUrl(assetId) : resolveMediaSrc(project, src)) : src
+  return sanitizeMediaSrc(resolved)
 }
 
 function renderChildren(
@@ -92,7 +116,7 @@ export function renderHtml(
     case 'grid':
       return `${openTag('div', node)}${renderChildren(node, project, resolveLinks, assetUrl)}</div>`
     case 'form':
-      return `${openTag('form', node, `${attr('action', p.action ?? '')}${attr('method', p.method ?? 'post')}`)}${renderChildren(node, project, resolveLinks, assetUrl)}</form>`
+      return `${openTag('form', node, `${attr('action', sanitizeHref(p.action ?? ''))}${attr('method', p.method ?? 'post')}`)}${renderChildren(node, project, resolveLinks, assetUrl)}</form>`
     case 'spacer':
       return openTag('div', node) + '</div>'
     case 'divider':
@@ -110,21 +134,94 @@ export function renderHtml(
       return `${openTag(tag, node)}${items}</${tag}>`
     }
     case 'link': {
-      const href = resolveLinks && project ? resolveHref(project, p.href) : (p.href ?? '#')
-      return `${openTag('a', node, `${attr('href', href)}${attr('target', p.target)}${p.target === '_blank' ? ' rel="noopener noreferrer"' : ''}`)}${escapeHtml(p.text ?? '')}</a>`
+      const raw = resolveLinks && project ? resolveHref(project, p.href) : (p.href ?? '#')
+      return `${openTag('a', node, `${attr('href', sanitizeHref(raw))}${attr('target', p.target)}${p.target === '_blank' ? ' rel="noopener noreferrer"' : ''}`)}${escapeHtml(p.text ?? '')}</a>`
     }
-    case 'image':
-      return voidTag(
-        'img',
-        node,
-        `${attr('src', mediaSrc(project, p.src, assetUrl))}${attr('alt', p.alt ?? '')}`,
-      )
+    case 'image': {
+      const src = mediaSrc(project, p.src, assetUrl)
+      return voidTag('img', node, `${src ? attr('src', src) : ''}${attr('alt', p.alt ?? '')}`)
+    }
     case 'icon':
       return `${openTag('span', node, `${attr('role', 'img')}${attr('aria-label', p.label ?? '')}`)}${escapeHtml(p.text ?? '')}</span>`
-    case 'video':
-      return `${openTag('video', node, `${attr('src', mediaSrc(project, p.src, assetUrl))}${attr('poster', mediaSrc(project, p.poster, assetUrl))}${attr('controls', p.controls !== false)}${attr('autoplay', p.autoplay)}${attr('loop', p.loop)}`)}</video>`
+    case 'video': {
+      const src = mediaSrc(project, p.src, assetUrl)
+      const poster = mediaSrc(project, p.poster, assetUrl)
+      return `${openTag('video', node, `${src ? attr('src', src) : ''}${poster ? attr('poster', poster) : ''}${attr('controls', p.controls !== false)}${attr('autoplay', p.autoplay)}${attr('loop', p.loop)}`)}</video>`
+    }
     case 'button':
       return `${openTag('button', node, attr('type', p.type ?? 'button'))}${escapeHtml(p.text ?? '')}</button>`
+    case 'toggle': {
+      const cls = classNameFor(node.id)
+      if (!cls) return ''
+      const extra = `${attr('checked', p.checked)}${attr('disabled', p.disabled)}`
+      return `${openTag('label', node)}<input type="checkbox" class="${cls}-switch"${extra} /><span class="${cls}-text">${escapeHtml(p.text ?? '')}</span></label>`
+    }
+    case 'tabs': {
+      const cls = classNameFor(node.id)
+      if (!cls) return ''
+      const radios = node.children
+        .map(
+          (_child, i) =>
+            `<input type="radio" name="${cls}" id="${cls}-r-${i}" class="${cls}-radio ${cls}-radio-${i}"${i === 0 ? ' checked' : ''} />`,
+        )
+        .join('')
+      const labels = node.children
+        .map(
+          (child, i) =>
+            `<label class="${cls}-tab ${cls}-tab-${i}" for="${cls}-r-${i}">${escapeHtml(child.name)}</label>`,
+        )
+        .join('')
+      const panels = node.children
+        .map(
+          (child, i) =>
+            `<div class="${cls}-panel ${cls}-panel-${i}">${renderHtml(child, project, resolveLinks, assetUrl)}</div>`,
+        )
+        .join('')
+      const bar = node.children.length ? `<div class="${cls}-bar">${labels}</div>` : ''
+      return `${openTag('div', node)}${radios}${bar}${panels}</div>`
+    }
+    case 'modal': {
+      const cls = classNameFor(node.id)
+      if (!cls || node.children.length < 2) return ''
+      const open = node.props.open === true
+      const trigger = node.children[0]
+      const content = node.children.slice(1)
+      const hidden = open ? '' : ' hidden'
+      const closeLabel = escapeAttr(translate(contentLang(project), 'modal.close'))
+
+      // Determine if the first child is a natively interactive element.
+      // The node 'type' corresponds to the HTML element it renders as:
+      // button → <button>, link → <a>, input → <input>, select → <select>, textarea → <textarea>
+      const nativeTypes: Record<string, boolean> = {
+        button: true,
+        link: true,
+        input: true,
+        select: true,
+        textarea: true,
+      }
+      const isNativeTrigger = nativeTypes[trigger.type] === true
+
+      let triggerHtml
+      if (isNativeTrigger) {
+        // Keep current span wrapper for native triggers (no nested button)
+        triggerHtml = `<span class="${cls}-trigger" data-qmodal-open="${cls}">${renderHtml(trigger, project, resolveLinks, assetUrl)}</span>`
+      } else {
+        // Render non-native trigger (heading, image, text, etc.) inside a real <button>
+        // so keyboard and AT get native semantics. No onclick — the existing
+        // delegated click handler is the single activation path.
+        triggerHtml = `<button type="button" class="${cls}-trigger" data-qmodal-open="${cls}">${renderHtml(trigger, project, resolveLinks, assetUrl)}</button>`
+      }
+
+      const body = content
+        .map((child) => renderHtml(child, project, resolveLinks, assetUrl))
+        .join('')
+      const dialog =
+        `<div class="${cls}-dialog" role="dialog" aria-modal="true" aria-label="${escapeHtml(node.name)}" data-qmodal-dialog="${cls}">` +
+        body +
+        `<button type="button" class="${cls}-close" data-qmodal-close="${cls}" aria-label="${closeLabel}">×</button>` +
+        `</div>`
+      return `<div class="${cls}" data-qmodal="${cls}">${triggerHtml}<div class="${cls}-backdrop" data-qmodal-backdrop="${cls}"${hidden}>${dialog}</div></div>`
+    }
     case 'input': {
       const inputType = p.inputType ?? 'text'
       if (inputType === 'textarea') {
@@ -153,8 +250,14 @@ export function renderHtml(
 }
 
 export function renderCss(project: Project): string {
+  const fontFamily = sanitizeFontFamily(project.theme.fontFamily) || DEFAULT_THEME.fontFamily
+  const backgroundColor =
+    sanitizeCssValue('backgroundColor', project.theme.backgroundColor) ||
+    DEFAULT_THEME.backgroundColor
+  const textColor = sanitizeCssValue('color', project.theme.textColor) || DEFAULT_THEME.textColor
+  const direction = project.theme.direction === 'ltr' ? 'ltr' : 'rtl'
   const lines: string[] = [
-    `html, body { margin: 0; padding: 0; font-family: ${project.theme.fontFamily}; background: ${project.theme.backgroundColor}; color: ${project.theme.textColor}; direction: ${project.theme.direction}; }`,
+    `html, body { margin: 0; padding: 0; font-family: ${fontFamily}; background: ${backgroundColor}; color: ${textColor}; direction: ${direction}; }`,
     '*, *::before, *::after { box-sizing: border-box; }',
     'img, video { max-width: 100%; height: auto; }',
   ]
@@ -164,10 +267,14 @@ export function renderCss(project: Project): string {
   const walk = (node: Node) => {
     if (!seen.has(node.id)) {
       seen.add(node.id)
-      const declarations = styleToDeclarations(node.style)
-      if (declarations) {
-        lines.push(`.${classNameFor(node.id)} { ${declarations}; }`)
+      const cls = classNameFor(node.id)
+      const declarations = cls ? styleToDeclarations(node.style) : ''
+      if (cls && declarations) {
+        lines.push(`.${cls} { ${declarations}; }`)
       }
+      if (cls && node.type === 'toggle') lines.push(toggleCss(cls))
+      if (cls && node.type === 'tabs') lines.push(tabsCss(cls, node.children.length))
+      if (cls && node.type === 'modal') lines.push(modalCss(cls))
     }
     for (const child of node.children) walk(child)
   }
@@ -178,8 +285,90 @@ export function renderCss(project: Project): string {
   return lines.join('\n')
 }
 
+const POST_TO_PARENT = `  function postToParent(data) {
+    var origin = window.location.origin;
+    window.parent.postMessage(data, origin && origin !== 'null' ? origin : '*');
+  }`
+
+const MEASURE_HANDLER = `  var appliedPreviewProps = {};
+  function measureReply(requestId, ok, rect, styles, doc) {
+    postToParent({
+      source: 'qitma-canvas',
+      type: 'measure',
+      requestId: requestId,
+      ok: ok,
+      rect: rect,
+      styles: styles || {},
+      doc: doc || null
+    });
+  }
+  function styleSnapshot(el, props) {
+    var out = {};
+    if (!el || !props || !props.length) return out;
+    var computed = getComputedStyle(el);
+    for (var i = 0; i < props.length; i += 1) {
+      out[props[i]] = computed.getPropertyValue(props[i]);
+    }
+    return out;
+  }
+  window.addEventListener('message', function (event) {
+    var data = event.data;
+    if (!data || data.source !== 'qitma-parent') return;
+    if (data.type === 'preview-style') {
+      var previewEl = document.querySelector('[data-qid="' + data.nodeId + '"]');
+      if (previewEl && data.style) {
+        for (var prop in data.style) {
+          if (Object.prototype.hasOwnProperty.call(data.style, prop)) {
+            previewEl.style[prop] = data.style[prop];
+            appliedPreviewProps[prop] = true;
+          }
+        }
+      }
+      return;
+    }
+    if (data.type === 'preview-clear') {
+      var clearEl = document.querySelector('[data-qid="' + data.nodeId + '"]');
+      if (clearEl) {
+        for (var applied in appliedPreviewProps) {
+          clearEl.style[applied] = '';
+        }
+      }
+      appliedPreviewProps = {};
+      return;
+    }
+    if (data.type === 'measure-doc') {
+      measureReply(
+        data.requestId,
+        true,
+        null,
+        {},
+        {
+          scrollHeight: document.documentElement.scrollHeight,
+          bodyScrollHeight: document.body ? document.body.scrollHeight : 0
+        }
+      );
+      return;
+    }
+    if (data.type !== 'measure' || !data.requestId || !data.nodeId) return;
+    var el = document.querySelector('[data-qid="' + data.nodeId + '"]');
+    if (!el) {
+      measureReply(data.requestId, false, null, {}, null);
+      return;
+    }
+    var box = el.getBoundingClientRect();
+    measureReply(
+      data.requestId,
+      true,
+      { top: box.top, left: box.left, width: box.width, height: box.height },
+      styleSnapshot(el, data.styleProps),
+      null
+    );
+  });`
+
 const EDITOR_SCRIPT = `<script>
 (function () {
+${POST_TO_PARENT}
+${MEASURE_HANDLER}
   document.documentElement.style.userSelect = 'none';
   document.documentElement.style.webkitUserSelect = 'none';
   document.addEventListener('click', function (event) {
@@ -189,12 +378,12 @@ const EDITOR_SCRIPT = `<script>
     var link = target && target.closest ? target.closest('a[href]') : null;
     var href = link ? link.getAttribute('href') || '' : '';
     if (href.indexOf('page:') === 0) {
-      window.parent.postMessage({ source: 'qitma-canvas', type: 'navigate', pageId: href.slice(5) }, '*');
+      postToParent({ source: 'qitma-canvas', type: 'navigate', pageId: href.slice(5) });
       return;
     }
     var el = target && target.closest ? target.closest('[data-qid]') : null;
     var id = el ? el.getAttribute('data-qid') : null;
-    window.parent.postMessage({ source: 'qitma-canvas', type: 'select', id: id }, '*');
+    postToParent({ source: 'qitma-canvas', type: 'select', id: id });
   }, true);
   document.addEventListener('contextmenu', function (event) {
     event.preventDefault();
@@ -202,13 +391,13 @@ const EDITOR_SCRIPT = `<script>
     var target = event.target;
     var el = target && target.closest ? target.closest('[data-qid]') : null;
     var id = el ? el.getAttribute('data-qid') : null;
-    window.parent.postMessage({
+    postToParent({
       source: 'qitma-canvas',
       type: 'contextmenu',
       id: id,
       x: event.clientX,
       y: event.clientY
-    }, '*');
+    });
   }, true);
   var lastHover;
   document.addEventListener('mousemove', function (event) {
@@ -217,16 +406,16 @@ const EDITOR_SCRIPT = `<script>
     var id = el ? el.getAttribute('data-qid') : null;
     if (id === lastHover) return;
     lastHover = id;
-    window.parent.postMessage({ source: 'qitma-canvas', type: 'hover', id: id }, '*');
+    postToParent({ source: 'qitma-canvas', type: 'hover', id: id });
   }, true);
   document.addEventListener('mouseleave', function () {
     if (lastHover == null) return;
     lastHover = null;
-    window.parent.postMessage({ source: 'qitma-canvas', type: 'hover', id: null }, '*');
+    postToParent({ source: 'qitma-canvas', type: 'hover', id: null });
   }, true);
   document.addEventListener('submit', function (event) { event.preventDefault(); }, true);
   function postAlt(active) {
-    window.parent.postMessage({ source: 'qitma-canvas', type: 'modifier', alt: active }, '*');
+    postToParent({ source: 'qitma-canvas', type: 'modifier', alt: active });
   }
   document.addEventListener('keydown', function (event) { postAlt(event.altKey); }, true);
   document.addEventListener('keyup', function (event) { postAlt(event.altKey); }, true);
@@ -236,6 +425,7 @@ const EDITOR_SCRIPT = `<script>
 
 const PREVIEW_SCRIPT = `<script>
 (function () {
+${POST_TO_PARENT}
   document.addEventListener('click', function (event) {
     var target = event.target;
     var link = target && target.closest ? target.closest('a[href]') : null;
@@ -244,20 +434,39 @@ const PREVIEW_SCRIPT = `<script>
     if (href.indexOf('page:') !== 0) return;
     event.preventDefault();
     event.stopPropagation();
-    window.parent.postMessage({ source: 'qitma-canvas', type: 'navigate', pageId: href.slice(5) }, '*');
+    postToParent({ source: 'qitma-canvas', type: 'navigate', pageId: href.slice(5) });
   }, true);
   document.addEventListener('submit', function (event) { event.preventDefault(); }, true);
 })();
 </script>`
 
-function pageRuntimeScript(node: Node): string {
+/** Exported for the CSP hash generator (scripts/generate-csp-hashes.mjs). */
+export const CANVAS_EDITOR_SCRIPT: string = EDITOR_SCRIPT
+/** Exported for the CSP hash generator (scripts/generate-csp-hashes.mjs). */
+export const CANVAS_PREVIEW_SCRIPT: string = PREVIEW_SCRIPT
+
+function pageRuntimeScript(node: Node, mode: PageHtmlMode = 'export'): string {
   const scroll = hasScrollAnimation(node)
   const ix = hasInteractions(node)
-  if (!scroll && !ix) return ''
-  const body = [scroll ? ANIMATION_SCRIPT_BODY : '', ix ? INTERACTION_SCRIPT_BODY : '']
-    .filter(Boolean)
-    .join('\n')
-  return `<script>\n${body}</script>`
+  const modal = hasModal(node)
+  if (!scroll && !ix && !modal) return ''
+  const parts = [
+    scroll ? ANIMATION_SCRIPT_BODY : '',
+    ix ? INTERACTION_SCRIPT_BODY : '',
+    mode !== 'editor' && modal ? MODAL_SCRIPT_BODY : '',
+  ]
+  const body = parts.filter(Boolean).join('\n')
+  return body ? `<script>\n${body}</script>` : ''
+}
+
+export function pageRuntimeScriptCombos(): string[] {
+  const parts = [ANIMATION_SCRIPT_BODY, INTERACTION_SCRIPT_BODY, MODAL_SCRIPT_BODY]
+  const combos: string[] = []
+  for (let mask = 1; mask < 1 << parts.length; mask += 1) {
+    const inner = parts.filter((_, i) => mask & (1 << i)).join('\n')
+    combos.push(`\n${inner}`)
+  }
+  return combos
 }
 
 export type PageHtmlMode = 'editor' | 'preview' | 'export'
@@ -267,6 +476,7 @@ export function renderPageHtml(
   node: Node,
   mode: PageHtmlMode = 'export',
   page?: Page,
+  precomputedCss?: string,
 ): string {
   const title = page?.name || project.name
   const resolveLinks = mode === 'export'
@@ -275,20 +485,21 @@ export function renderPageHtml(
     mode === 'editor'
       ? '\nhtml, body { user-select: none; -webkit-user-select: none; cursor: default; }'
       : ''
+  const designHead = mode !== 'editor' ? renderDesignHead(project) : ''
   return `<!DOCTYPE html>
-<html lang="ar" dir="${project.theme.direction}">
+<html lang="${projectLang(project)}" dir="${project.theme.direction}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${escapeHtml(title)}</title>
 <style>
-${renderCss(project)}${editorChrome}
+${designHead}${precomputedCss ?? renderCss(project)}${editorChrome}
 </style>
 </head>
 <body>
 ${renderHtml(node, project, resolveLinks)}
 ${frameScript}
-${pageRuntimeScript(node)}
+${pageRuntimeScript(node, mode)}
 </body>
 </html>`
 }
@@ -306,13 +517,18 @@ export function renderLinkedPageHtml(
   const script = options.scriptHref
     ? `<script src="${escapeAttr(options.scriptHref)}"></script>\n`
     : ''
+  const designHead = renderDesignHead(project)
+  // The linked page carries its css in an external stylesheet, so the design
+  // head gets its own style element (empty for a default design, which keeps
+  // the output byte-identical).
+  const designStyle = designHead ? `<style>\n${designHead}</style>\n` : ''
   return `<!DOCTYPE html>
-<html lang="ar" dir="${project.theme.direction}">
+<html lang="${projectLang(project)}" dir="${project.theme.direction}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${escapeHtml(title)}</title>
-<link rel="stylesheet" href="${escapeAttr(options.stylesheetHref)}" />
+${designStyle}<link rel="stylesheet" href="${escapeAttr(options.stylesheetHref)}" />
 </head>
 <body>
 ${renderHtml(page.root, project, true, options.assetUrl)}
@@ -320,14 +536,18 @@ ${script}</body>
 </html>`
 }
 
+export { renderDesignHead } from './designHead.ts'
+
 export type ExportedPage = {
   fileName: string
   html: string
 }
 
 export function renderExportedPages(project: Project): ExportedPage[] {
+  // The stylesheet is identical for every page: walk the tree once instead of per page.
+  const css = renderCss(project)
   return project.pages.map((page) => ({
     fileName: pageFileName(page),
-    html: renderPageHtml(project, page.root, 'export', page),
+    html: renderPageHtml(project, page.root, 'export', page, css),
   }))
 }

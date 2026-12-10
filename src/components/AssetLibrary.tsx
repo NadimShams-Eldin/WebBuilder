@@ -20,7 +20,7 @@ export function AssetLibrary() {
         {t('assets.upload')}
         <input
           type="file"
-          accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+          accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,font/woff2,font/woff"
           className="hidden"
           onChange={(event) => {
             const file = event.target.files?.[0]
@@ -87,7 +87,7 @@ export function AssetLibrary() {
                     {t('assets.replace')}
                     <input
                       type="file"
-                      accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+                      accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,font/woff2,font/woff"
                       className="hidden"
                       onChange={(event) => {
                         const file = event.target.files?.[0]

@@ -8,11 +8,7 @@ export type CommandItem = {
 }
 
 export function normalizeTokens(query: string): string[] {
-  return query
-    .trim()
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
+  return query.trim().toLowerCase().split(/\s+/).filter(Boolean)
 }
 
 export function commandScore(command: CommandItem, tokens: string[]): number {
@@ -45,11 +41,7 @@ export function filterCommands<T extends CommandItem>(
     .map((entry) => entry.command)
 }
 
-export function nextCommandIndex(
-  commands: CommandItem[],
-  from: number,
-  delta: number,
-): number {
+export function nextCommandIndex(commands: CommandItem[], from: number, delta: number): number {
   if (commands.length === 0) return -1
   let index = from
   for (let step = 0; step < commands.length; step += 1) {

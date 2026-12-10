@@ -64,11 +64,7 @@ describe('filterCommands', () => {
 })
 
 describe('nextCommandIndex', () => {
-  const withDisabled: CommandItem[] = [
-    { ...commands[0], disabled: true },
-    commands[1],
-    commands[2],
-  ]
+  const withDisabled: CommandItem[] = [{ ...commands[0], disabled: true }, commands[1], commands[2]]
 
   it('skips disabled commands and wraps', () => {
     assert.equal(nextCommandIndex(withDisabled, 0, 1), 1)

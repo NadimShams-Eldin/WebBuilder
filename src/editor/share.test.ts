@@ -6,12 +6,14 @@ import {
   buildPublishHrefs,
   bytesToBase64Url,
   compressToBase64Url,
+  createPublishId,
   decodeSharePayload,
   decompressFromBase64Url,
   encodeSharePayload,
   findPublishedSite,
   isShareRequest,
   loadPublishedSites,
+  MAX_SHARE_HASH_LENGTH,
   parseShareLocation,
   publishProject,
   removePublishedSite,
@@ -36,6 +38,49 @@ function memoryStorage(initial: Record<string, string> = {}): {
     },
   }
 }
+
+describe('share payload limits', () => {
+  it('accepts a hash payload exactly at the limit', () => {
+    const payload = 'a'.repeat(MAX_SHARE_HASH_LENGTH)
+    const request = parseShareLocation('', `#${SHARE_HASH_PREFIX}${payload}`)
+    assert.deepEqual(request, { kind: 'payload', payload })
+  })
+
+  it('rejects a hash payload beyond the limit', () => {
+    const request = parseShareLocation(
+      '',
+      `#${SHARE_HASH_PREFIX}${'a'.repeat(MAX_SHARE_HASH_LENGTH + 1)}`,
+    )
+    assert.equal(request, null)
+    assert.equal(
+      isShareRequest('', `#${SHARE_HASH_PREFIX}${'a'.repeat(MAX_SHARE_HASH_LENGTH + 1)}`),
+      false,
+    )
+  })
+
+  it('refuses to decode a payload beyond the hash limit', async () => {
+    const payload = 'a'.repeat(MAX_SHARE_HASH_LENGTH + 1)
+    assert.equal(await decodeSharePayload(payload), null)
+  })
+
+  it('refuses to decompress output beyond a custom byte limit', async () => {
+    const encoded = await compressToBase64Url('مرحبا Qitma '.repeat(100))
+    await assert.rejects(() => decompressFromBase64Url(encoded, 10), /limit|exceed/i)
+  })
+
+  it('rejects a gzip bomb that inflates past the decoded byte limit', async () => {
+    const encoded = await compressToBase64Url('A'.repeat(200_000))
+    assert.equal(await decodeSharePayload(encoded), null)
+  })
+
+  it('still round-trips a normal payload within the limits', async () => {
+    const project = createProject('موقع مشترك')
+    const payload = await encodeSharePayload(project)
+    const decoded = await decodeSharePayload(payload)
+    assert.ok(decoded)
+    assert.equal(decoded.name, 'موقع مشترك')
+  })
+})
 
 describe('share encoding', () => {
   it('round-trips gzip base64url payloads', async () => {
@@ -96,6 +141,42 @@ describe('share location', () => {
     const local = buildPublishHrefs('https://app.example', '/editor/', 's1', 'too-long', 3)
     assert.equal(local.shareHref, 'https://app.example/editor/?p=s1')
     assert.equal(local.portable, false)
+  })
+})
+
+describe('published catalog quota', () => {
+  it('keeps existing sites when storage is full and reports the failure', () => {
+    const stored = new Map<string, string>()
+    const quotaStorage = {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        // The catalog already exists: every further publish hits the quota.
+        if (stored.size > 0) {
+          const error = new Error('quota')
+          error.name = 'QuotaExceededError'
+          throw error
+        }
+        stored.set(key, value)
+      },
+      removeItem: (key: string) => {
+        stored.delete(key)
+      },
+    }
+    const first = upsertPublishedSite(createProject('موقع ممتلئ'), quotaStorage)
+    assert.ok(first)
+
+    const overflowed = upsertPublishedSite(createProject('موقع ثانٍ'), quotaStorage)
+    assert.equal(overflowed, null)
+
+    const storedSites = loadPublishedSites(quotaStorage)
+    assert.equal(storedSites.length, 1)
+    assert.equal(storedSites[0].name, 'موقع ممتلئ')
+  })
+
+  it('produces a unique id for each publish', () => {
+    const now = 1_700_000_000_000
+    const ids = new Set(Array.from({ length: 50 }, () => createPublishId(now)))
+    assert.equal(ids.size, 50)
   })
 })
 

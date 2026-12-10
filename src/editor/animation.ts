@@ -6,6 +6,7 @@ import type {
   NodeAnimation,
   Project,
 } from './types.ts'
+import { cssClassName } from './cssWhitelist.ts'
 
 export const ANIMATION_TRIGGERS: readonly AnimationTrigger[] = ['scroll', 'hover', 'load']
 
@@ -101,7 +102,9 @@ function sanitizeKeyframe(value: unknown): AnimationKeyframe | null {
 export function normalizeAnimation(value: NodeAnimation | null | undefined): NodeAnimation | null {
   if (!value) return null
   const keyframes = Array.isArray(value.keyframes)
-    ? value.keyframes.map(sanitizeKeyframe).filter((frame): frame is AnimationKeyframe => Boolean(frame))
+    ? value.keyframes
+        .map(sanitizeKeyframe)
+        .filter((frame): frame is AnimationKeyframe => Boolean(frame))
     : undefined
   return {
     trigger: isAnimationTrigger(value.trigger) ? value.trigger : DEFAULT_ANIMATION.trigger,
@@ -109,7 +112,8 @@ export function normalizeAnimation(value: NodeAnimation | null | undefined): Nod
     delay: clampTime(value.delay, DEFAULT_ANIMATION.delay),
     duration: clampTime(value.duration, DEFAULT_ANIMATION.duration),
     easing: isAnimationEasing(value.easing) ? value.easing : DEFAULT_ANIMATION.easing,
-    keyframes: keyframes && keyframes.length >= 2 ? keyframes.sort((a, b) => a.at - b.at) : undefined,
+    keyframes:
+      keyframes && keyframes.length >= 2 ? keyframes.sort((a, b) => a.at - b.at) : undefined,
   }
 }
 
@@ -149,10 +153,6 @@ export function hasScrollAnimation(node: Node): boolean {
   return collectAnimated(node).some((item) => item.animation.trigger === 'scroll')
 }
 
-function classNameFor(id: string): string {
-  return `q-${id}`
-}
-
 export function renderAnimationCss(project: Project): string {
   const items = collectProjectAnimated(project)
   if (items.length === 0) return ''
@@ -168,9 +168,13 @@ export function renderAnimationCss(project: Project): string {
   }
 
   for (const { id, animation } of items) {
-    const cls = `.${classNameFor(id)}`
+    const safeId = cssClassName(id)
+    if (!safeId) continue
+    const cls = `.${safeId}`
     const timing = `${animation.duration}s ${animation.easing} ${animation.delay}s`
-    const customName = animation.keyframes ? `q-anim-${id}` : `q-anim-${animation.effect}`
+    const customName = animation.keyframes
+      ? `q-anim-${safeId.slice(2)}`
+      : `q-anim-${animation.effect}`
     if (animation.keyframes) {
       const steps = animation.keyframes
         .map((frame) => `${Math.round(frame.at * 100)}% { ${frameToCss(frame)}; }`)

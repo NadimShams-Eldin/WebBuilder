@@ -1,3 +1,5 @@
+import { sanitizeId } from './sanitize.ts'
+
 export const CSS_GROUPS = {
   layout: [
     'display',
@@ -122,6 +124,11 @@ export function isAllowedCssProp(prop: string): boolean {
 
 export function toKebabCase(prop: string): string {
   return prop.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`)
+}
+
+export function cssClassName(id: string): string {
+  const safe = sanitizeId(id)
+  return safe ? `q-${safe}` : ''
 }
 
 export function filterStyle(

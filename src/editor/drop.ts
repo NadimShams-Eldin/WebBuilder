@@ -37,10 +37,7 @@ export function placementFromPoint(
   return t < 0.5 ? 'before' : 'after'
 }
 
-export function axisFromComputed(style: {
-  display: string
-  flexDirection: string
-}): DropAxis {
+export function axisFromComputed(style: { display: string; flexDirection: string }): DropAxis {
   const row = style.flexDirection === 'row' || style.flexDirection === 'row-reverse'
   if ((style.display === 'flex' || style.display === 'inline-flex') && row) {
     return 'horizontal'
@@ -52,12 +49,7 @@ function isNodeType(value: string | null): value is NodeType {
   return Boolean(value && (NODE_TYPES as readonly string[]).includes(value))
 }
 
-export function hitTestCanvas(
-  doc: Document,
-  x: number,
-  y: number,
-  rootId: string,
-): DropIntent {
+export function hitTestCanvas(doc: Document, x: number, y: number, rootId: string): DropIntent {
   const raw = doc.elementFromPoint(x, y)
   const closest = raw && 'closest' in raw ? raw.closest('[data-qid]') : null
   const el = asHtmlElement(closest)

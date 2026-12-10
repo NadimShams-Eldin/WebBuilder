@@ -1,0 +1,16 @@
+# Aider project configuration — coding conventions are in .ai/rules/
+
+read:
+  - AGENTS.md
+  - .ai/rules/project.md
+  - .ai/rules/code-style.md
+  - .ai/rules/testing.md
+  - .ai/rules/security.md
+  - .ai/rules/quality.md
+  - .ai/rules/deployment.md
+  - .ai/rules/i18n.md
+
+lint-cmd: 'npm run lint'
+test-cmd: 'npm test'
+auto-lint: true
+auto-test: true

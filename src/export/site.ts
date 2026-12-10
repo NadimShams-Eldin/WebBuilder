@@ -1,8 +1,12 @@
 import { ANIMATION_SCRIPT_BODY, hasScrollAnimation } from '../editor/animation.ts'
+import { decodeDataUrl, isSafeAsset } from '../editor/assets.ts'
+import { hasModal as hasModalImport, MODAL_SCRIPT_BODY } from '../editor/blockInteractions.ts'
 import { hasProjectInteractions, INTERACTION_SCRIPT_BODY } from '../editor/interactions.ts'
 import { pageFileName } from '../editor/pages.ts'
 import { renderCss, renderLinkedPageHtml } from '../editor/render.ts'
 import type { Asset, Project } from '../editor/types.ts'
+
+export { decodeDataUrl }
 
 export type SiteFile = {
   path: string
@@ -49,25 +53,6 @@ function uniqueAssetPath(used: Set<string>, asset: Asset): string {
   return `assets/${fileName}`
 }
 
-export function decodeDataUrl(src: string): Uint8Array | null {
-  if (!src.startsWith('data:')) return null
-  const comma = src.indexOf(',')
-  if (comma < 0) return null
-  const header = src.slice(5, comma)
-  const data = src.slice(comma + 1)
-  try {
-    if (header.includes(';base64')) {
-      const binary = atob(data)
-      const bytes = new Uint8Array(binary.length)
-      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
-      return bytes
-    }
-    return new TextEncoder().encode(decodeURIComponent(data))
-  } catch {
-    return null
-  }
-}
-
 export function collectSiteAssets(project: Project): {
   files: { id: string; path: string; content: Uint8Array }[]
   urlById: Map<string, string>
@@ -76,6 +61,7 @@ export function collectSiteAssets(project: Project): {
   const files: { id: string; path: string; content: Uint8Array }[] = []
   const urlById = new Map<string, string>()
   for (const asset of project.assets) {
+    if (!isSafeAsset(asset.mimeType, asset.src)) continue
     const content = decodeDataUrl(asset.src)
     if (!content) continue
     const path = uniqueAssetPath(used, asset)
@@ -88,7 +74,9 @@ export function collectSiteAssets(project: Project): {
 export function siteScriptBody(project: Project): string {
   const hasScroll = project.pages.some((page) => hasScrollAnimation(page.root))
   const hasIx = hasProjectInteractions(project)
-  return [hasScroll ? ANIMATION_SCRIPT_BODY : '', hasIx ? INTERACTION_SCRIPT_BODY : '']
+  const hasModal = project.pages.some((page) => hasModalImport(page.root))
+  const modalBody = hasModal ? MODAL_SCRIPT_BODY : ''
+  return [hasScroll ? ANIMATION_SCRIPT_BODY : '', hasIx ? INTERACTION_SCRIPT_BODY : '', modalBody]
     .filter(Boolean)
     .join('\n')
 }

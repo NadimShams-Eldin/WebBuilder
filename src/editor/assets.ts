@@ -5,12 +5,48 @@ import type { Asset, Node, Project } from './types.ts'
 
 export const ASSET_PREFIX = 'asset:'
 export const MAX_ASSET_BYTES = 1_500_000
+/** Longest accepted asset src. A data URL holds base64 (~1.37x the bytes) or
+ *  percent-encoded text (~3x), so 4x the byte cap keeps every accepted asset
+ *  whole while still bounding a hostile payload. Longer sources are dropped by
+ *  the import guard instead of being silently truncated into a broken image. */
+export const MAX_ASSET_SRC_CHARS = MAX_ASSET_BYTES * 4
+
+export function decodeDataUrl(src: string): Uint8Array | null {
+  if (!src.startsWith('data:')) return null
+  const comma = src.indexOf(',')
+  if (comma < 0) return null
+  const header = src.slice(5, comma)
+  const data = src.slice(comma + 1)
+  try {
+    if (header.includes(';base64')) {
+      const binary = atob(data)
+      const bytes = new Uint8Array(binary.length)
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
+      return bytes
+    }
+    return new TextEncoder().encode(decodeURIComponent(data))
+  } catch {
+    return null
+  }
+}
+
+export function isSafeAsset(mimeType: string, src: string): boolean {
+  if (!isAllowedAssetType(mimeType)) return false
+  if (mimeType !== 'image/svg+xml') return true
+  const bytes = decodeDataUrl(src)
+  if (!bytes) return false
+  const text = new TextDecoder().decode(bytes).toLowerCase()
+  if (text.includes('<script')) return false
+  return !/\son[a-z]+\s*=/.test(text)
+}
 export const ALLOWED_ASSET_TYPES = [
   'image/png',
   'image/jpeg',
   'image/gif',
   'image/webp',
   'image/svg+xml',
+  'font/woff2',
+  'font/woff',
 ] as const
 
 export type AssetError = 'too-large' | 'unsupported-type' | 'read-failed'
@@ -45,7 +81,10 @@ export function isAllowedAssetType(mimeType: string): boolean {
   return (ALLOWED_ASSET_TYPES as readonly string[]).includes(mimeType)
 }
 
-export function addAssetToProject(project: Project, asset: Omit<Asset, 'id'> & { id?: string }): Project {
+export function addAssetToProject(
+  project: Project,
+  asset: Omit<Asset, 'id'> & { id?: string },
+): Project {
   const next: Asset = {
     id: asset.id ?? createId('a'),
     name: asset.name,

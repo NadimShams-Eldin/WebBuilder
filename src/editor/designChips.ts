@@ -1,0 +1,319 @@
+/** The inspector's token vocabulary: scale-derived chips, the badge token of
+ *  a value, and the smart write that snaps a typed value to its step.
+ *
+ *  Pure functions only — the components pass in the field, the design and the
+ *  current value, and render what comes back. The small length parse/format
+ *  helpers below are a deliberate local copy: .ai/rules/project.md forbids
+ *  editor modules importing from src/components/ (where splitLength lives),
+ *  and designTokens.ts is frozen for this phase, so its private parseLength
+ *  is not reachable from here.
+ */
+import type { Design, DesignKind } from './designTokens.ts'
+import type { StyleField } from './propertyFields.ts'
+import type { Node } from './types.ts'
+
+/** One quick value: the label the user sees, the value a click writes. For a
+ *  scale chip they are the same string; for a font chip the label is the
+ *  family name and the value is the whole stack. */
+export type StyleChip = { label: string; value: string }
+
+/** The maximum number of chips a field shows, scale chips included. */
+const MAX_CHIPS = 10
+/** The maximum number of scale chips before the field's own extras join. */
+const MAX_SCALE_CHIPS = 8
+/** The root font size the editor assumes when it compares px with rem. */
+const ROOT_FONT_PX = 16
+
+type Length = { amount: number; unit: string }
+
+function parseLength(text: string): Length | undefined {
+  const match = /^(-?\d*\.?\d+)(px|rem|em|%|vw|vh|pt)?$/.exec(text.trim())
+  if (!match) return undefined
+  const amount = Number(match[1])
+  return Number.isFinite(amount) ? { amount, unit: match[2] ?? '' } : undefined
+}
+
+/** The length in pixels, or undefined when the unit cannot be compared. */
+function lengthInPx(length: Length): number | undefined {
+  if (length.unit === 'px') return length.amount
+  if (length.unit === 'rem') return length.amount * ROOT_FONT_PX
+  if (length.unit === '') return length.amount
+  return undefined
+}
+
+function formatAmount(amount: number): string {
+  return String(Number(amount.toFixed(4)))
+}
+
+/** The kind's step map, so Design is never indexed with the union type. */
+function mapOf(design: Design, kind: DesignKind): Record<string, string> | undefined {
+  switch (kind) {
+    case 'color':
+      return design.color
+    case 'space':
+      return design.space
+    case 'size':
+      return design.size
+    case 'radius':
+      return design.radius
+    case 'shadow':
+      return design.shadow
+    case 'screen':
+      return design.screen
+    default:
+      return undefined
+  }
+}
+
+/** The unit the chips display in: the field's current unit when it is one the
+ *  scale can be converted to, otherwise the scale's own unit. */
+function displayUnitOf(current: string | undefined, scaleUnit: string): string {
+  if (current === undefined) return scaleUnit
+  const parsed = parseLength(current)
+  if (!parsed) return scaleUnit
+  if (parsed.unit === '' || parsed.unit === 'px' || parsed.unit === 'rem')
+    return parsed.unit === '' ? 'px' : parsed.unit
+  return scaleUnit
+}
+
+/** A step's value rendered in the display unit, or undefined when the step's
+ *  unit cannot be converted (an em step stays unrankable). */
+function stepInUnit(value: string, unit: string): { label: string; px: number } | undefined {
+  const parsed = parseLength(value)
+  if (!parsed) return undefined
+  const px = lengthInPx(parsed)
+  if (px === undefined) return undefined
+  if (unit === 'px') return { label: `${formatAmount(px)}px`, px }
+  if (unit === 'rem') return { label: `${formatAmount(px / ROOT_FONT_PX)}rem`, px }
+  return { label: value, px }
+}
+
+/** The chips of one field: the scale steps first (a window biased on the
+ *  current value, emitted in ascending order), then the field's own quick
+ *  values the scale did not already produce — never more than ten in total. */
+export function chipsForField(field: StyleField, design: Design, current?: string): StyleChip[] {
+  if (!field.tokenKind) {
+    return (field.quick ?? []).map((value) => ({ label: value, value }))
+  }
+
+  if (field.tokenKind === 'font') {
+    return Object.entries(design.font.families)
+      .slice(0, MAX_CHIPS)
+      .map(([name, stack]) => ({ label: name, value: stack.join(', ') }))
+  }
+
+  // The color kind earns the badge, not chips: its steps are oklch() strings,
+  // and ten raw oklch buttons under a color field are unreadable. A swatch
+  // grid is a separate decision, out of this phase's scope.
+  if (field.tokenKind === 'color') return []
+
+  const entries = Object.entries(mapOf(design, field.tokenKind) ?? {})
+  const scaleUnit = parseLength(entries[0]?.[1] ?? '')?.unit || 'px'
+  const unit = displayUnitOf(current, scaleUnit)
+
+  const rankable: Array<{ label: string; px: number }> = []
+  const extras: StyleChip[] = []
+  const seen = new Set<string>()
+  for (const [, value] of entries) {
+    const rendered = stepInUnit(value, unit)
+    if (!rendered) {
+      // a non-length step (a shadow value, say) is still a scale value
+      if (!seen.has(value)) {
+        seen.add(value)
+        extras.push({ label: value, value })
+      }
+      continue
+    }
+    // Two steps can hold the same value (the user sets space-4 to 2rem, which
+    // space-8 already holds): one chip per distinct value, the first step wins
+    if (seen.has(rendered.label)) continue
+    seen.add(rendered.label)
+    rankable.push({ label: rendered.label, px: rendered.px })
+  }
+  // The window walks neighbours by index, so the steps stand in value order
+  rankable.sort((left, right) => left.px - right.px)
+
+  const window: StyleChip[] = []
+  if (rankable.length > 0) {
+    const currentPx =
+      current === undefined
+        ? undefined
+        : lengthInPx(parseLength(current) ?? { amount: 0, unit: '' })
+    const anchor =
+      currentPx === undefined
+        ? 0 // no usable current value: the low window of the scale
+        : rankable.reduce(
+            (best, step, index) =>
+              Math.abs(step.px - currentPx) < Math.abs(rankable[best].px - currentPx)
+                ? index
+                : best,
+            0,
+          )
+    const order: number[] = [anchor]
+    for (let up = anchor + 1, down = anchor - 1; order.length < MAX_SCALE_CHIPS;) {
+      if (down >= 0) order.push(down)
+      if (order.length >= MAX_SCALE_CHIPS) break
+      if (up < rankable.length) order.push(up)
+      up += 1
+      down -= 1
+      if (down < 0 && up >= rankable.length) break
+    }
+    // the chips stand in value order, not the order the walk found them in
+    for (const index of order.sort((left, right) => left - right)) {
+      // a chip writes the value its label shows: in the field's unit, so the
+      // click never flips the unit select
+      window.push({ label: rankable[index].label, value: rankable[index].label })
+    }
+  }
+
+  const chosen: StyleChip[] = [...window, ...extras.slice(0, MAX_CHIPS - window.length)]
+
+  // A static extra is redundant when its value is already on a SHOWN chip or
+  // when its px value is covered by the window in another unit (4px is the
+  // 0.25rem step). A scale step OUTSIDE the window is not covered, so its
+  // static extra stays reachable when the window moves away from it.
+  const own = new Set(chosen.map((chip) => chip.value))
+  const coveredPx = new Set(
+    rankable
+      .filter((step) => window.some((chip) => chip.value === step.label))
+      .map((step) => step.px),
+  )
+  for (const value of field.quick ?? []) {
+    if (chosen.length >= MAX_CHIPS) break
+    if (own.has(value)) continue
+    const parsed = parseLength(value)
+    const px = parsed ? lengthInPx(parsed) : undefined
+    if (px !== undefined && coveredPx.has(px)) continue
+    own.add(value)
+    chosen.push({ label: value, value })
+  }
+  return chosen
+}
+
+/** The token of a field's value: the node's own signal when its ref resolves,
+ *  otherwise the token whose value matches exactly. Only fields that opted
+ *  into the token vocabulary (a `tokenKind`) get a badge — the engine still
+ *  tags and propagates every prop, but the inspector only speaks the scales
+ *  a field names. */
+export function resolveFieldToken(
+  design: Design,
+  node: Node | null,
+  field: StyleField,
+  value: string,
+): string | undefined {
+  if (!field.tokenKind) return undefined
+  const signal = node?.tokens?.[field.prop]
+  if (signal && resolves(design, signal)) return signal
+  return exactToken(design, field.prop, value)
+}
+
+/** The value to store for a typed write: the snapped step value when the
+ *  field has a scale and the typed value sits inside the snap tolerance. */
+export function applyFieldWrite(design: Design, field: StyleField, raw: string): string {
+  if (!field.tokenKind) return raw
+  return snapTo(design, field.prop, raw)
+}
+
+function resolves(design: Design, ref: string): boolean {
+  return tokenValue(design, ref) !== undefined
+}
+
+function tokenValue(design: Design, ref: string): string | undefined {
+  const dash = ref.indexOf('-')
+  if (dash <= 0) return undefined
+  const kind = ref.slice(0, dash)
+  const name = ref.slice(dash + 1)
+  if (kind === 'font') {
+    const stack = design.font.families[name]
+    return stack ? stack.join(', ') : undefined
+  }
+  if (!isKind(kind)) return undefined
+  return mapOf(design, kind)?.[name]
+}
+
+function isKind(value: string): value is DesignKind {
+  return (
+    value === 'color' ||
+    value === 'space' ||
+    value === 'size' ||
+    value === 'font' ||
+    value === 'radius' ||
+    value === 'shadow' ||
+    value === 'screen'
+  )
+}
+
+/** The token whose value is exactly the given one, scoped to the kinds the
+ *  property draws from: a serif stack typed into padding is not a font token,
+ *  because padding never draws from the font scale. */
+function exactToken(design: Design, prop: string, value: string): string | undefined {
+  const text = value.trim()
+  for (const kind of kindsForProp(prop)) {
+    const map = mapOf(design, kind)
+    if (!map) continue
+    for (const [name, tokenValue] of Object.entries(map)) {
+      if (tokenValue === text) return `${kind}-${name}`
+    }
+  }
+  return undefined
+}
+
+/** The scale kinds a property draws from (the prop-to-kind table phase one
+ *  established, mirrored here because designTokens.ts is frozen). Only the
+ *  props that opted into the vocabulary appear: a prop without a tokenKind
+ *  never reaches this table. */
+const PROP_KINDS: Record<string, DesignKind[]> = {
+  padding: ['space'],
+  paddingTop: ['space'],
+  paddingRight: ['space'],
+  paddingBottom: ['space'],
+  paddingLeft: ['space'],
+  margin: ['space'],
+  marginTop: ['space'],
+  marginRight: ['space'],
+  marginBottom: ['space'],
+  marginLeft: ['space'],
+  gap: ['space'],
+  rowGap: ['space'],
+  columnGap: ['space'],
+  borderRadius: ['radius'],
+  borderTopLeftRadius: ['radius'],
+  borderTopRightRadius: ['radius'],
+  borderBottomLeftRadius: ['radius'],
+  borderBottomRightRadius: ['radius'],
+  color: ['color'],
+  backgroundColor: ['color'],
+  borderColor: ['color'],
+  fontFamily: ['font'],
+}
+
+function kindsForProp(prop: string): DesignKind[] {
+  return PROP_KINDS[prop] ?? []
+}
+
+/** The snap, mirroring designTokens.ts's snapToScale for the props above. */
+function snapTo(design: Design, prop: string, value: string): string {
+  const text = value.trim()
+  if (exactToken(design, prop, text)) return text
+  const typed = parseLength(text)
+  const typedPx = typed ? lengthInPx(typed) : undefined
+  if (!typed || typedPx === undefined) return text
+  let closest: { token: string; px: number } | undefined
+  for (const kind of kindsForProp(prop)) {
+    const map = mapOf(design, kind)
+    if (!map) continue
+    for (const [name, tokenValue] of Object.entries(map)) {
+      const parsed = parseLength(tokenValue)
+      if (!parsed) continue
+      const px = lengthInPx(parsed)
+      if (px === undefined) continue
+      if (!closest || Math.abs(px - typedPx) < Math.abs(closest.px - typedPx)) {
+        closest = { token: `${kind}-${name}`, px }
+      }
+    }
+  }
+  if (!closest) return text
+  if (Math.abs(closest.px - typedPx) > 0.25 * Math.abs(typedPx)) return text
+  if (typed.unit === 'rem') return `${formatAmount(closest.px / ROOT_FONT_PX)}rem`
+  return `${formatAmount(closest.px)}px`
+}

@@ -15,6 +15,9 @@ export function PanelResizer({ panel }: { panel: PanelId }) {
   const togglePanel = useEditorStore((s) => s.togglePanel)
   const dragging = useRef(false)
   const start = useRef({ x: 0, width })
+  const step = (delta: number) => {
+    setPanelWidth(panel, clampPanelWidth(width + delta * widthSign(panel, locale)))
+  }
 
   const finish = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!dragging.current) return
@@ -31,7 +34,17 @@ export function PanelResizer({ panel }: { panel: PanelId }) {
       role="separator"
       aria-orientation="vertical"
       aria-label={t('panel.resize')}
+      aria-valuenow={Math.round(width)}
+      aria-valuemin={260}
+      aria-valuemax={520}
+      tabIndex={0}
       title={t('panel.resize')}
+      onKeyDown={(event) => {
+        const sign = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+        if (sign === 0) return
+        event.preventDefault()
+        step(sign * 16)
+      }}
       onPointerDown={(event) => {
         event.preventDefault()
         event.currentTarget.setPointerCapture(event.pointerId)
@@ -69,11 +82,7 @@ export function PanelCollapseStrip({ panel }: { panel: PanelId }) {
       className="flex h-full w-6 shrink-0 items-center justify-center border-neutral-200 bg-neutral-50 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
     >
       <svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor" aria-hidden="true">
-        {onRightEdge ? (
-          <path d="M10 3 5 8l5 5z" />
-        ) : (
-          <path d="M6 3l5 5-5 5z" />
-        )}
+        {onRightEdge ? <path d="M10 3 5 8l5 5z" /> : <path d="M6 3l5 5-5 5z" />}
       </svg>
     </button>
   )

@@ -80,10 +80,7 @@ export function resolveInsertTarget(root: Node, selectedId: string | null): Inse
   }
 
   const selected = findNode(root, selectedId)
-  if (!selected) {
-    if (!isContainerType(root.type)) return null
-    return { parentId: root.id, index: root.children.length, parent: root }
-  }
+  if (!selected) return null
 
   if (isContainerType(selected.type)) {
     return { parentId: selected.id, index: selected.children.length, parent: selected }
@@ -120,7 +117,11 @@ export function insertChild(root: Node, parentId: string, child: Node, index: nu
   return inserted ? next : null
 }
 
-export function addNodeToPage(page: Page, selectedId: string | null, type: NodeType): { page: Page; node: Node } | null {
+export function addNodeToPage(
+  page: Page,
+  selectedId: string | null,
+  type: NodeType,
+): { page: Page; node: Node } | null {
   const target = resolveInsertTarget(page.root, selectedId)
   if (!target) return null
   const node = createNode(type)
@@ -135,6 +136,7 @@ export type NodePatch = {
   style?: NodeStyle
   animation?: NodeAnimation | null
   interactions?: NodeInteraction[]
+  tokens?: Record<string, string>
 }
 
 export function updateNode(root: Node, id: string, patch: NodePatch): Node | null {
@@ -150,6 +152,7 @@ export function updateNode(root: Node, id: string, patch: NodePatch): Node | nul
         style: patch.style ? { ...node.style, ...patch.style } : node.style,
         animation: patch.animation !== undefined ? patch.animation : node.animation,
         interactions: patch.interactions !== undefined ? patch.interactions : node.interactions,
+        tokens: patch.tokens !== undefined ? patch.tokens : node.tokens,
       }
     }
     let changed = false
@@ -251,7 +254,10 @@ export function insertAtDrop(root: Node, child: Node, intent: DropIntent): Node 
   return insertChild(root, target.parentId, child, target.index)
 }
 
-function cloneInteractions(list: NodeInteraction[] | undefined, idMap: Map<string, string>): NodeInteraction[] {
+function cloneInteractions(
+  list: NodeInteraction[] | undefined,
+  idMap: Map<string, string>,
+): NodeInteraction[] {
   return (list ?? []).map((item) => ({
     ...item,
     id: createId('ix'),
@@ -271,7 +277,9 @@ function cloneNodeRaw(node: Node, idMap: Map<string, string>): Node {
     id,
     props,
     style: { ...node.style },
-    animation: node.animation ? { ...node.animation, keyframes: node.animation.keyframes?.map((frame) => ({ ...frame })) } : null,
+    animation: node.animation
+      ? { ...node.animation, keyframes: node.animation.keyframes?.map((frame) => ({ ...frame })) }
+      : null,
     interactions: node.interactions ?? [],
     componentId: node.componentId,
     originId: node.originId,
@@ -431,6 +439,30 @@ export function moveNodeInProject(
   return patchActivePage(project, root, page.id)
 }
 
+/** Moves several nodes with one intent: deepest first, all-or-nothing. */
+export function moveNodesInProject(
+  project: Project,
+  ids: string[],
+  intent: DropIntent,
+  pageId?: string | null,
+): Project | null {
+  const page = resolvePage(project, pageId)
+  if (!page || ids.length === 0) return null
+  const ordered = [...ids].sort(
+    (a, b) => getAncestorIds(page.root, b).length - getAncestorIds(page.root, a).length,
+  )
+  for (const id of ordered) {
+    if (!canDrop(page.root, intent, id)) return null
+  }
+  let next = project
+  for (const id of ordered) {
+    const moved = moveNodeInProject(next, id, intent, page.id)
+    if (!moved) return null
+    next = moved
+  }
+  return next
+}
+
 export function removeNodeInProject(
   project: Project,
   nodeId: string,
@@ -442,7 +474,10 @@ export function removeNodeInProject(
   const parent = findParent(page.root, nodeId)
   const extracted = removeNode(page.root, nodeId)
   if (!extracted) return null
-  return { project: patchActivePage(project, extracted.root, page.id), parentId: parent?.id ?? null }
+  return {
+    project: patchActivePage(project, extracted.root, page.id),
+    parentId: parent?.id ?? null,
+  }
 }
 
 export function clearPageInProject(project: Project, pageId?: string | null): Project | null {

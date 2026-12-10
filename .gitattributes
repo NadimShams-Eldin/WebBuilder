@@ -1,0 +1,11 @@
+# One line ending everywhere: LF in the repository and in every working tree.
+* text=auto eol=lf
+
+# Binary assets keep their bytes untouched.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.zip binary

@@ -39,7 +39,9 @@ export function serializeChromePrefs(prefs: ChromePrefs): string {
 }
 
 export function loadChromePrefs(
-  storage: Pick<Storage, 'getItem'> | null = typeof localStorage === 'undefined' ? null : localStorage,
+  storage: Pick<Storage, 'getItem'> | null = typeof localStorage === 'undefined'
+    ? null
+    : localStorage,
 ): ChromePrefs {
   if (!storage) return { ...DEFAULT_CHROME }
   try {
@@ -51,7 +53,9 @@ export function loadChromePrefs(
 
 export function saveChromePrefs(
   prefs: ChromePrefs,
-  storage: Pick<Storage, 'setItem'> | null = typeof localStorage === 'undefined' ? null : localStorage,
+  storage: Pick<Storage, 'setItem'> | null = typeof localStorage === 'undefined'
+    ? null
+    : localStorage,
 ): void {
   if (!storage) return
   try {

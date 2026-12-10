@@ -1,7 +1,9 @@
+import type { Design } from './designTokens.ts'
+
 export const NODE_TYPE_GROUPS = {
   layout: ['container', 'flex', 'grid', 'spacer', 'divider'],
   content: ['heading', 'text', 'list', 'link', 'image', 'icon', 'video'],
-  interaction: ['button', 'input', 'form'],
+  interaction: ['button', 'input', 'form', 'toggle', 'tabs', 'modal'],
 } as const
 
 export type NodeType =
@@ -15,7 +17,7 @@ export const NODE_TYPES: readonly NodeType[] = [
   ...NODE_TYPE_GROUPS.interaction,
 ]
 
-export const CONTAINER_TYPES = ['container', 'flex', 'grid', 'form'] as const
+export const CONTAINER_TYPES = ['container', 'flex', 'grid', 'form', 'tabs', 'modal'] as const
 
 export type ContainerType = (typeof CONTAINER_TYPES)[number]
 
@@ -52,17 +54,15 @@ export type NodeProps = {
   autoplay?: boolean
   loop?: boolean
   label?: string
+  disabled?: boolean
+  /** The modal starts visible when true; the script opens and closes it. */
+  open?: boolean
 }
 
 export type AnimationTrigger = 'scroll' | 'hover' | 'load'
 
 export type AnimationEffect =
-  | 'fade'
-  | 'slide-up'
-  | 'slide-down'
-  | 'slide-left'
-  | 'slide-right'
-  | 'zoom'
+  'fade' | 'slide-up' | 'slide-down' | 'slide-left' | 'slide-right' | 'zoom'
 
 export type AnimationKeyframe = {
   at: number
@@ -102,6 +102,7 @@ export type Node = {
   name: string
   props: NodeProps
   style: NodeStyle
+  tokens?: Record<string, string>
   animation: NodeAnimation | null
   interactions: NodeInteraction[]
   children: Node[]
@@ -136,11 +137,19 @@ export type ComponentDef = {
   root: Node
 }
 
+export type ProjectLanguage = 'ar' | 'en'
+
 export type Project = {
   id: string
   name: string
+  /** Schema version written on export/import; absent in older files (upgraded to 1). */
+  version?: number
+  /** Content language; falls back to the theme direction when absent. */
+  language?: ProjectLanguage
   theme: Theme
   pages: Page[]
   assets: Asset[]
   components: ComponentDef[]
+  /** Optional per-project design token system; filled by createProject() and sanitized on import. */
+  design?: Design
 }

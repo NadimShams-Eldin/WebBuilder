@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import { createNode } from './createNode.ts'
 import { createProject } from './createProject.ts'
 import { addPageToProject } from './pages.ts'
+import type { Node, Page } from './types.ts'
 import {
   addNodeToPage,
   addNodeToProject,
@@ -68,6 +69,27 @@ describe('tree insert', () => {
     const result = addNodeToPage(page, null, 'text')
     assert.equal(result, null)
   })
+
+  it('refuses a stale or cross-page selection instead of inserting at the root', () => {
+    const heading = createNode('heading', 'h')
+    const root: Node = {
+      id: 'root',
+      type: 'container',
+      name: 'root',
+      props: {},
+      style: {},
+      animation: null,
+      interactions: [],
+      children: [heading],
+    }
+    const page: Page = { id: 'p', name: 'صفحة', slug: 'index', root }
+    assert.equal(resolveInsertTarget(root, 'gone'), null)
+    assert.equal(addNodeToPage(page, 'gone', 'text'), null)
+
+    const target = resolveInsertTarget(root, heading.id)
+    assert.equal(target?.parentId, root.id)
+    assert.equal(target?.index, 1)
+  })
 })
 
 describe('updateNode', () => {
@@ -112,7 +134,10 @@ describe('getPathNodes', () => {
       getPathNodes(root, 't').map((node) => node.id),
       ['r', 'f', 't'],
     )
-    assert.deepEqual(getPathNodes(root, 'r').map((node) => node.id), ['r'])
+    assert.deepEqual(
+      getPathNodes(root, 'r').map((node) => node.id),
+      ['r'],
+    )
     assert.deepEqual(getPathNodes(root, 'missing'), [])
   })
 })
@@ -161,25 +186,46 @@ describe('drop and move', () => {
 
   it('inserts before, after, and inside a container', () => {
     const { root } = sample()
-    const before = insertAtDrop(root, createNode('button', 'x'), { targetId: 'a', placement: 'before' })
+    const before = insertAtDrop(root, createNode('button', 'x'), {
+      targetId: 'a',
+      placement: 'before',
+    })
     assert.ok(before)
-    assert.deepEqual(before.children.map((n) => n.id), ['x', 'a', 'inner'])
+    assert.deepEqual(
+      before.children.map((n) => n.id),
+      ['x', 'a', 'inner'],
+    )
 
-    const after = insertAtDrop(root, createNode('button', 'y'), { targetId: 'a', placement: 'after' })
+    const after = insertAtDrop(root, createNode('button', 'y'), {
+      targetId: 'a',
+      placement: 'after',
+    })
     assert.ok(after)
-    assert.deepEqual(after.children.map((n) => n.id), ['a', 'y', 'inner'])
+    assert.deepEqual(
+      after.children.map((n) => n.id),
+      ['a', 'y', 'inner'],
+    )
 
-    const inside = insertAtDrop(root, createNode('button', 'z'), { targetId: 'inner', placement: 'inside' })
+    const inside = insertAtDrop(root, createNode('button', 'z'), {
+      targetId: 'inner',
+      placement: 'inside',
+    })
     assert.ok(inside)
     const nextInner = findNode(inside, 'inner')
     assert.ok(nextInner)
-    assert.deepEqual(nextInner.children.map((n) => n.id), ['b', 'z'])
+    assert.deepEqual(
+      nextInner.children.map((n) => n.id),
+      ['b', 'z'],
+    )
   })
 
   it('rejects inside a leaf and before/after the root', () => {
     const { root } = sample()
     assert.equal(canDrop(root, { targetId: 'a', placement: 'inside' }), false)
-    assert.equal(insertAtDrop(root, createNode('text', 'n'), { targetId: 'a', placement: 'inside' }), null)
+    assert.equal(
+      insertAtDrop(root, createNode('text', 'n'), { targetId: 'a', placement: 'inside' }),
+      null,
+    )
     assert.equal(canDrop(root, { targetId: 'root', placement: 'before' }), false)
     assert.equal(canDrop(root, { targetId: 'root', placement: 'inside' }), true)
   })
@@ -188,7 +234,10 @@ describe('drop and move', () => {
     const { root } = sample()
     const reordered = moveNode(root, 'inner', { targetId: 'a', placement: 'before' })
     assert.ok(reordered)
-    assert.deepEqual(reordered.children.map((n) => n.id), ['inner', 'a'])
+    assert.deepEqual(
+      reordered.children.map((n) => n.id),
+      ['inner', 'a'],
+    )
 
     const nested = moveNode(root, 'a', { targetId: 'inner', placement: 'inside' })
     assert.ok(nested)
@@ -196,7 +245,10 @@ describe('drop and move', () => {
     assert.equal(nested.children[0].id, 'inner')
     const nextInner = findNode(nested, 'inner')
     assert.ok(nextInner)
-    assert.deepEqual(nextInner.children.map((n) => n.id), ['b', 'a'])
+    assert.deepEqual(
+      nextInner.children.map((n) => n.id),
+      ['b', 'a'],
+    )
   })
 
   it('rejects dropping a node onto itself or into its descendant', () => {

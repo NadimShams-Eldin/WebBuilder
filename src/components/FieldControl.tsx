@@ -8,16 +8,20 @@ export function FieldControl({
   value,
   options,
   onChange,
+  ariaLabel,
 }: {
   kind: FieldKind
   value: string
   options?: Array<{ value: string; label: string }>
   onChange: (value: string) => void
+  /** An explicit accessible name, so sibling controls never join it. */
+  ariaLabel?: string
 }) {
   if (kind === 'textarea') {
     return (
       <textarea
         rows={3}
+        aria-label={ariaLabel}
         className={FIELD_CLASS}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -27,7 +31,12 @@ export function FieldControl({
 
   if (kind === 'select') {
     return (
-      <select className={FIELD_CLASS} value={value} onChange={(event) => onChange(event.target.value)}>
+      <select
+        aria-label={ariaLabel}
+        className={FIELD_CLASS}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
         <option value="">—</option>
         {(options ?? []).map((option) => (
           <option key={option.value} value={option.value}>
@@ -42,6 +51,7 @@ export function FieldControl({
     return (
       <input
         type="checkbox"
+        aria-label={ariaLabel}
         checked={value === 'true'}
         onChange={(event) => onChange(event.target.checked ? 'true' : 'false')}
       />
@@ -54,12 +64,14 @@ export function FieldControl({
       <div className="flex items-center gap-2">
         <input
           type="color"
+          aria-label={ariaLabel}
           className="h-8 w-8 shrink-0 cursor-pointer rounded border border-neutral-200 bg-white dark:border-neutral-700"
           value={color}
           onChange={(event) => onChange(event.target.value)}
         />
         <input
           type="text"
+          aria-label={ariaLabel}
           className={FIELD_CLASS}
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -71,6 +83,7 @@ export function FieldControl({
   return (
     <input
       type={kind === 'number' ? 'number' : 'text'}
+      aria-label={ariaLabel}
       className={FIELD_CLASS}
       value={value}
       onChange={(event) => onChange(event.target.value)}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { StyleField } from '../components/propertyFields.ts'
+import type { StyleField } from './propertyFields.ts'
 import {
   filterStyleFields,
   gridColumnCount,
@@ -11,7 +11,16 @@ import {
 import type { Node } from './types.ts'
 
 function makeNode(style: Node['style']): Node {
-  return { id: 'n1', type: 'box', name: 'Box', props: {}, style, animation: null, children: [] }
+  return {
+    id: 'n1',
+    type: 'container',
+    name: 'Box',
+    props: {},
+    style,
+    animation: null,
+    interactions: [],
+    children: [],
+  }
 }
 
 const fields: StyleField[] = [
@@ -21,8 +30,9 @@ const fields: StyleField[] = [
 ]
 
 const labelOf = (field: StyleField) =>
-  ({ 'style.padding': 'Padding', 'style.gap': 'Gap', 'style.display': 'Display' })[field.labelKey] ??
-  field.labelKey
+  ({ 'style.padding': 'Padding', 'style.gap': 'Gap', 'style.display': 'Display' })[
+    field.labelKey
+  ] ?? field.labelKey
 
 describe('isStyleUsed', () => {
   it('treats empty and whitespace as unused', () => {

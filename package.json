@@ -1,19 +1,23 @@
 {
   "name": "qitma",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "node --experimental-strip-types --test src/editor/*.test.ts src/export/*.test.ts",
+    "test": "node --experimental-strip-types --test src/editor/*.test.ts src/export/*.test.ts src/components/*.test.ts",
     "preview": "vite preview",
-    "check": "npm test && npm run lint && tsc -b",
-    "setup": "npm install"
+    "check": "npm run test:coverage && npm run lint && tsc -b",
+    "setup": "npm install",
+    "test:coverage": "node --experimental-strip-types --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=75 --test-coverage-functions=90 --test src/editor/*.test.ts src/export/*.test.ts src/components/*.test.ts",
+    "test:e2e": "playwright test",
+    "csp:generate": "node --experimental-strip-types scripts/generate-csp-hashes.mjs",
+    "csp:check": "node --experimental-strip-types scripts/generate-csp-hashes.mjs --check"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12.0"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -27,6 +31,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
@@ -34,6 +39,6 @@
     "oxlint": "^1.81.0",
     "prettier": "^3.9.9",
     "typescript": "~6.0.2",
-    "vite": "^8.3.0"
+    "vite": "^8.4.1"
   }
 }

@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import { createNode } from '../editor/createNode.ts'
 import { createProject } from '../editor/createProject.ts'
 import { addPageToProject, internalHref } from '../editor/pages.ts'
+import { sanitizeProject } from '../editor/projectJson.ts'
 import { buildSite, decodeDataUrl, needsSiteScript, siteZipName } from './site.ts'
 
 const PNG_DATA =
@@ -97,6 +98,80 @@ describe('buildSite', () => {
     assert.equal(bytes[0], 0x89)
   })
 
+  it('drops assets that are not allowed types or carry script handlers', () => {
+    const imported = sanitizeProject({
+      id: 'prj',
+      name: 'asset audit',
+      theme: { direction: 'rtl' },
+      pages: [
+        {
+          id: 'p1',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            interactions: [],
+            children: [],
+          },
+        },
+      ],
+      assets: [
+        {
+          id: 'a1',
+          name: 'evil.svg',
+          mimeType: 'image/svg+xml',
+          src: 'data:image/svg+xml,' + encodeURIComponent('<svg onload="alert(1)"></svg>'),
+        },
+        {
+          id: 'a2',
+          name: 'page.html',
+          mimeType: 'text/html',
+          src: 'data:text/html,<script>alert(2)</script>',
+        },
+        {
+          id: 'a3',
+          name: 'ok.svg',
+          mimeType: 'image/svg+xml',
+          src:
+            'data:image/svg+xml,' + encodeURIComponent('<svg><rect width="10" height="10"/></svg>'),
+        },
+        { id: 'a4', name: 'ok.png', mimeType: 'image/png', src: PNG_DATA },
+      ],
+      components: [],
+    })
+    assert.ok(imported)
+    const kept = imported?.assets.map((asset) => asset.id).sort()
+    assert.deepEqual(kept, ['a3', 'a4'])
+
+    const hostile = createProject()
+    hostile.assets = [
+      {
+        id: 'a1',
+        name: 'evil.svg',
+        mimeType: 'image/svg+xml',
+        src: 'data:image/svg+xml,' + encodeURIComponent('<svg onload="alert(1)"></svg>'),
+      },
+      {
+        id: 'a2',
+        name: 'page.html',
+        mimeType: 'text/html',
+        src: 'data:text/html,<script>alert(2)</script>',
+      },
+    ]
+    const files = buildSite(hostile)
+    const assetPaths = files
+      .filter((file) => file.path.startsWith('assets/'))
+      .map((file) => file.path)
+    assert.deepEqual(assetPaths, [])
+    const html = String(files.find((file) => file.path === 'index.html')?.content)
+    assert.equal(html.includes('assets/'), false)
+  })
+
   it('adds script.js only when a page uses scroll animation', () => {
     const project = createProject()
     const heading = createNode('heading', 'h')
@@ -113,7 +188,11 @@ describe('buildSite', () => {
     assert.ok(files.some((file) => file.path === 'script.js'))
     const index = String(files.find((file) => file.path === 'index.html')?.content)
     assert.ok(index.includes('src="script.js"'))
-    assert.ok(String(files.find((file) => file.path === 'script.js')?.content).includes('IntersectionObserver'))
+    assert.ok(
+      String(files.find((file) => file.path === 'script.js')?.content).includes(
+        'IntersectionObserver',
+      ),
+    )
 
     heading.animation = {
       trigger: 'load',
@@ -123,6 +202,50 @@ describe('buildSite', () => {
       easing: 'ease',
     }
     const noScroll = buildSite(project)
-    assert.equal(noScroll.some((file) => file.path === 'script.js'), false)
+    assert.equal(
+      noScroll.some((file) => file.path === 'script.js'),
+      false,
+    )
+  })
+
+  it('adds the modal script body to script.js when a page uses a modal', () => {
+    const project = createProject()
+    const modal = createNode('modal', 'm_1')
+    modal.children = [createNode('button', 'm_1t'), createNode('text', 'm_1b')]
+    project.pages[0].root.children = [modal]
+    assert.equal(needsSiteScript(project), true)
+    const files = buildSite(project)
+    assert.ok(files.some((file) => file.path === 'script.js'))
+    const index = String(files.find((file) => file.path === 'index.html')?.content)
+    assert.ok(index.includes('src="script.js"'))
+    assert.ok(
+      String(files.find((file) => file.path === 'script.js')?.content).includes('data-qmodal-open'),
+    )
+
+    // Second page with a modal (modal on pages[1])
+    const project2 = createProject()
+    const page2 = addPageToProject(project2, 'Page 2')
+    const modal2 = createNode('modal', 'm_2')
+    modal2.children = [createNode('image', 'm_2t'), createNode('text', 'm_2b')]
+    page2.project.pages[1].root.children = [modal2]
+    assert.equal(needsSiteScript(page2.project), true)
+    const files2 = buildSite(page2.project)
+    assert.ok(files2.some((file) => file.path === 'script.js'))
+    const index2 = String(files2.find((file) => file.path === 'index.html')?.content)
+    // The second page's index.html should also contain the modal script
+    assert.ok(index2.includes('src="script.js"'))
+    assert.ok(
+      String(files2.find((file) => file.path === 'script.js')?.content).includes(
+        'data-qmodal-open',
+      ),
+    )
+
+    const plain = createProject()
+    plain.pages[0].root.children = [createNode('heading', 'h')]
+    const noModal = buildSite(plain)
+    assert.equal(
+      noModal.some((file) => file.path === 'script.js'),
+      false,
+    )
   })
 })

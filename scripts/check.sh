@@ -9,6 +9,6 @@ if [ ! -d node_modules ]; then
   npm install
 fi
 
-npm test
+npm run test:coverage
 npm run lint
 npx tsc -b

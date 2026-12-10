@@ -28,7 +28,8 @@ describe('collectExtractedFields', () => {
     assert.ok(texts.includes('تابع التطوير'))
     assert.ok(texts.includes('بريدك الإلكتروني'))
     assert.equal(
-      fields.filter((field) => field.nodeType === 'divider' || field.nodeType === 'container').length,
+      fields.filter((field) => field.nodeType === 'divider' || field.nodeType === 'container')
+        .length,
       0,
     )
   })

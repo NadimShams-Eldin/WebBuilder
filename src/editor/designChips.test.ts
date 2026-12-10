@@ -1,0 +1,252 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { defaultDesign } from './designTokens.ts'
+import type { StyleField } from './propertyFields.ts'
+import * as Chips from './designChips.ts'
+
+const design = defaultDesign()
+
+const padding: StyleField = {
+  prop: 'padding',
+  labelKey: 'style.padding',
+  kind: 'text',
+  unit: true,
+  tokenKind: 'space',
+  quick: ['0', '4px', '8px', '16px', '24px', '32px'],
+}
+
+const maxWidth: StyleField = {
+  prop: 'maxWidth',
+  labelKey: 'style.maxWidth',
+  kind: 'text',
+  unit: true,
+  quick: ['480px', '768px', '1200px'],
+}
+
+const borderRadius: StyleField = {
+  prop: 'borderRadius',
+  labelKey: 'style.borderRadius',
+  kind: 'text',
+  unit: true,
+  tokenKind: 'radius',
+  quick: ['0', '4px', '8px', '16px', '9999px'],
+}
+
+const fontWeight: StyleField = {
+  prop: 'fontWeight',
+  labelKey: 'style.fontWeight',
+  kind: 'text',
+  quick: ['400', '500', '600', '700'],
+}
+
+const fontFamily: StyleField = {
+  prop: 'fontFamily',
+  labelKey: 'style.fontFamily',
+  kind: 'text',
+  tokenKind: 'font',
+  quick: [],
+}
+
+const color: StyleField = {
+  prop: 'color',
+  labelKey: 'style.color',
+  kind: 'color',
+  tokenKind: 'color',
+}
+
+describe('design chips', () => {
+  it('renders the scale steps in the field unit around the current value', () => {
+    const chips = Chips.chipsForField(padding, design, '16px')
+    const labels = chips.map((chip) => chip.label)
+    assert.ok(labels.includes('12px'), 'the step below the current value')
+    assert.ok(labels.includes('16px'), 'the current step')
+    assert.ok(labels.includes('20px'), 'the step above the current value')
+    assert.ok(labels.includes('24px'), 'the second neighbour')
+    // the semantic extra survives, and a value no scale carries does not appear
+    assert.ok(labels.includes('0'), 'the zero extra')
+    assert.ok(!labels.includes('100%'), 'no invented value')
+    // writing a chip writes the same value the label shows
+    const sixteen = chips.find((chip) => chip.label === '16px')
+    assert.equal(sixteen?.value, '16px')
+  })
+
+  it('falls back to the scale own unit at the low window without a current value', () => {
+    const chips = Chips.chipsForField(padding, design)
+    const labels = chips.map((chip) => chip.label)
+    assert.ok(labels.includes('0.25rem'), 'the first step in rem')
+    assert.ok(labels.includes('1rem'), 'the fourth step in rem')
+    assert.ok(!labels.includes('12px'), 'no px without a field unit')
+    assert.ok(labels.includes('0'), 'the zero extra still there')
+  })
+
+  it('leaves a field outside the token vocabulary to its static list, in order', () => {
+    const chips = Chips.chipsForField(maxWidth, design, '480px')
+    assert.deepEqual(
+      chips.map((chip) => chip.label),
+      ['480px', '768px', '1200px'],
+    )
+  })
+
+  it('keeps the semantic extras the scale does not carry', () => {
+    const chips = Chips.chipsForField(borderRadius, design, '8px')
+    const labels = chips.map((chip) => chip.label)
+    assert.ok(labels.includes('9999px'), 'the pill radius survives')
+    assert.ok(labels.includes('0'), 'the zero extra')
+    assert.ok(labels.includes('8px'), 'the current step')
+    // no duplicate: a scale value the static list also carries appears once
+    assert.equal(labels.filter((label) => label === '8px').length, 1)
+  })
+
+  it('leaves a field without a token kind to its static list, in order', () => {
+    const chips = Chips.chipsForField(fontWeight, design)
+    assert.deepEqual(
+      chips.map((chip) => chip.label),
+      ['400', '500', '600', '700'],
+    )
+  })
+
+  it('labels a font chip with the family name and writes the whole stack', () => {
+    const chips = Chips.chipsForField(fontFamily, design)
+    const sans = chips.find((chip) => chip.label === 'sans')
+    assert.ok(sans, 'a chip named sans')
+    assert.equal(
+      sans?.value,
+      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
+    )
+    const serif = chips.find((chip) => chip.label === 'serif')
+    assert.equal(serif?.value, 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif')
+  })
+
+  it('never returns more than ten chips', () => {
+    for (const field of [padding, maxWidth, fontFamily, fontWeight]) {
+      assert.ok(Chips.chipsForField(field, design, '16px').length <= 10)
+    }
+  })
+
+  it('drops a static extra whose value is on the scale in another unit', () => {
+    // the padding list carries 4px, which the space scale holds as 0.25rem
+    const chips = Chips.chipsForField(padding, design, '16px')
+    const labels = chips.map((chip) => chip.label)
+    assert.ok(labels.includes('4px'), 'the value is there, once')
+    assert.equal(labels.filter((label) => label === '4px').length, 1)
+  })
+
+  it('shows one chip for two steps that hold the same value', () => {
+    const edited = { ...design, space: { ...design.space, '4': '2rem' } }
+    const chips = Chips.chipsForField(padding, edited, '2rem')
+    const labels = chips.map((chip) => chip.label)
+    // space-4 was set to 2rem, which space-8 already holds: one chip, not two
+    assert.equal(labels.filter((label) => label === '2rem').length, 1)
+  })
+})
+
+describe('design chips: badge token', () => {
+  it('prefers the node signal over a value match', () => {
+    const node = {
+      id: 'n1',
+      type: 'button' as const,
+      name: 'b1',
+      props: {},
+      style: { padding: '2rem' },
+      tokens: { padding: 'space-4' },
+      animation: null,
+      interactions: [],
+      children: [],
+    }
+    assert.equal(Chips.resolveFieldToken(design, node, padding, '2rem'), 'space-4')
+  })
+
+  it('falls back to a value match when the node carries no signal', () => {
+    assert.equal(Chips.resolveFieldToken(design, null, padding, '1rem'), 'space-4')
+  })
+
+  it('has no token for an off-scale value', () => {
+    assert.equal(Chips.resolveFieldToken(design, null, padding, '3px'), undefined)
+  })
+
+  it('ignores a signal whose ref does not resolve', () => {
+    const node = {
+      id: 'n2',
+      type: 'button' as const,
+      name: 'b2',
+      props: {},
+      style: { padding: '1rem' },
+      tokens: { padding: 'space-evil' },
+      animation: null,
+      interactions: [],
+      children: [],
+    }
+    assert.equal(Chips.resolveFieldToken(design, node, padding, '1rem'), 'space-4')
+  })
+})
+
+describe('design chips: the review-findings pass', () => {
+  it('emits the scale chips in ascending value order', () => {
+    const chips = Chips.chipsForField(padding, design, '16px')
+    assert.deepEqual(
+      chips.map((chip) => chip.label),
+      ['4px', '8px', '12px', '16px', '20px', '24px', '28px', '32px', '0'],
+    )
+  })
+
+  it('caps the font chips at ten', () => {
+    const families: Record<string, string[]> = {}
+    for (let index = 1; index <= 14; index += 1)
+      families[`fam${index}`] = [`Fam${index}`, 'sans-serif']
+    const many = { ...design, font: { families } }
+    assert.equal(Chips.chipsForField(fontFamily, many).length, 10)
+  })
+
+  it('caps the non-length steps and keeps their labels unique', () => {
+    const steps: Record<string, string> = {}
+    for (let index = 1; index <= 14; index += 1) steps[`s${index}`] = `none${index}`
+    const many = { ...design, space: steps }
+    const chips = Chips.chipsForField(padding, many)
+    assert.equal(chips.length, 10, 'the cap holds on the extras path')
+    assert.equal(new Set(chips.map((chip) => chip.label)).size, chips.length, 'no duplicate labels')
+  })
+
+  it('shows one chip for two non-length steps with the same value', () => {
+    const many = { ...design, space: { a: 'none', b: 'none' } }
+    const chips = Chips.chipsForField(padding, many)
+    assert.equal(chips.filter((chip) => chip.label === 'none').length, 1)
+  })
+
+  it('never badges a value that belongs to another kind scale', () => {
+    const stack = 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif'
+    assert.equal(Chips.resolveFieldToken(design, null, padding, stack), undefined)
+  })
+
+  it('badges a color field on an exact shade', () => {
+    const [[name, value]] = Object.entries(design.color)
+    assert.equal(Chips.resolveFieldToken(design, null, color, value), `color-${name}`)
+  })
+
+  it('gives the color kind no chips — the badge carries the vocabulary', () => {
+    // the shades are oklch() strings: ten raw oklch chips under a color field
+    // is unreadable, and the exact-match badge is what the field earns
+    assert.deepEqual(Chips.chipsForField(color, design), [])
+  })
+
+  it('keeps a static extra whose step sits outside the current window', () => {
+    // the window moved up to 200px; 4px is a scale step but no chip shows it,
+    // so the static extra must stay reachable (the task-2 ruling)
+    const chips = Chips.chipsForField(padding, design, '200px')
+    assert.ok(chips.map((chip) => chip.label).includes('4px'), 'the low extra survives')
+  })
+})
+
+describe('design chips: smart write', () => {
+  it('snaps a value inside the tolerance to its step', () => {
+    assert.equal(Chips.applyFieldWrite(design, padding, '16.5px'), '16px')
+  })
+
+  it('keeps a value outside the tolerance as typed', () => {
+    assert.equal(Chips.applyFieldWrite(design, padding, '99rem'), '99rem')
+  })
+
+  it('passes a non-length value through untouched', () => {
+    assert.equal(Chips.applyFieldWrite(design, padding, 'auto'), 'auto')
+    assert.equal(Chips.applyFieldWrite(design, fontWeight, '650'), '650')
+  })
+})

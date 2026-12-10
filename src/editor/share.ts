@@ -5,6 +5,7 @@ export const PUBLISHED_STORAGE_KEY = 'qitma-published'
 export const SHARE_ID_PARAM = 'p'
 export const SHARE_HASH_PREFIX = 'q='
 export const MAX_SHARE_HASH_LENGTH = 100_000
+export const MAX_SHARE_DECODED_BYTES = 4_000_000
 export const MAX_PUBLISHED_SITES = 8
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -18,9 +19,7 @@ export type PublishedSite = {
   project: Project
 }
 
-export type ShareRequest =
-  | { kind: 'catalog'; id: string }
-  | { kind: 'payload'; payload: string }
+export type ShareRequest = { kind: 'catalog'; id: string } | { kind: 'payload'; payload: string }
 
 export type PublishHrefs = {
   localHref: string
@@ -29,15 +28,16 @@ export type PublishHrefs = {
 }
 
 export type PublishResult =
-  | { ok: true; site: PublishedSite; hrefs: PublishHrefs }
-  | { ok: false; error: 'quota' | 'encode' }
+  { ok: true; site: PublishedSite; hrefs: PublishHrefs } | { ok: false; error: 'quota' | 'encode' }
 
 function defaultStorage(): StorageLike | null {
   return typeof localStorage === 'undefined' ? null : localStorage
 }
 
 export function createPublishId(now = Date.now()): string {
-  return `s${now.toString(36)}`
+  const stamp = now.toString(36)
+  const salt = Math.random().toString(36).slice(2, 6)
+  return `s${stamp}${salt}`
 }
 
 export function bytesToBase64Url(bytes: Uint8Array): string {
@@ -68,10 +68,41 @@ export async function compressToBase64Url(text: string): Promise<string> {
   return bytesToBase64Url(compressed)
 }
 
-export async function decompressFromBase64Url(payload: string): Promise<string> {
+async function readTextWithLimit(
+  stream: ReadableStream<Uint8Array>,
+  maxBytes: number,
+): Promise<string> {
+  const reader = stream.getReader()
+  const decoder = new TextDecoder()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > maxBytes) throw new Error('share payload exceeds the decoded byte limit')
+      chunks.push(value)
+    }
+  } finally {
+    try {
+      reader.releaseLock()
+    } catch {
+      /* the stream is already closed or cancelled */
+    }
+  }
+  let text = ''
+  for (const chunk of chunks) text += decoder.decode(chunk, { stream: true })
+  return text + decoder.decode()
+}
+
+export async function decompressFromBase64Url(
+  payload: string,
+  maxBytes = MAX_SHARE_DECODED_BYTES,
+): Promise<string> {
   const bytes = base64UrlToBytes(payload)
   const stream = blobFromBytes(bytes).stream().pipeThrough(new DecompressionStream('gzip'))
-  return new TextDecoder().decode(await new Response(stream).arrayBuffer())
+  return readTextWithLimit(stream, maxBytes)
 }
 
 export async function encodeSharePayload(project: Project): Promise<string> {
@@ -79,6 +110,7 @@ export async function encodeSharePayload(project: Project): Promise<string> {
 }
 
 export async function decodeSharePayload(payload: string): Promise<Project | null> {
+  if (payload.length > MAX_SHARE_HASH_LENGTH) return null
   try {
     const json = await decompressFromBase64Url(payload)
     const parsed = parseProjectJson(json)
@@ -89,12 +121,16 @@ export async function decodeSharePayload(payload: string): Promise<Project | nul
 }
 
 export function parseShareLocation(search: string, hash = ''): ShareRequest | null {
-  const id = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get(SHARE_ID_PARAM)
+  const id = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get(
+    SHARE_ID_PARAM,
+  )
   if (id) return { kind: 'catalog', id }
   const raw = hash.startsWith('#') ? hash.slice(1) : hash
   if (raw.startsWith(SHARE_HASH_PREFIX)) {
     const payload = raw.slice(SHARE_HASH_PREFIX.length)
-    if (payload) return { kind: 'payload', payload }
+    if (payload && payload.length <= MAX_SHARE_HASH_LENGTH) {
+      return { kind: 'payload', payload }
+    }
   }
   return null
 }
@@ -144,7 +180,9 @@ export function parsePublishedCatalog(raw: string | null): PublishedSite[] {
   }
 }
 
-export function loadPublishedSites(storage: StorageLike | null = defaultStorage()): PublishedSite[] {
+export function loadPublishedSites(
+  storage: StorageLike | null = defaultStorage(),
+): PublishedSite[] {
   if (!storage) return []
   try {
     return parsePublishedCatalog(storage.getItem(PUBLISHED_STORAGE_KEY))
@@ -165,6 +203,7 @@ function writeCatalog(sites: PublishedSite[], storage: StorageLike): boolean {
     storage.setItem(PUBLISHED_STORAGE_KEY, JSON.stringify({ sites }))
     return true
   } catch {
+    // Storage is full: never silently drop an existing published site to make room.
     return false
   }
 }
@@ -194,8 +233,7 @@ export function upsertPublishedSite(
       }
   const next = [site, ...sites.filter((item) => item.id !== site.id)].slice(0, MAX_PUBLISHED_SITES)
   if (writeCatalog(next, storage)) return site
-  const trimmed = next.slice(0, Math.max(1, next.length - 1))
-  if (writeCatalog(trimmed, storage)) return site
+  // Report the quota failure to the caller instead of deleting a published site behind the user's back.
   return null
 }
 
