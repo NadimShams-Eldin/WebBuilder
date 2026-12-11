@@ -77,19 +77,21 @@ if (isSafeHref) {
 
 ## Hotspot Tracking
 
-| File                           | Issue                                                  | Lines | Target Task                            |
-| ------------------------------ | ------------------------------------------------------ | ----- | -------------------------------------- |
-| `src/editor/store.ts`          | Composes eight action slices; creator callback 289 ln  | 289   | Done (E9)                              |
-| `src/editor/i18n.ts`           | Dictionaries moved to `locales/ar.ts`, `locales/en.ts` | 14    | Done (E9)                              |
-| `src/editor/demoProject.ts`    | Builders moved to `demoSections.ts`                    | 46    | Done (E9)                              |
-| `src/components/LeftPanel.tsx` | Split into Tabs / Body / Fields                        | 45    | Done (E9)                              |
-| `src/components/Canvas.tsx`    | Measurement moved to `useCanvasMeasurement`            | 149   | Over the function limit; next to split |
-| `src/editor/storeNodes.ts`     | `createNodeActions` is 155 lines                       | 190   | Over the function limit; next to split |
-| `src/editor/projectJson.ts`    | Untrusted JSON boundary; branch coverage 57.78%        | 253   | A1, B1                                 |
-| `src/editor/persist.ts`        | Quota handling is silent; branch coverage 42.86%       | 68    | A2                                     |
+| File                           | Issue                                                  | Lines | Target Task            |
+| ------------------------------ | ------------------------------------------------------ | ----- | ---------------------- |
+| `src/editor/store.ts`          | Composes eight action slices; creator callback 289 ln  | 289   | Done (E9)              |
+| `src/editor/i18n.ts`           | Dictionaries moved to `locales/ar.ts`, `locales/en.ts` | 14    | Done (E9)              |
+| `src/editor/demoProject.ts`    | Builders moved to `demoSections.ts`                    | 46    | Done (E9)              |
+| `src/components/LeftPanel.tsx` | Split into Tabs / Body / Fields                        | 45    | Done (E9)              |
+| `src/components/Canvas.tsx`    | Measurement moved to `useCanvasMeasurement`            | 95    | Done (E9)              |
+| `src/editor/storeNodes.ts`     | `createNodeActions` split by block responsibility      | 213   | Done (E9)              |
+| `src/editor/projectJson.ts`    | Untrusted JSON boundary; branch coverage 57.78%        | 253   | A1, B1                 |
+| `src/editor/persist.ts`        | Quota handling is silent; branch coverage 42.86%       | 68    | A2                     |
+| `src/editor/render.ts`         | Largest file (blocks split into renderBlocks.ts)       | 607   | Under the limit; watch |
 
-Functions still over the 120-line limit (2026-12-03): `useCanvasMeasurement` 267,
-`createNodeActions` 155, `LayerRow` 152, `Canvas` 149, `PaletteDialog` 136.
+No function in `src/` exceeds the 120-line limit, and no file exceeds 700
+lines (E9 closed it 2026-12-12, measured). Test files count toward the 700
+limit: the render and projectJson suites split into four and three files.
 
 ## Do / Don't
 

@@ -39,8 +39,8 @@ Read the relevant rule files before changing code.
 
 Before every commit, run all quality checks. Key limits:
 
-- Max function length: 120 lines (five functions are still over: `useCanvasMeasurement` 267, `createNodeActions` 155, `LayerRow` 152, `Canvas` 149, `PaletteDialog` 136)
-- Max file length: 700 lines (largest: demoSections.ts, 599)
+- Max function length: 120 lines (zero functions are over — the last four, `DesignPanel`, `renderHtml`'s switch, `LayerRow` and `createProjectActions`, split in E9)
+- Max file length: 700 lines (largest: render.ts, 607)
 - Max nesting: 4 levels
 - Max parameters: 4
 - Coverage must not decrease (current: 96.18% lines / 81.59% branches / 93.70% functions)
