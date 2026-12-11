@@ -103,6 +103,172 @@ function renderChildren(
   return node.children.map((child) => renderHtml(child, project, resolveLinks, assetUrl)).join('')
 }
 
+/** The tabs block: radios, the labeled bar, and one hidden-able panel per slide.
+ *  The id with no css name renders nothing, same as every block below. */
+function renderTabs(
+  node: Node,
+  project: Project | undefined,
+  resolveLinks: boolean,
+  assetUrl: AssetUrlFn | undefined,
+): string {
+  const cls = classNameFor(node.id)
+  if (!cls) return ''
+  const radios = node.children
+    .map(
+      (_child, i) =>
+        `<input type="radio" name="${cls}" id="${cls}-r-${i}" class="${cls}-radio ${cls}-radio-${i}"${i === 0 ? ' checked' : ''} />`,
+    )
+    .join('')
+  const labels = node.children
+    .map(
+      (child, i) =>
+        `<label class="${cls}-tab ${cls}-tab-${i}" for="${cls}-r-${i}">${escapeHtml(child.name)}</label>`,
+    )
+    .join('')
+  const panels = node.children
+    .map(
+      (child, i) =>
+        `<div class="${cls}-panel ${cls}-panel-${i}">${renderHtml(child, project, resolveLinks, assetUrl)}</div>`,
+    )
+    .join('')
+  const bar = node.children.length ? `<div class="${cls}-bar">${labels}</div>` : ''
+  return `${openTag('div', node)}${radios}${bar}${panels}</div>`
+}
+
+/** The carousel block (APG pattern): the pause control precedes the rotating
+ *  content in the tab order, one named dot per slide, slides hidden from the
+ *  accessibility tree, and a live region that is off while it rotates. */
+function renderCarousel(
+  node: Node,
+  project: Project | undefined,
+  resolveLinks: boolean,
+  assetUrl: AssetUrlFn | undefined,
+): string {
+  const cls = classNameFor(node.id)
+  if (!cls || node.children.length === 0) return ''
+  const lang = contentLang(project)
+  const label = escapeAttr(translate(lang, 'carousel.label'))
+  const slideLabel = escapeAttr(translate(lang, 'carousel.slide'))
+  const prevLabel = escapeAttr(translate(lang, 'carousel.prev'))
+  const nextLabel = escapeAttr(translate(lang, 'carousel.next'))
+  const total = node.children.length
+  const statusTemplate = translate(lang, 'carousel.slideStatus')
+  const positionTemplate = translate(lang, 'carousel.position')
+  const statusText = escapeHtml(
+    statusTemplate.replace('{current}', '1').replace('{total}', String(total)),
+  )
+  const interval = node.props.interval
+  const rotates =
+    typeof interval === 'number' && Number.isFinite(interval) && interval >= 1 && interval <= 60
+  const toggle = rotates
+    ? `<button type="button" class="${cls}-toggle" data-qcarousel-toggle="${cls}" data-qcarousel-interval="${Math.floor(interval)}" data-qcarousel-label="${escapeAttr(translate(lang, 'carousel.pause'))}|${escapeAttr(translate(lang, 'carousel.play'))}" aria-label="${escapeAttr(translate(lang, 'carousel.pause'))}">${escapeHtml(translate(lang, 'carousel.pause'))}</button>`
+    : ''
+  const prev = `<button type="button" class="${cls}-prev" data-qcarousel-prev="${cls}" aria-label="${prevLabel}">${prevLabel}</button>`
+  const next = `<button type="button" class="${cls}-next" data-qcarousel-next="${cls}" aria-label="${nextLabel}">${nextLabel}</button>`
+  const controls = `<div class="${cls}-controls">${toggle}${prev}${next}</div>`
+  const dots = node.children
+    .map((_child, index) => {
+      const current = index === 0
+      return `<button type="button" class="${cls}-dot" data-qcarousel-dot="${index}"${current ? ' aria-current="true"' : ''} aria-label="${slideLabel} ${index + 1}"></button>`
+    })
+    .join('')
+  const dotsBar = `<div class="${cls}-dots">${dots}</div>`
+  const slides = node.children
+    .map((child, index) => {
+      const hidden = index === 0 ? '' : ' hidden'
+      // the slide's own label is its position (APG: "2 of 4"); the word
+      // "slide" is the roledescription, not part of the label
+      const position = escapeAttr(
+        positionTemplate.replace('{current}', String(index + 1)).replace('{total}', String(total)),
+      )
+      return `<div class="${cls}-slide" role="group" aria-roledescription="${slideLabel}" aria-label="${position}" data-qcarousel-slide="${index}"${hidden}>${renderHtml(child, project, resolveLinks, assetUrl)}</div>`
+    })
+    .join('')
+  // APG: while the carousel rotates on its own the announcements would
+  // interrupt everything the user reads, so the live region is off; it turns
+  // polite the moment rotation stops (the script flips the attribute).
+  const live = rotates ? 'off' : 'polite'
+  const status = `<span class="${cls}-status" role="status" aria-live="${live}" data-qcarousel-status="${cls}" data-qcarousel-template="${escapeAttr(statusTemplate)}">${statusText}</span>`
+  // the container is a region: aria-roledescription alone rides on a
+  // generic div (APG), and the label is the designer's name for it
+  return `<div class="${cls}" role="region" data-qcarousel="${cls}" aria-roledescription="${label}" aria-label="${escapeHtml(node.name)}">${controls}<div class="${cls}-track">${slides}</div>${dotsBar}${status}</div>`
+}
+
+/** The modal block: the first child is the trigger (a real button when it is
+ *  not natively interactive), the rest is the dialog's body. */
+function renderModal(
+  node: Node,
+  project: Project | undefined,
+  resolveLinks: boolean,
+  assetUrl: AssetUrlFn | undefined,
+): string {
+  const cls = classNameFor(node.id)
+  if (!cls || node.children.length < 2) return ''
+  const open = node.props.open === true
+  const trigger = node.children[0]
+  const content = node.children.slice(1)
+  const hidden = open ? '' : ' hidden'
+  const closeLabel = escapeAttr(translate(contentLang(project), 'modal.close'))
+
+  // Determine if the first child is a natively interactive element.
+  // The node 'type' corresponds to the HTML element it renders as:
+  // button → <button>, link → <a>, input → <input>, select → <select>, textarea → <textarea>
+  const nativeTypes: Record<string, boolean> = {
+    button: true,
+    link: true,
+    input: true,
+    select: true,
+    textarea: true,
+  }
+  const isNativeTrigger = nativeTypes[trigger.type] === true
+
+  let triggerHtml
+  if (isNativeTrigger) {
+    // Keep current span wrapper for native triggers (no nested button)
+    triggerHtml = `<span class="${cls}-trigger" data-qmodal-open="${cls}">${renderHtml(trigger, project, resolveLinks, assetUrl)}</span>`
+  } else {
+    // Render non-native trigger (heading, image, text, etc.) inside a real <button>
+    // so keyboard and AT get native semantics. No onclick — the existing
+    // delegated click handler is the single activation path.
+    triggerHtml = `<button type="button" class="${cls}-trigger" data-qmodal-open="${cls}">${renderHtml(trigger, project, resolveLinks, assetUrl)}</button>`
+  }
+
+  const body = content.map((child) => renderHtml(child, project, resolveLinks, assetUrl)).join('')
+  const dialog =
+    `<div class="${cls}-dialog" role="dialog" aria-modal="true" aria-label="${escapeHtml(node.name)}" data-qmodal-dialog="${cls}">` +
+    body +
+    `<button type="button" class="${cls}-close" data-qmodal-close="${cls}" aria-label="${closeLabel}">×</button>` +
+    `</div>`
+  return `<div class="${cls}" data-qmodal="${cls}">${triggerHtml}<div class="${cls}-backdrop" data-qmodal-backdrop="${cls}"${hidden}>${dialog}</div></div>`
+}
+
+/** The input block: a textarea, a select, a checkbox/radio, or the plain field. */
+function renderInput(node: Node): string {
+  const p = node.props
+  const inputType = p.inputType ?? 'text'
+  if (inputType === 'textarea') {
+    return `${openTag('textarea', node, `${attr('name', p.name)}${attr('placeholder', p.placeholder)}`)}${escapeHtml(p.value ?? '')}</textarea>`
+  }
+  if (inputType === 'select') {
+    const options = (p.options ?? [])
+      .map((option) => {
+        const selected = option === p.value ? ' selected' : ''
+        return `<option value="${escapeAttr(option)}"${selected}>${escapeHtml(option)}</option>`
+      })
+      .join('')
+    return `${openTag('select', node, attr('name', p.name))}${options}</select>`
+  }
+  if (inputType === 'checkbox' || inputType === 'radio') {
+    const extra = `${attr('type', inputType)}${attr('name', p.name)}${attr('value', p.value)}${attr('checked', p.checked)}`
+    return voidTag('input', node, extra)
+  }
+  return voidTag(
+    'input',
+    node,
+    `${attr('type', inputType)}${attr('name', p.name)}${attr('placeholder', p.placeholder)}${attr('value', p.value)}`,
+  )
+}
+
 export function renderHtml(
   node: Node,
   project?: Project,
@@ -157,155 +323,14 @@ export function renderHtml(
       const extra = `${attr('checked', p.checked)}${attr('disabled', p.disabled)}`
       return `${openTag('label', node)}<input type="checkbox" class="${cls}-switch"${extra} /><span class="${cls}-text">${escapeHtml(p.text ?? '')}</span></label>`
     }
-    case 'tabs': {
-      const cls = classNameFor(node.id)
-      if (!cls) return ''
-      const radios = node.children
-        .map(
-          (_child, i) =>
-            `<input type="radio" name="${cls}" id="${cls}-r-${i}" class="${cls}-radio ${cls}-radio-${i}"${i === 0 ? ' checked' : ''} />`,
-        )
-        .join('')
-      const labels = node.children
-        .map(
-          (child, i) =>
-            `<label class="${cls}-tab ${cls}-tab-${i}" for="${cls}-r-${i}">${escapeHtml(child.name)}</label>`,
-        )
-        .join('')
-      const panels = node.children
-        .map(
-          (child, i) =>
-            `<div class="${cls}-panel ${cls}-panel-${i}">${renderHtml(child, project, resolveLinks, assetUrl)}</div>`,
-        )
-        .join('')
-      const bar = node.children.length ? `<div class="${cls}-bar">${labels}</div>` : ''
-      return `${openTag('div', node)}${radios}${bar}${panels}</div>`
-    }
-    case 'carousel': {
-      const cls = classNameFor(node.id)
-      if (!cls || node.children.length === 0) return ''
-      const lang = contentLang(project)
-      const label = escapeAttr(translate(lang, 'carousel.label'))
-      const slideLabel = escapeAttr(translate(lang, 'carousel.slide'))
-      const prevLabel = escapeAttr(translate(lang, 'carousel.prev'))
-      const nextLabel = escapeAttr(translate(lang, 'carousel.next'))
-      const total = node.children.length
-      const statusTemplate = translate(lang, 'carousel.slideStatus')
-      const positionTemplate = translate(lang, 'carousel.position')
-      const statusText = escapeHtml(
-        statusTemplate.replace('{current}', '1').replace('{total}', String(total)),
-      )
-
-      // the pause control precedes the rotating content in the tab order (APG)
-      const interval = node.props.interval
-      const rotates =
-        typeof interval === 'number' && Number.isFinite(interval) && interval >= 1 && interval <= 60
-      const toggle = rotates
-        ? `<button type="button" class="${cls}-toggle" data-qcarousel-toggle="${cls}" data-qcarousel-interval="${Math.floor(interval)}" data-qcarousel-label="${escapeAttr(translate(lang, 'carousel.pause'))}|${escapeAttr(translate(lang, 'carousel.play'))}" aria-label="${escapeAttr(translate(lang, 'carousel.pause'))}">${escapeHtml(translate(lang, 'carousel.pause'))}</button>`
-        : ''
-      const prev = `<button type="button" class="${cls}-prev" data-qcarousel-prev="${cls}" aria-label="${prevLabel}">${prevLabel}</button>`
-      const next = `<button type="button" class="${cls}-next" data-qcarousel-next="${cls}" aria-label="${nextLabel}">${nextLabel}</button>`
-      const controls = `<div class="${cls}-controls">${toggle}${prev}${next}</div>`
-
-      // one dot per slide: the current one carries aria-current, all are named
-      const dots = node.children
-        .map((_child, index) => {
-          const current = index === 0
-          return `<button type="button" class="${cls}-dot" data-qcarousel-dot="${index}"${current ? ' aria-current="true"' : ''} aria-label="${slideLabel} ${index + 1}"></button>`
-        })
-        .join('')
-      const dotsBar = `<div class="${cls}-dots">${dots}</div>`
-
-      // slides: the first visible, the rest hidden from the accessibility tree
-      const slides = node.children
-        .map((child, index) => {
-          const hidden = index === 0 ? '' : ' hidden'
-          // the slide's own label is its position (APG: "2 of 4"); the word
-          // "slide" is the roledescription, not part of the label
-          const position = escapeAttr(
-            positionTemplate
-              .replace('{current}', String(index + 1))
-              .replace('{total}', String(total)),
-          )
-          return `<div class="${cls}-slide" role="group" aria-roledescription="${slideLabel}" aria-label="${position}" data-qcarousel-slide="${index}"${hidden}>${renderHtml(child, project, resolveLinks, assetUrl)}</div>`
-        })
-        .join('')
-
-      // APG: while the carousel rotates on its own the announcements would
-      // interrupt everything the user reads, so the live region is off; it turns
-      // polite the moment rotation stops (the script flips the attribute).
-      const live = rotates ? 'off' : 'polite'
-      const status = `<span class="${cls}-status" role="status" aria-live="${live}" data-qcarousel-status="${cls}" data-qcarousel-template="${escapeAttr(statusTemplate)}">${statusText}</span>`
-      // the container is a region: aria-roledescription alone rides on a
-      // generic div (APG), and the label is the designer's name for it
-      return `<div class="${cls}" role="region" data-qcarousel="${cls}" aria-roledescription="${label}" aria-label="${escapeHtml(node.name)}">${controls}<div class="${cls}-track">${slides}</div>${dotsBar}${status}</div>`
-    }
-    case 'modal': {
-      const cls = classNameFor(node.id)
-      if (!cls || node.children.length < 2) return ''
-      const open = node.props.open === true
-      const trigger = node.children[0]
-      const content = node.children.slice(1)
-      const hidden = open ? '' : ' hidden'
-      const closeLabel = escapeAttr(translate(contentLang(project), 'modal.close'))
-
-      // Determine if the first child is a natively interactive element.
-      // The node 'type' corresponds to the HTML element it renders as:
-      // button → <button>, link → <a>, input → <input>, select → <select>, textarea → <textarea>
-      const nativeTypes: Record<string, boolean> = {
-        button: true,
-        link: true,
-        input: true,
-        select: true,
-        textarea: true,
-      }
-      const isNativeTrigger = nativeTypes[trigger.type] === true
-
-      let triggerHtml
-      if (isNativeTrigger) {
-        // Keep current span wrapper for native triggers (no nested button)
-        triggerHtml = `<span class="${cls}-trigger" data-qmodal-open="${cls}">${renderHtml(trigger, project, resolveLinks, assetUrl)}</span>`
-      } else {
-        // Render non-native trigger (heading, image, text, etc.) inside a real <button>
-        // so keyboard and AT get native semantics. No onclick — the existing
-        // delegated click handler is the single activation path.
-        triggerHtml = `<button type="button" class="${cls}-trigger" data-qmodal-open="${cls}">${renderHtml(trigger, project, resolveLinks, assetUrl)}</button>`
-      }
-
-      const body = content
-        .map((child) => renderHtml(child, project, resolveLinks, assetUrl))
-        .join('')
-      const dialog =
-        `<div class="${cls}-dialog" role="dialog" aria-modal="true" aria-label="${escapeHtml(node.name)}" data-qmodal-dialog="${cls}">` +
-        body +
-        `<button type="button" class="${cls}-close" data-qmodal-close="${cls}" aria-label="${closeLabel}">×</button>` +
-        `</div>`
-      return `<div class="${cls}" data-qmodal="${cls}">${triggerHtml}<div class="${cls}-backdrop" data-qmodal-backdrop="${cls}"${hidden}>${dialog}</div></div>`
-    }
-    case 'input': {
-      const inputType = p.inputType ?? 'text'
-      if (inputType === 'textarea') {
-        return `${openTag('textarea', node, `${attr('name', p.name)}${attr('placeholder', p.placeholder)}`)}${escapeHtml(p.value ?? '')}</textarea>`
-      }
-      if (inputType === 'select') {
-        const options = (p.options ?? [])
-          .map((option) => {
-            const selected = option === p.value ? ' selected' : ''
-            return `<option value="${escapeAttr(option)}"${selected}>${escapeHtml(option)}</option>`
-          })
-          .join('')
-        return `${openTag('select', node, attr('name', p.name))}${options}</select>`
-      }
-      if (inputType === 'checkbox' || inputType === 'radio') {
-        const extra = `${attr('type', inputType)}${attr('name', p.name)}${attr('value', p.value)}${attr('checked', p.checked)}`
-        return voidTag('input', node, extra)
-      }
-      return voidTag(
-        'input',
-        node,
-        `${attr('type', inputType)}${attr('name', p.name)}${attr('placeholder', p.placeholder)}${attr('value', p.value)}`,
-      )
-    }
+    case 'tabs':
+      return renderTabs(node, project, resolveLinks, assetUrl)
+    case 'carousel':
+      return renderCarousel(node, project, resolveLinks, assetUrl)
+    case 'modal':
+      return renderModal(node, project, resolveLinks, assetUrl)
+    case 'input':
+      return renderInput(node)
   }
 }
 
