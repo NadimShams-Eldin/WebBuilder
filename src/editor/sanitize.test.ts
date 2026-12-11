@@ -13,6 +13,14 @@ const MALICIOUS_FONT = 'system-ui, sans-serif</style><script>alert(1)</script>'
 const CSS_BREAKOUT = 'red; } body { display: none }'
 
 describe('sanitizeCssValue', () => {
+  it('drops a value written in scientific notation or above the ceiling', () => {
+    assert.equal(sanitizeCssValue('fontSize', '1e10rem'), null)
+    assert.equal(sanitizeCssValue('fontSize', '100000rem'), null)
+    assert.equal(sanitizeCssValue('fontSize', '10000px'), null)
+    assert.equal(sanitizeCssValue('fontSize', '2rem'), '2rem')
+    assert.equal(sanitizeCssValue('fontSize', '50vw'), '50vw')
+  })
+
   it('keeps safe declaration values', () => {
     assert.equal(sanitizeCssValue('width', '16px'), '16px')
     assert.equal(sanitizeCssValue('fontWeight', 700), '700')

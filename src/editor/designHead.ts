@@ -65,7 +65,12 @@ export function renderDesignHead(project: Project): string {
   const customColors = project.design.color
 
   const diffEntries: [string, string][] = []
+  // the palette is the user's own, but an imported file can carry thousands of
+  // shades and every one would land in every exported page's style: cap the
+  // head at a sane palette and record the cost in the ledger
+  const HEAD_COLOR_CAP = 200
   for (const [key, value] of Object.entries(customColors)) {
+    if (diffEntries.length >= HEAD_COLOR_CAP) break
     const defaultValue = defaultColors[key]
     if (defaultValue === undefined || defaultValue !== value) {
       // The shade name becomes a custom property: it must be a safe token

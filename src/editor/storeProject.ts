@@ -99,15 +99,20 @@ export function createProjectActions(deps: ProjectDeps) {
       const { locale } = get()
       const parsed = parseThemeBlock(raw)
       if (!parsed) {
-        set({ lastInsertError: translate(locale, 'adobe.noTheme') })
+        set({ lastInsertError: translate(locale, 'adobe.noTheme'), lastNotice: null })
         return false
       }
       const project = get().project
       const design = mergeDesign(project.design ?? defaultDesign(), parsed)
       useDesignStore.setState({ design })
+      // a project-level replacement is its own event boundary: without the
+      // reset the next edit inside the coalesce window would merge onto the
+      // snapshot from before the import, and one undo would revert both
+      resetCoalesce()
       set({
         project: { ...project, design },
         lastInsertError: null,
+        lastNotice: translate(locale, 'adobe.imported'),
       })
       persistProject({ project: { ...project, design }, activePageId: get().activePageId })
       return true

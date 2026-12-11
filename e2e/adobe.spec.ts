@@ -42,7 +42,18 @@ async function seedProject(page: Page) {
             style: {},
             animation: null,
             interactions: [],
-            children: [],
+            children: [
+              {
+                id: 'h1',
+                type: 'heading',
+                name: 'عنوان',
+                props: { text: 'مرحبا', level: 1 },
+                style: {},
+                animation: null,
+                interactions: [],
+                children: [],
+              },
+            ],
           },
         },
       ],
@@ -85,6 +96,9 @@ test('importing the sizer theme replaces the scales it carries', async ({ page }
     .poll(async () => (await page.evaluate(() => localStorage.getItem('qitma-project'))) ?? '')
     .toContain('"brand":"#1a2b3c"')
 
+  // the import confirms itself in the right panel
+  await expect(page.getByText('تم استيراد التصميم')).toBeVisible()
+
   // the manager displays the imported color
   await page.getByRole('button', { name: 'زر', exact: true }).first().click()
   await expect(page.locator('iframe').first()).toBeVisible()
@@ -113,6 +127,42 @@ test('a file with no theme block is refused and the design stays', async ({ page
   await expect(page.getByText('ملف لا يحتوي كتلة @theme')).toBeVisible()
   const stored = await page.evaluate(() => localStorage.getItem('qitma-project'))
   expect(stored).not.toContain('"design"')
+})
+
+test('the manager shows and edits the imported steps', async ({ page }) => {
+  await seedProject(page)
+  const themed = `@theme {
+  --color-brand: #1a2b3c;
+  --radius-8: 8px;
+  --text-heading: 2rem;
+}
+`
+  await page.getByRole('button', { name: 'ملف', exact: true }).click()
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('menu').getByRole('menuitem', { name: 'استيراد تصميم' }).click()
+  const picker = await chooser
+  await picker.setFiles({
+    name: 'theme.css',
+    mimeType: 'text/css',
+    buffer: Buffer.from(themed, 'utf8'),
+  })
+  await expect
+    .poll(async () => (await page.evaluate(() => localStorage.getItem('qitma-project'))) ?? '')
+    .toContain('"8":"8px"')
+
+  // the manager's step choosers carry the imported step names (the tab needs a
+  // selected node; the seeded heading's row is selectable)
+  await page.getByRole('button', { name: 'الطبقات' }).click()
+  await page.getByRole('button', { name: /^H عنوان/ }).click()
+  await page.getByRole('button', { name: 'الرموز التصميمية' }).click()
+  const radiusStep = page.getByRole('combobox', { name: 'خطوة الانحناء' })
+  await expect(radiusStep.locator('option', { hasText: '8' })).toHaveCount(1)
+  const textStep = page.getByRole('combobox', { name: 'خطوة النصّ' })
+  await expect(textStep.locator('option', { hasText: 'heading' })).toHaveCount(1)
+
+  // picking the imported radius step shows its value
+  await radiusStep.selectOption('8')
+  await expect(page.getByRole('textbox', { name: 'قيمة الانحناء' })).toHaveValue('8px')
 })
 
 test('importing twice is idempotent', async ({ page }) => {

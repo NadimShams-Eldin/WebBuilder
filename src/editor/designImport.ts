@@ -8,7 +8,7 @@
  *  import path uses, and the array caps hold.
  */
 import { defaultDesign, type Design } from './designTokens.ts'
-import { sanitizeDesignStep, sanitizeId } from './sanitize.ts'
+import { sanitizeDesignStep, sanitizeFontFamily, sanitizeId } from './sanitize.ts'
 import { MAX_ARRAY_LENGTH } from './projectJson.ts'
 
 /** The kinds the block can carry, and the prefix each is written under. */
@@ -20,20 +20,23 @@ const KIND_PREFIXES: Array<{ prefix: string; kind: 'color' | 'text' | 'radius' |
   { prefix: 'spacing-space', kind: 'space' },
 ]
 
-/** The first `@theme { … }` body in the source, or null when there is none. */
+/** The first `@theme { … }` body in the source, or null when there is none.
+ *  Comments are stripped first: a comment carrying a brace would otherwise
+ *  unbalance the depth scan and refuse a legitimate file. */
 export function themeBlockBody(css: string): string | null {
-  const open = css.indexOf('@theme')
+  const source = css.replace(/\/\*[\s\S]*?\*\//g, ' ')
+  const open = source.indexOf('@theme')
   if (open < 0) return null
-  const brace = css.indexOf('{', open)
-  if (brace < 0) return null
-  const start = brace + 1
+  const match = /@theme\s*\{/.exec(source.slice(open))
+  if (!match) return null
+  const start = open + match[0].length
   let depth = 1
-  for (let index = start; index < css.length; index += 1) {
-    const character = css[index]
+  for (let index = start; index < source.length; index += 1) {
+    const character = source[index]
     if (character === '{') depth += 1
     else if (character === '}') {
       depth -= 1
-      if (depth === 0) return css.slice(start, index)
+      if (depth === 0) return source.slice(start, index)
     }
   }
   return null
@@ -66,8 +69,8 @@ function parseFontFamilies(
     // as it is, and "Noto Sans" without its quotes is a different family
     const stack = value
       .split(',')
-      .map((entry) => entry.trim())
-      .filter((entry) => /^[\p{L}\p{N}\s'",_-]+$/u.test(entry))
+      .map((entry) => sanitizeFontFamily(entry))
+      .filter((entry) => entry.length > 0)
     if (stack.length === 0) continue
     families[safeName] = stack
     count += 1
@@ -88,7 +91,7 @@ export function parseThemeBlock(css: string): Partial<Design> | null {
     const steps: Record<string, string> = {}
     let count = 0
     for (const [name, value] of pairs) {
-      if (!name.startsWith(`${prefix}-`) || name.startsWith('font-weight-')) continue
+      if (!name.startsWith(`${prefix}-`)) continue
       const safeName = sanitizeId(name.slice(prefix.length + 1))
       if (!safeName || count >= MAX_ARRAY_LENGTH) continue
       // the value is checked the way its kind demands

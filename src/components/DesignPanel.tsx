@@ -5,6 +5,16 @@ import { useDesignStore } from '../editor/designStore.ts'
 import { addColor, registerFont } from './designManagerModel.ts'
 import { ColorSection, StepSection } from './DesignPanelSections.tsx'
 
+/** The step chooser's options: the design's own steps, so an imported scale's
+ *  names are editable too. Numeric scales sort numerically; a scale with more
+ *  steps than the cap keeps its first ones. */
+function stepOptions(steps: Record<string, string>, cap = 50): string[] {
+  const keys = Object.keys(steps)
+  const numeric = keys.every((key) => /^\d+$/.test(key))
+  const ordered = numeric ? keys.sort((left, right) => Number(left) - Number(right)) : keys
+  return ordered.slice(0, cap)
+}
+
 /** Panel for the visual design tokens manager — shows as a new tab in the left
  *  panel. Every value shown is read back from the store after an apply, so the
  *  panel can never display (and then re-write) a value the design does not
@@ -12,6 +22,11 @@ import { ColorSection, StepSection } from './DesignPanelSections.tsx'
 export function DesignPanel() {
   const { t } = useI18n()
   const design = useDesignStore((s) => s.design)
+  const spaceOptions = useMemo(() => stepOptions(design.space), [design.space])
+  const sizeOptions = useMemo(() => stepOptions(design.size), [design.size])
+  const textOptions = useMemo(() => stepOptions(design.text), [design.text])
+  const radiusOptions = useMemo(() => stepOptions(design.radius), [design.radius])
+  const screenOptions = useMemo(() => stepOptions(design.screen), [design.screen])
   const setDesign = useDesignStore((s) => s.setDesign)
   const editDesignStep = useDesignStore((s) => s.editStep)
   const project = useEditorStore((s) => s.project)
@@ -130,7 +145,7 @@ export function DesignPanel() {
         titleKey="design.spacing"
         stepKey="design.spaceStep"
         valueKey="design.spaceValue"
-        options={['1', '2', '4', '8', '16']}
+        options={spaceOptions}
         step={spaceStep}
         value={spaceValue}
         onStep={pickSpaceStep}
@@ -142,7 +157,7 @@ export function DesignPanel() {
         titleKey="design.size"
         stepKey="design.sizeStep"
         valueKey="design.sizeValue"
-        options={['16', '32', '96', 'auto']}
+        options={sizeOptions}
         step={sizeStep}
         value={sizeValue}
         onStep={pickSizeStep}
@@ -154,7 +169,7 @@ export function DesignPanel() {
         titleKey="design.text"
         stepKey="design.textStep"
         valueKey="design.textValue"
-        options={['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl']}
+        options={textOptions}
         step={textStep}
         value={textValue}
         onStep={pickTextStep}
@@ -199,7 +214,7 @@ export function DesignPanel() {
         titleKey="design.radius"
         stepKey="design.radiusStep"
         valueKey="design.radiusValue"
-        options={['sm', 'md', 'lg', 'xl']}
+        options={radiusOptions}
         step={radiusStep}
         value={radiusValue}
         onStep={pickRadiusStep}
@@ -211,7 +226,7 @@ export function DesignPanel() {
         titleKey="design.breakpoints"
         stepKey="design.screenStep"
         valueKey="design.screenValue"
-        options={['sm', 'md', 'lg', 'xl']}
+        options={screenOptions}
         step={screenStep}
         value={screenValue}
         onStep={pickScreenStep}

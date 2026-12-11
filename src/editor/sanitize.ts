@@ -134,7 +134,8 @@ export function sanitizeMediaSrc(value: string): string {
 function parseNumericCeiling(text: string): number | null {
   // Parse values like 9999rem, 100vw, 50%, -5em, -9999px etc.
   // Returns the numeric amount, or null if no numeric unit recognized.
-  const match = /^(-?\d*\.?\d+)(px|rem|em|%|vw|vh|pt)?$/.exec(text.trim())
+  // scientific notation is spelled out so 1e10rem cannot slip past the ceiling
+  const match = /^(-?\d*\.?\d+(?:[eE][+-]?\d+)?)(px|rem|em|%|vw|vh|pt)?$/.exec(text.trim())
   if (!match) return null
   const amount = Number(match[1])
   if (!Number.isFinite(amount)) return null

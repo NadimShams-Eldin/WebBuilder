@@ -123,6 +123,10 @@ export const ar: Record<string, string> = {
   'error.asset.read-failed': 'تعذّر قراءة الملف',
   'project.export': 'تصدير JSON',
   'adobe.importDesign': 'استيراد تصميم',
+  'adobe.tooBig': 'ملف التصميم أكبر من الحدّ المسموح',
+  'adobe.unreadable': 'تعذّر قراءة ملف التصميم',
+  'adobe.imported': 'تم استيراد التصميم',
+
   'adobe.noTheme': 'ملف لا يحتوي كتلة @theme',
 
   'project.import': 'استيراد JSON',

@@ -33,6 +33,7 @@ export function RightPanel() {
   const { t } = useI18n()
   const addBlock = useEditorStore((s) => s.addBlock)
   const lastInsertError = useEditorStore((s) => s.lastInsertError)
+  const lastNotice = useEditorStore((s) => s.lastNotice)
   const selectedId = useEditorStore((s) => s.selectedId)
   const dropPreview = useEditorStore((s) => s.dropPreview)
   const setSelectedId = useEditorStore((s) => s.setSelectedId)
@@ -76,6 +77,11 @@ export function RightPanel() {
         {lastInsertError ? (
           <p className="mb-3 rounded-md bg-red-50 px-2 py-1.5 text-xs text-red-600 dark:bg-red-950 dark:text-red-400">
             {lastInsertError}
+          </p>
+        ) : null}
+        {lastNotice ? (
+          <p className="mb-3 rounded-md bg-green-50 px-2 py-1.5 text-xs text-green-700 dark:bg-green-950 dark:text-green-400">
+            {lastNotice}
           </p>
         ) : null}
         {tab === 'blocks' ? (

@@ -122,6 +122,8 @@ export type EditorState = {
   multiIds: string[]
   setMultiIds: (ids: string[]) => void
   lastSaveError: 'quota' | 'unavailable' | 'unknown' | null
+  /** The last successful design import's confirmation, for the panel notice. */
+  lastNotice: string | null
   updateSelected: (patch: NodePatch) => void
   updateNodeById: (id: string, patch: NodePatch) => void
   duplicateSelected: () => boolean
@@ -262,6 +264,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
     },
     project: initialProject,
     projectTrusted: persisted ? persisted.trusted === true : true,
+    lastNotice: null,
     selectedId: null,
     multiIds: [],
     lastSaveError: null,
