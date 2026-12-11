@@ -32,6 +32,15 @@ function fontStackFromTheme(css: string): string {
     .join(', ')
 }
 
+describe('design tokens: the container dimensions', () => {
+  it('tags a width and a maxWidth from the size scale', () => {
+    const design = defaultDesign()
+    const node = createNode('container', 'c_dim')
+    node.style = { width: '24rem', maxWidth: '24rem' }
+    assert.deepEqual(attachTokens(design, node).tokens, { width: 'size-96', maxWidth: 'size-96' })
+  })
+})
+
 describe('design tokens: the text scale', () => {
   it('parses the text sizes out of the installed theme', () => {
     const design = defaultDesign()

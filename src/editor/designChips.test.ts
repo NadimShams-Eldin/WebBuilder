@@ -323,6 +323,31 @@ describe('design chips: the color swatches', () => {
   })
 })
 
+describe('design chips: the container dimensions', () => {
+  const maxWidth: StyleField = {
+    prop: 'maxWidth',
+    labelKey: 'style.maxWidth',
+    kind: 'text',
+    unit: true,
+    tokenKind: 'size',
+    quick: ['480px', '768px', '1200px'],
+  }
+
+  it('chips the size scale around the value, keeping the extras', () => {
+    // steps past the default 24rem grid, the way an edited or imported scale
+    const custom = { ...design, size: { ...design.size, '400': '25rem', '448': '28rem' } }
+    const chips = Chips.chipsForField(maxWidth, custom, '25rem')
+    const labels = chips.map((chip) => chip.label)
+    assert.ok(labels.includes('25rem'), 'the imported step')
+    assert.ok(labels.includes('480px'), 'the semantic extra stays')
+  })
+
+  it('badges a dimension written on a size step', () => {
+    const custom = { ...design, size: { ...design.size, '400': '25rem' } }
+    assert.equal(Chips.resolveFieldToken(custom, null, maxWidth, '25rem'), 'size-400')
+  })
+})
+
 describe('design chips: unit conversion', () => {
   it('converts the amount when the unit changes', () => {
     assert.equal(Chips.convertLength('2rem', 'px'), '32px')

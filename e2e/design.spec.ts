@@ -392,6 +392,18 @@ test('the color field chips its family with swatches, never raw values', async (
   await expect(swatch).toHaveCount(1)
 })
 
+test('a width written on a size step shows the badge and the scale chips', async ({ page }) => {
+  await seedTwoButtons(page)
+  await selectNode(page, 'b1')
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+  const row = page.locator('[data-row="width"]')
+  // 24rem is the size scale's 96 step
+  await page.getByRole('textbox', { name: 'العرض' }).fill('24rem')
+
+  await expect(row.getByRole('button', { name: 'رمز: size-96' })).toBeVisible()
+  await expect(row.getByRole('button', { name: '100%', exact: true })).toBeVisible()
+})
+
 test('a color added in the manager survives a reload', async ({ page }) => {
   await seedTwoButtons(page)
   await selectNode(page, 'b1')

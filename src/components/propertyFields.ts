@@ -179,6 +179,7 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         labelKey: 'style.width',
         kind: 'text',
         unit: true,
+        tokenKind: 'size',
         quick: ['auto', '100%', '50%'],
       },
       {
@@ -186,6 +187,7 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         labelKey: 'style.height',
         kind: 'text',
         unit: true,
+        tokenKind: 'size',
         quick: ['auto', '100%'],
       },
       {
@@ -193,6 +195,7 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         labelKey: 'style.maxWidth',
         kind: 'text',
         unit: true,
+        tokenKind: 'size',
         quick: ['480px', '768px', '1200px'],
       },
       {
@@ -200,6 +203,7 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         labelKey: 'style.minHeight',
         kind: 'text',
         unit: true,
+        tokenKind: 'size',
         quick: ['0', '100vh'],
       },
     ],
