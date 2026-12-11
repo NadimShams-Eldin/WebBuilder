@@ -96,10 +96,18 @@ export function chipsForField(field: StyleField, design: Design, current?: strin
     return (field.quick ?? []).map((value) => ({ label: value, value }))
   }
 
+  // Kinds whose values are too long to BE a label — the font stacks and the
+  // shadow declarations — label the chip with the step NAME and write the
+  // step's value, the same way the font chips name the family.
   if (field.tokenKind === 'font') {
     return Object.entries(design.font.families)
       .slice(0, MAX_CHIPS)
       .map(([name, stack]) => ({ label: name, value: stack.join(', ') }))
+  }
+  if (field.tokenKind === 'shadow') {
+    return Object.entries(design.shadow)
+      .slice(0, MAX_CHIPS)
+      .map(([name, value]) => ({ label: name, value }))
   }
 
   // The color kind earns the badge, not chips: its steps are oklch() strings,
@@ -296,6 +304,7 @@ const PROP_KINDS: Record<string, DesignKind[]> = {
   borderTopRightRadius: ['radius'],
   borderBottomLeftRadius: ['radius'],
   borderBottomRightRadius: ['radius'],
+  boxShadow: ['shadow'],
   color: ['color'],
   backgroundColor: ['color'],
   borderColor: ['color'],

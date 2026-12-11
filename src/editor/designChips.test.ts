@@ -236,6 +236,35 @@ describe('design chips: the review-findings pass', () => {
   })
 })
 
+describe('design chips: name-labelled kinds', () => {
+  const shadow: StyleField = {
+    prop: 'boxShadow',
+    labelKey: 'style.boxShadow',
+    kind: 'text',
+    tokenKind: 'shadow',
+    quick: ['none'],
+  }
+
+  it('labels a shadow chip with the step name and writes the step value', () => {
+    const chips = Chips.chipsForField(shadow, design)
+    const sm = chips.find((chip) => chip.label === 'sm')
+    assert.ok(sm, 'a chip named sm')
+    assert.equal(sm?.value, design.shadow.sm)
+    // the long css value never becomes a chip label
+    assert.ok(!chips.some((chip) => chip.label.length > 24))
+  })
+
+  it('badges a shadow field on an exact step value', () => {
+    const value = design.shadow.md
+    assert.equal(Chips.resolveFieldToken(design, null, shadow, value), 'shadow-md')
+  })
+
+  it('does not snap a shadow value', () => {
+    const value = design.shadow.md
+    assert.equal(Chips.applyFieldWrite(design, shadow, value), value)
+  })
+})
+
 describe('design chips: unit conversion', () => {
   it('converts the amount when the unit changes', () => {
     assert.equal(Chips.convertLength('2rem', 'px'), '32px')
