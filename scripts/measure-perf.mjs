@@ -32,7 +32,9 @@ async function serve(dist, port) {
       const url = new URL(request.url ?? '/', 'http://localhost')
       const target = join(dist, normalize(decodeURIComponent(url.pathname)))
       const body = await readFile(target)
-      response.writeHead(200, { 'content-type': MIME[extname(target)] ?? 'application/octet-stream' })
+      response.writeHead(200, {
+        'content-type': MIME[extname(target)] ?? 'application/octet-stream',
+      })
       response.end(body)
     } catch {
       response.writeHead(404).end('not found')

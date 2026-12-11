@@ -31,10 +31,12 @@
 ### Task 1: The parser and the merge (pure)
 
 **Files:**
+
 - Create: `src/editor/designImport.ts`
 - Test: `src/editor/designImport.test.ts`
 
 **Interfaces:**
+
 - Consumes: `Design`, `DesignKind` from `./designTokens.ts`; the sanitizers from `./sanitize.ts`; the existing caps from `./projectJson.ts`.
 - Produces:
   - `export function parseThemeBlock(css: string): Partial<Design> | null` — the `@theme { … }` body mapped to scales; `null` when there is no block or no usable variable.
@@ -55,12 +57,14 @@
 ### Task 2: The menu entry and the store action
 
 **Files:**
+
 - Modify: `src/components/MenuBar.tsx` (+ its menu model) — the "import design" item and a hidden `.css` file input
 - Modify: `src/editor/storeProject.ts` — `importDesignCss(raw: string): boolean`
 - Modify: `src/editor/store.ts` (the action type) + `src/editor/locales/ar.ts` + `src/editor/locales/en.ts`
 - Test: `src/editor/storeProject.test.ts` (or the nearest existing store test file) + `e2e/adobe.spec.ts` (new)
 
 **Interfaces:**
+
 - Consumes: Task 1's `parseThemeBlock`/`mergeDesign`; the existing `useDesignStore.setDesign` + `persistDesignProject` path.
 - Produces: `importDesignCss(raw)` on the editor store (true on success, false with `lastInsertError` set), and the menu entry.
 
