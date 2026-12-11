@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { createNode } from './createNode.ts'
+import { createProject } from './createProject.ts'
+import { renderHtml } from './render.ts'
 import {
   addAssetToProject,
   ALLOWED_ASSET_TYPES,
@@ -12,10 +15,9 @@ import {
   removeAssetFromProject,
   renameAssetInProject,
   replaceAssetInProject,
+  resolveMediaSrc,
   uniqueAssetName,
 } from './assets.ts'
-import { createNode } from './createNode.ts'
-import { createProject } from './createProject.ts'
 
 function withLogo() {
   const project = addAssetToProject(createProject(), {
@@ -97,5 +99,25 @@ describe('asset types', () => {
     assert.equal(isAllowedAssetType('font/woff2'), true)
     assert.equal(isAllowedAssetType('font/woff'), true)
     assert.equal(isAllowedAssetType('application/font-woff'), false)
+  })
+})
+
+describe('assets', () => {
+  it('resolves asset hrefs when rendering html', () => {
+    const project = addAssetToProject(createProject(), {
+      id: 'a1',
+      name: 'logo.png',
+      mimeType: 'image/png',
+      src: 'data:image/png;base64,xx',
+    })
+    const href = assetHref('a1')
+    assert.equal(resolveMediaSrc(project, href), 'data:image/png;base64,xx')
+    const image = {
+      ...createNode('image', 'img'),
+      props: { src: href, alt: 'logo' },
+    }
+    const html = renderHtml(image, project, true)
+    assert.ok(html.includes('src="data:image/png;base64,xx"'))
+    assert.equal(html.includes(href), false)
   })
 })
