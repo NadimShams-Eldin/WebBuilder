@@ -12,7 +12,8 @@
 import type { Node } from './types.ts'
 import { DEFAULT_DESIGN } from './defaultDesign.gen.ts'
 
-export type DesignKind = 'color' | 'space' | 'size' | 'font' | 'radius' | 'shadow' | 'screen'
+export type DesignKind =
+  'color' | 'space' | 'size' | 'font' | 'radius' | 'shadow' | 'screen' | 'text'
 
 export type Design = {
   /** Shade names: 'blue-500' → '#3b82f6'. */
@@ -29,6 +30,8 @@ export type Design = {
   fontAssets?: Record<string, string>
   /** Corner radius steps: 'lg' → '0.5rem'. */
   radius: Record<string, string>
+  /** Text-size steps: 'base' → '1rem' (the fontSize scale, its own scale). */
+  text: Record<string, string>
   /** Shadow steps: 'sm' → '0 1px 3px 0 rgb(0 0 0 / 0.1)'. */
   shadow: Record<string, string>
   /** Breakpoint steps: 'sm' → '40rem' (definition only in phase one). */
@@ -52,6 +55,7 @@ const DESIGN_KINDS: readonly DesignKind[] = [
   'radius',
   'shadow',
   'screen',
+  'text',
 ]
 
 /** The spacing grid: the Tailwind base step times 1…96 (0.25rem → 24rem). */
@@ -112,6 +116,7 @@ const PROP_KIND_GROUPS: Array<[DesignKind, string[]]> = [
   ],
   ['shadow', ['boxShadow', 'textShadow']],
   ['font', ['fontFamily']],
+  ['text', ['fontSize']],
 ]
 
 const PROP_KINDS: Record<string, DesignKind> = {}
@@ -204,6 +209,7 @@ export function parseTailwindTheme(css: string): Design {
   const properties = themeProperties(css)
   const color: Record<string, string> = {}
   const radius: Record<string, string> = {}
+  const text: Record<string, string> = {}
   const shadow: Record<string, string> = {}
   const screen: Record<string, string> = {}
   const families: Record<string, string[]> = {}
@@ -211,6 +217,9 @@ export function parseTailwindTheme(css: string): Design {
   for (const [name, value] of properties) {
     if (name.startsWith('color-')) color[name.slice('color-'.length)] = value
     else if (name.startsWith('radius-')) radius[name.slice('radius-'.length)] = value
+    // the text sizes are their own scale (--text-xs … --text-9xl), not the
+    // spacing grid
+    else if (name.startsWith('text-')) text[name.slice('text-'.length)] = value
     else if (name.startsWith('shadow-')) shadow[name.slice('shadow-'.length)] = value
     else if (name.startsWith('breakpoint-')) screen[name.slice('breakpoint-'.length)] = value
     else if (name.startsWith('font-') && !name.startsWith('font-weight-')) {
@@ -223,6 +232,7 @@ export function parseTailwindTheme(css: string): Design {
     size: stepScale(spacing),
     font: { families },
     radius,
+    text,
     shadow,
     screen,
   }
@@ -236,6 +246,7 @@ export function defaultDesign(): Design {
     size: { ...COMMITTED_DEFAULT.size },
     font: { families: cloneFamilies(COMMITTED_DEFAULT.font.families) },
     radius: { ...COMMITTED_DEFAULT.radius },
+    text: { ...COMMITTED_DEFAULT.text },
     shadow: { ...COMMITTED_DEFAULT.shadow },
     screen: { ...COMMITTED_DEFAULT.screen },
   }
@@ -335,6 +346,8 @@ function kindMap(design: Design, kind: DesignKind): Record<string, string> | und
       return design.size
     case 'radius':
       return design.radius
+    case 'text':
+      return design.text
     case 'shadow':
       return design.shadow
     case 'screen':

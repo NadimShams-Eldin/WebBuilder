@@ -487,6 +487,29 @@ export const DEFAULT_DESIGN = {
     '95': '23.75rem',
     '96': '24rem',
   },
+  text: {
+    xs: '0.75rem',
+    sm: '0.875rem',
+    base: '1rem',
+    lg: '1.125rem',
+    xl: '1.25rem',
+    '2xl': '1.5rem',
+    '3xl': '1.875rem',
+    '4xl': '2.25rem',
+    '5xl': '3rem',
+    '6xl': '3.75rem',
+    '7xl': '4.5rem',
+    '8xl': '6rem',
+    '9xl': '8rem',
+    'shadow-2xs': '0px 1px 0px rgb(0 0 0 / 0.15)',
+    'shadow-xs': '0px 1px 1px rgb(0 0 0 / 0.2)',
+    'shadow-sm':
+      '0px 1px 0px rgb(0 0 0 / 0.075), 0px 1px 1px rgb(0 0 0 / 0.075), 0px 2px 2px rgb(0 0 0 / 0.075)',
+    'shadow-md':
+      '0px 1px 1px rgb(0 0 0 / 0.1), 0px 1px 2px rgb(0 0 0 / 0.1), 0px 2px 4px rgb(0 0 0 / 0.1)',
+    'shadow-lg':
+      '0px 1px 2px rgb(0 0 0 / 0.1), 0px 3px 2px rgb(0 0 0 / 0.1), 0px 4px 8px rgb(0 0 0 / 0.1)',
+  },
   font: {
     families: {
       sans: [

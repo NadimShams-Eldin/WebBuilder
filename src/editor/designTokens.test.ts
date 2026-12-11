@@ -32,6 +32,28 @@ function fontStackFromTheme(css: string): string {
     .join(', ')
 }
 
+describe('design tokens: the text scale', () => {
+  it('parses the text sizes out of the installed theme', () => {
+    const design = defaultDesign()
+    assert.equal(design.text.xs, '0.75rem')
+    assert.equal(design.text.base, '1rem')
+    assert.ok(Object.keys(design.text).length >= 11, 'the theme carries a full text scale')
+    // its own scale: the text steps carry names the spacing grid does not have
+    // (some VALUES coincide with spacing steps, but the maps are distinct)
+    assert.ok(Object.hasOwn(design.text, 'base'))
+    assert.ok(!Object.hasOwn(design.space, 'base'))
+    assert.notEqual(design.text, design.space)
+  })
+
+  it('resolves and matches a text token', () => {
+    const design = defaultDesign()
+    assert.equal(resolveTokenValue(design, 'text-lg'), design.text.lg)
+    const node = createNode('heading', 'h_t')
+    node.style = { fontSize: design.text.lg }
+    assert.deepEqual(attachTokens(design, node).tokens, { fontSize: 'text-lg' })
+  })
+})
+
 describe('design tokens', () => {
   it('parses the installed tailwind theme into the design shape', () => {
     const design = parseTailwindTheme(theme)

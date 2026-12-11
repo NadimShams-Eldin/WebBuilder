@@ -236,6 +236,34 @@ describe('design chips: the review-findings pass', () => {
   })
 })
 
+describe('design chips: the text scale', () => {
+  const fontSize: StyleField = {
+    prop: 'fontSize',
+    labelKey: 'style.fontSize',
+    kind: 'text',
+    unit: true,
+    tokenKind: 'text',
+    quick: [],
+  }
+
+  it('chips the fontSize from the text scale in the field unit', () => {
+    const chips = Chips.chipsForField(fontSize, design, '16px')
+    const labels = chips.map((chip) => chip.label)
+    // the steps around 16px, converted to px
+    assert.ok(labels.includes('12px'), 'the xs step')
+    assert.ok(labels.includes('16px'), 'the base step')
+    assert.ok(labels.includes('18px'), 'the lg step')
+    // a click writes the shown value
+    const twelve = chips.find((chip) => chip.label === '12px')
+    assert.equal(twelve?.value, '12px')
+  })
+
+  it('badges a fontSize on its text step', () => {
+    assert.equal(Chips.resolveFieldToken(design, null, fontSize, design.text.base), 'text-base')
+    assert.equal(Chips.applyFieldWrite(design, fontSize, '1.05rem'), '1rem')
+  })
+})
+
 describe('design chips: name-labelled kinds', () => {
   const shadow: StyleField = {
     prop: 'boxShadow',

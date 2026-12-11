@@ -116,6 +116,7 @@ export function editStep(
     space: design.space,
     size: design.size,
     radius: design.radius,
+    text: design.text,
     shadow: design.shadow,
     screen: design.screen,
   }

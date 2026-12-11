@@ -56,6 +56,8 @@ function mapOf(design: Design, kind: DesignKind): Record<string, string> | undef
       return design.size
     case 'radius':
       return design.radius
+    case 'text':
+      return design.text
     case 'shadow':
       return design.shadow
     case 'screen':
@@ -304,6 +306,7 @@ const PROP_KINDS: Record<string, DesignKind[]> = {
   borderTopRightRadius: ['radius'],
   borderBottomLeftRadius: ['radius'],
   borderBottomRightRadius: ['radius'],
+  fontSize: ['text'],
   boxShadow: ['shadow'],
   color: ['color'],
   backgroundColor: ['color'],

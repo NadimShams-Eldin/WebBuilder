@@ -171,6 +171,15 @@ export function sanitizeDesign(value: unknown): Design {
       }
     }
   }
+  if (value.text && typeof value.text === 'object') {
+    design.text = {}
+    for (const [key, raw] of Object.entries(value.text)) {
+      if (typeof raw === 'string') {
+        const safe = sanitizeCssValue(key, raw)
+        if (safe !== null) design.text[key] = safe
+      }
+    }
+  }
   if (value.shadow && typeof value.shadow === 'object') {
     design.shadow = {}
     for (const [key, raw] of Object.entries(value.shadow)) {

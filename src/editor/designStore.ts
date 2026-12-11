@@ -27,6 +27,7 @@ function stepMap(design: Design): Record<Exclude<DesignKind, 'font'>, Record<str
     space: design.space,
     size: design.size,
     radius: design.radius,
+    text: design.text,
     shadow: design.shadow,
     screen: design.screen,
   }

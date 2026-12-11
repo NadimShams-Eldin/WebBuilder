@@ -242,7 +242,8 @@ export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleFi
         labelKey: 'style.fontSize',
         kind: 'text',
         unit: true,
-        quick: ['12px', '14px', '16px', '20px', '24px', '32px'],
+        tokenKind: 'text',
+        quick: [],
       },
       {
         prop: 'fontWeight',

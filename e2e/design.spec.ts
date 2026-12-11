@@ -356,6 +356,19 @@ test('the badge writes the current step value after the step is edited', async (
   await expect.poll(async () => (await nodeStyleOf(page, 'b1'))?.padding).toBe('2rem')
 })
 
+test('a fontSize on its step shows the badge and the scale chips', async ({ page }) => {
+  await seedTwoButtons(page)
+  await selectNode(page, 'b1')
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+  // the typography group is collapsed by default
+  await page.getByRole('button', { name: 'خطوط' }).click()
+  const row = page.locator('[data-row="fontSize"]')
+  await page.getByRole('textbox', { name: 'الحجم', exact: true }).fill('1rem')
+
+  await expect(row.getByRole('button', { name: 'رمز: text-base' })).toBeVisible()
+  await expect(row.getByRole('button', { name: '0.75rem', exact: true })).toBeVisible()
+})
+
 test('a color added in the manager survives a reload', async ({ page }) => {
   await seedTwoButtons(page)
   await selectNode(page, 'b1')

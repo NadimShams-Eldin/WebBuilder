@@ -68,6 +68,18 @@ export function DesignPanel() {
     setRadiusValue(useDesignStore.getState().design.radius[radiusStep] ?? radiusValue)
   }
 
+  const [textStep, setTextStep] = useState('lg')
+  const [textValue, setTextValue] = useState(() => design.text['lg'] ?? '')
+  const pickTextStep = (next: string) => {
+    setTextStep(next)
+    setTextValue(design.text[next] ?? '')
+  }
+  const handleEditText = () => {
+    if (!textStep) return
+    editDesignStep('text', textStep, textValue)
+    setTextValue(useDesignStore.getState().design.text[textStep] ?? textValue)
+  }
+
   const [screenStep, setScreenStep] = useState('sm')
   const [screenValue, setScreenValue] = useState(() => design.screen['sm'] ?? '')
   const pickScreenStep = (next: string) => {
@@ -136,6 +148,18 @@ export function DesignPanel() {
         onStep={pickSizeStep}
         onValue={setSizeValue}
         onSubmit={handleEditSize}
+      />
+
+      <StepSection
+        titleKey="design.text"
+        stepKey="design.textStep"
+        valueKey="design.textValue"
+        options={['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl']}
+        step={textStep}
+        value={textValue}
+        onStep={pickTextStep}
+        onValue={setTextValue}
+        onSubmit={handleEditText}
       />
 
       {/* Fonts */}

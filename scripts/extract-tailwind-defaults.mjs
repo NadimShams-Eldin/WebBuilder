@@ -53,6 +53,11 @@ function renderModule(design) {
     lines.push(`    ${key(name)}: ${quote(value)},`)
   }
   lines.push('  },')
+  lines.push('  text: {')
+  for (const [name, value] of Object.entries(design.text)) {
+    lines.push(`    ${key(name)}: ${quote(value)},`)
+  }
+  lines.push('  },')
   lines.push('  font: {')
   lines.push('    families: {')
   for (const [name, stack] of Object.entries(design.font.families)) {

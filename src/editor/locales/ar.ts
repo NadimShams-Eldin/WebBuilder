@@ -402,6 +402,10 @@ export const ar: Record<string, string> = {
   'design.spaceStep': 'خطوة المسافة',
   'design.spaceValue': 'قيمة المسافة',
   'design.edit': 'تعديل',
+  'design.text': 'أحجام النصّ',
+  'design.textStep': 'خطوة النصّ',
+  'design.textValue': 'قيمة النصّ',
+
   'design.size': 'أحجام',
   'design.sizeStep': 'خطوة الحجم',
   'design.sizeValue': 'قيمة الحجم',

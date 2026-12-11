@@ -275,6 +275,16 @@ describe('project json', () => {
     assert.deepEqual(parsed.project.pages[0].root.children[0].tokens, { padding: 'space-4' })
   })
 
+  it('carries a custom text scale across serialize and parse', () => {
+    const project = createProject('قطمة')
+    project.design = { ...defaultDesign(), text: { ...defaultDesign().text, lg: '1.375rem' } }
+    const parsed = parseProjectJson(serializeProject(project))
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    assert.equal(parsed.project.design?.text.lg, '1.375rem')
+    assert.equal(parsed.project.design?.text.xs, '0.75rem')
+  })
+
   it('drops a design color shade whose value is not a color', () => {
     const raw = JSON.stringify({
       id: 'prj',

@@ -405,6 +405,10 @@ export const en: Record<string, string> = {
   'design.spaceStep': 'Space step',
   'design.spaceValue': 'Space value',
   'design.edit': 'Edit',
+  'design.text': 'Text sizes',
+  'design.textStep': 'Text step',
+  'design.textValue': 'Text value',
+
   'design.size': 'Size',
   'design.sizeStep': 'Size step',
   'design.sizeValue': 'Size value',
