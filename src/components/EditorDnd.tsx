@@ -16,12 +16,34 @@ import {
   editorCollision,
   getCanvasIframe,
   getDragData,
+  getMeasureClient,
   outlineTargetId,
   pointerFromDelta,
 } from '../editor/dnd.ts'
-import { clientToIframePoint, hitTestCanvas, placementFromPoint } from '../editor/drop.ts'
+import { createCanvasDrop } from '../editor/canvasDrop.ts'
+import { clientToIframePoint, placementFromPoint } from '../editor/drop.ts'
 import { getActivePage, useEditorStore } from '../editor/store.ts'
 import { canDrop, findNode, type DropIntent } from '../editor/tree.ts'
+
+/** The canvas drop resolver, created once: the client is read at ask time (it
+ *  appears when the canvas mounts), and every published intent goes straight
+ *  to the store, which drives the drop indicator. */
+let canvasDrop: ReturnType<typeof createCanvasDrop> | null = null
+
+function dropResolver() {
+  if (!canvasDrop) {
+    canvasDrop = createCanvasDrop(
+      {
+        hitTest: (x: number, y: number) => {
+          const client = getMeasureClient()
+          return client ? client.hitTest(x, y) : Promise.resolve(null)
+        },
+      },
+      (intent) => useEditorStore.getState().setDropPreview(intent),
+    )
+  }
+  return canvasDrop
+}
 
 function resolvePreview(event: DragMoveEvent | DragEndEvent): DropIntent | null {
   const state = useEditorStore.getState()
@@ -35,7 +57,8 @@ function resolvePreview(event: DragMoveEvent | DragEndEvent): DropIntent | null 
 
   if (overId === CANVAS_DROPPABLE_ID) {
     const iframe = getCanvasIframe()
-    if (!pointer || !iframe?.contentDocument) {
+    const client = getMeasureClient()
+    if (!pointer || !iframe || !client) {
       const fallback: DropIntent = {
         targetId: page.root.id,
         placement: 'inside',
@@ -44,8 +67,18 @@ function resolvePreview(event: DragMoveEvent | DragEndEvent): DropIntent | null 
       }
       return canDrop(page.root, fallback, draggedId) ? fallback : null
     }
+    // the canvas document is sandboxed: the answer arrives over the bridge, so
+    // the resolver publishes it for the indicator and remembers it for the drop
     const point = clientToIframePoint(iframe, pointer.x, pointer.y)
-    const intent = hitTestCanvas(iframe.contentDocument, point.x, point.y, page.root.id)
+    dropResolver().ask(point.x, point.y, page.root.id)
+    // a drop whose reply has not landed yet keeps the old root fallback
+    const fallback: DropIntent = {
+      targetId: page.root.id,
+      placement: 'inside',
+      axis: 'vertical',
+      rtl: true,
+    }
+    const intent = dropResolver().take() ?? fallback
     return canDrop(page.root, intent, draggedId) ? intent : null
   }
 
@@ -82,6 +115,7 @@ export function EditorDnd({ children }: { children: ReactNode }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
   const onDragStart = useCallback((event: DragStartEvent) => {
+    dropResolver().begin()
     const drag = getDragData(event.active)
     if (!drag) {
       setOverlayLabel(null)
@@ -108,6 +142,7 @@ export function EditorDnd({ children }: { children: ReactNode }) {
   )
 
   const clearDrag = useCallback(() => {
+    dropResolver().end()
     setDropPreview(null)
     setOverlayLabel(null)
   }, [setDropPreview])
@@ -116,6 +151,7 @@ export function EditorDnd({ children }: { children: ReactNode }) {
     (event: DragEndEvent) => {
       const drag = getDragData(event.active)
       const intent = resolvePreview(event)
+      dropResolver().end()
       setDropPreview(null)
       setOverlayLabel(null)
       if (!drag) return

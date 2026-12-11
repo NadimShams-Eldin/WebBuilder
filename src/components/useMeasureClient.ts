@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { registerCanvasIframe } from '../editor/dnd.ts'
+import { registerCanvasIframe, registerMeasureClient } from '../editor/dnd.ts'
 import { createMeasureClient, type MeasuredNode } from '../editor/measureBridge.ts'
 
 type MeasureClient = ReturnType<typeof createMeasureClient>
@@ -36,8 +36,11 @@ export function useMeasureClient(dragging: boolean): MeasureClientHandle {
     measureRef.current = createMeasureClient((message) => {
       iframeRef.current?.contentWindow?.postMessage(message, '*')
     })
+    // the drop resolver reaches the same client through the module registry
+    registerMeasureClient(measureRef.current)
     return () => {
       registerCanvasIframe(null)
+      registerMeasureClient(null)
       measureRef.current = null
     }
   }, [])

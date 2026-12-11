@@ -128,6 +128,23 @@ export function scrubStyle(
   return styleFromPose(interpolateKeyframes(frames, local / Math.max(animation.duration, 0.01)))
 }
 
+/** The pose as css declarations the canvas document applies inline: the
+ *  animation and the transition are frozen (the playhead owns the pose), and
+ *  the two live values follow the interpolation. Keys stay camelCase here;
+ *  the caller converts them for CSSOM setProperty via toCssProperty. */
+export function scrubInlineStyle(
+  animation: NodeAnimation,
+  playhead: number,
+): Record<string, string> {
+  const pose = scrubStyle(animation, playhead)
+  return {
+    animation: 'none',
+    transition: 'none',
+    opacity: String(pose.opacity),
+    transform: pose.transform,
+  }
+}
+
 function styleFromPose(pose: Required<Pick<AnimationKeyframe, 'opacity' | 'x' | 'y' | 'scale'>>) {
   const transforms: string[] = []
   if (pose.x) transforms.push(`translateX(${pose.x}px)`)

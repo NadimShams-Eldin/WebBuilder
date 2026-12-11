@@ -136,7 +136,6 @@ export {
 export {
   axisFromComputed,
   clientToIframePoint,
-  hitTestCanvas,
   indicatorBox,
   placementFromPoint,
   type DropAxis,

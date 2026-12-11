@@ -3,8 +3,11 @@ import { describe, it } from 'node:test'
 import {
   buildDocMeasureRequest,
   buildMeasureRequest,
+  buildScrubRequest,
   createMeasureClient,
+  parseHitTestResponse,
   parseMeasureResponse,
+  type CanvasHit,
   type MeasureResponse,
 } from './measureBridge.ts'
 
@@ -169,5 +172,102 @@ describe('createMeasureClient', () => {
     const requestId = String(sent[0].requestId)
     client.handleMessage({ data: response({ requestId, ok: false, rect: null }) })
     assert.equal(await pending, null)
+  })
+})
+
+const HIT: CanvasHit = {
+  nodeId: 'b2',
+  isContainer: false,
+  rect: { top: 10, left: 20, width: 100, height: 40 },
+  axis: 'vertical',
+  rtl: true,
+}
+
+describe('the hit-test round trip', () => {
+  it('carries a point and resolves the measured hit', async () => {
+    const sent: Array<Record<string, unknown>> = []
+    const client = createMeasureClient((message) => sent.push(message as Record<string, unknown>))
+    const pending = client.hitTest(30, 44)
+    const request = sent[0]
+    assert.equal(request.type, 'hit-test')
+    assert.equal(request.x, 30)
+    assert.equal(request.y, 44)
+    const requestId = String(request.requestId)
+    assert.equal(
+      client.handleMessage({
+        data: { source: 'qitma-canvas', type: 'hit-test', requestId, hit: HIT },
+      }),
+      true,
+    )
+    assert.deepEqual(await pending, HIT)
+  })
+
+  it('resolves null when the canvas found nothing at the point', async () => {
+    const sent: Array<Record<string, unknown>> = []
+    const client = createMeasureClient((message) => sent.push(message as Record<string, unknown>))
+    const pending = client.hitTest(0, 0)
+    const requestId = String(sent[0].requestId)
+    client.handleMessage({
+      data: { source: 'qitma-canvas', type: 'hit-test', requestId, hit: null },
+    })
+    assert.equal(await pending, null)
+  })
+
+  it('ignores a reply with the wrong shape or the wrong source', async () => {
+    const sent: Array<Record<string, unknown>> = []
+    const client = createMeasureClient((message) => sent.push(message as Record<string, unknown>))
+    client.hitTest(5, 5)
+    const requestId = String(sent[0].requestId)
+    const broken = { ...HIT, rect: { top: '10', left: 20, width: 100, height: 40 } }
+    // a malformed rect is refused, so the request stays pending rather than
+    // resolving a broken hit
+    assert.equal(
+      client.handleMessage({
+        data: { source: 'qitma-canvas', type: 'hit-test', requestId, hit: broken },
+      }),
+      false,
+    )
+    // a measure reply can never settle a hit-test request
+    assert.equal(
+      client.handleMessage({
+        data: { source: 'qitma-canvas', type: 'measure', requestId, hit: HIT },
+      }),
+      false,
+    )
+    // the parent's own echo is not the canvas's answer
+    assert.equal(
+      client.handleMessage({
+        data: { source: 'qitma-parent', type: 'hit-test', requestId, hit: HIT },
+      }),
+      false,
+    )
+  })
+
+  it('spells the scrub message for a set of nodes', () => {
+    assert.deepEqual(
+      buildScrubRequest([{ nodeId: 'n1', style: { animation: 'none', opacity: '0.5' } }]),
+      {
+        source: 'qitma-parent',
+        type: 'scrub',
+        nodes: [{ nodeId: 'n1', style: { animation: 'none', opacity: '0.5' } }],
+      },
+    )
+  })
+
+  it('drops a hit whose reply is malformed or mistyped', () => {
+    const broken = { ...HIT, rect: { top: '10', left: 20, width: 100, height: 40 } }
+    assert.equal(
+      parseHitTestResponse({
+        source: 'qitma-canvas',
+        type: 'hit-test',
+        requestId: 'r9',
+        hit: broken,
+      }),
+      null,
+    )
+    assert.equal(
+      parseHitTestResponse({ source: 'qitma-canvas', type: 'nope', requestId: 'r9', hit: HIT }),
+      null,
+    )
   })
 })

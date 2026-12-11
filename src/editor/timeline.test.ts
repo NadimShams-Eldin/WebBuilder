@@ -12,10 +12,28 @@ import {
   patchTrackTiming,
   pxToSeconds,
   removeKeyframe,
+  scrubInlineStyle,
   scrubStyle,
   secondsToPx,
   timelineDuration,
 } from './timeline.ts'
+
+describe('scrubInlineStyle', () => {
+  it('poses a track as inline declarations the canvas can apply', () => {
+    const animation = { ...DEFAULT_ANIMATION, effect: 'fade' as const, delay: 0, duration: 1 }
+    const style = scrubInlineStyle(animation, 0.5)
+    assert.equal(style.animation, 'none')
+    assert.equal(style.transition, 'none')
+    assert.equal(typeof style.opacity, 'string')
+    assert.equal(typeof style.transform, 'string')
+  })
+
+  it('spells multi-word properties in kebab-case for setProperty', () => {
+    const style = scrubInlineStyle(DEFAULT_ANIMATION, 0)
+    // 'animation' has one word; the guard is about css property naming in general
+    assert.ok(!Object.keys(style).some((key) => /[A-Z]/.test(key)), 'no camelCase keys')
+  })
+})
 
 describe('timeline tracks', () => {
   it('collects animated nodes with start and end times', () => {

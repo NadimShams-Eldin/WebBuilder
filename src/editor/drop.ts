@@ -1,7 +1,28 @@
-import { asHtmlElement } from './canvasGuides.ts'
-import { isContainerType } from './createNode.ts'
+import type { CanvasHit } from './measureBridge.ts'
 import type { DropIntent, DropPlacement } from './tree.ts'
-import { NODE_TYPES, type NodeType } from './types.ts'
+
+/** The drop a hit resolves to: the node the point landed on, placed beside or
+ *  inside it. Pure — the canvas document measures the facts, this decides. */
+export function intentFromHit(
+  hit: CanvasHit | null,
+  x: number,
+  y: number,
+  rootId: string,
+): DropIntent {
+  const fallback: DropIntent = {
+    targetId: rootId,
+    placement: 'inside',
+    axis: 'vertical',
+    rtl: true,
+  }
+  if (!hit || hit.nodeId === rootId) return fallback
+  return {
+    targetId: hit.nodeId,
+    placement: placementFromPoint(hit.rect, x, y, hit.isContainer, hit.axis, hit.rtl),
+    axis: hit.axis,
+    rtl: hit.rtl,
+  }
+}
 
 export type RectLike = {
   top: number
@@ -43,38 +64,6 @@ export function axisFromComputed(style: { display: string; flexDirection: string
     return 'horizontal'
   }
   return 'vertical'
-}
-
-function isNodeType(value: string | null): value is NodeType {
-  return Boolean(value && (NODE_TYPES as readonly string[]).includes(value))
-}
-
-export function hitTestCanvas(doc: Document, x: number, y: number, rootId: string): DropIntent {
-  const raw = doc.elementFromPoint(x, y)
-  const closest = raw && 'closest' in raw ? raw.closest('[data-qid]') : null
-  const el = asHtmlElement(closest)
-  if (!el) {
-    return { targetId: rootId, placement: 'inside', axis: 'vertical', rtl: true }
-  }
-
-  const id = el.getAttribute('data-qid')
-  const qtype = el.getAttribute('data-qtype')
-  if (!id || !isNodeType(qtype) || id === rootId) {
-    return { targetId: rootId, placement: 'inside', axis: 'vertical', rtl: true }
-  }
-
-  const parentEl = asHtmlElement(el.parentElement?.closest('[data-qid]'))
-  const parentStyle = parentEl ? getComputedStyle(parentEl) : null
-  const axis = parentStyle ? axisFromComputed(parentStyle) : 'vertical'
-  const rtl = (parentStyle ?? getComputedStyle(el)).direction !== 'ltr'
-  const rect = el.getBoundingClientRect()
-
-  return {
-    targetId: id,
-    placement: placementFromPoint(rect, x, y, isContainerType(qtype), axis, rtl),
-    axis,
-    rtl,
-  }
 }
 
 export type IndicatorBox = {

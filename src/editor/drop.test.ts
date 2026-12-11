@@ -1,52 +1,73 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { axisFromComputed, indicatorBox, placementFromPoint } from './drop.ts'
+import { intentFromHit, placementFromPoint } from './drop.ts'
+import type { CanvasHit } from './measureBridge.ts'
+
+function hit(overrides: Partial<CanvasHit> = {}): CanvasHit {
+  return {
+    nodeId: 'b2',
+    isContainer: false,
+    rect: { top: 100, left: 50, width: 200, height: 40 },
+    axis: 'vertical',
+    rtl: true,
+    ...overrides,
+  }
+}
+
+describe('intentFromHit', () => {
+  it('places the drop beside the node the point landed on', () => {
+    // the top half of a 100..140 box
+    const intent = intentFromHit(hit(), 50, 110, 'root')
+    assert.deepEqual(intent, {
+      targetId: 'b2',
+      placement: 'before',
+      axis: 'vertical',
+      rtl: true,
+    })
+    // the bottom half
+    assert.equal(intentFromHit(hit(), 50, 135, 'root').placement, 'after')
+  })
+
+  it('drops inside a container when the point is in its middle band', () => {
+    assert.equal(intentFromHit(hit({ isContainer: true }), 50, 120, 'root').placement, 'inside')
+  })
+
+  it('reads the axis and direction the canvas measured', () => {
+    const intent = intentFromHit(
+      hit({ axis: 'horizontal', rtl: false, rect: { top: 0, left: 0, width: 200, height: 40 } }),
+      40,
+      10,
+      'root',
+    )
+    assert.equal(intent.axis, 'horizontal')
+    assert.equal(intent.rtl, false)
+    // ltr: the left half is 'before'
+    assert.equal(intent.placement, 'before')
+  })
+
+  it('falls back to the root when the canvas found nothing', () => {
+    assert.deepEqual(intentFromHit(null, 10, 10, 'root'), {
+      targetId: 'root',
+      placement: 'inside',
+      axis: 'vertical',
+      rtl: true,
+    })
+  })
+
+  it('never targets the root itself, whatever the canvas reports', () => {
+    assert.deepEqual(intentFromHit(hit({ nodeId: 'root' }), 50, 110, 'root'), {
+      targetId: 'root',
+      placement: 'inside',
+      axis: 'vertical',
+      rtl: true,
+    })
+  })
+})
 
 describe('placementFromPoint', () => {
-  const rect = { top: 0, left: 0, width: 100, height: 100 }
-
-  it('uses the top half as before on a leaf', () => {
-    assert.equal(placementFromPoint(rect, 50, 10, false, 'vertical'), 'before')
-    assert.equal(placementFromPoint(rect, 50, 90, false, 'vertical'), 'after')
-  })
-
-  it('uses the middle band as inside on a container', () => {
-    assert.equal(placementFromPoint(rect, 50, 10, true, 'vertical'), 'before')
-    assert.equal(placementFromPoint(rect, 50, 50, true, 'vertical'), 'inside')
-    assert.equal(placementFromPoint(rect, 50, 90, true, 'vertical'), 'after')
-  })
-
-  it('maps RTL horizontal edges to before/after', () => {
-    assert.equal(placementFromPoint(rect, 90, 50, false, 'horizontal', true), 'before')
-    assert.equal(placementFromPoint(rect, 10, 50, false, 'horizontal', true), 'after')
-    assert.equal(placementFromPoint(rect, 50, 50, true, 'horizontal', true), 'inside')
-  })
-
-  it('maps LTR horizontal edges to before/after', () => {
-    assert.equal(placementFromPoint(rect, 10, 50, false, 'horizontal', false), 'before')
-    assert.equal(placementFromPoint(rect, 90, 50, false, 'horizontal', false), 'after')
-  })
-})
-
-describe('axisFromComputed', () => {
-  it('treats row flex as horizontal and everything else as vertical', () => {
-    assert.equal(axisFromComputed({ display: 'flex', flexDirection: 'row' }), 'horizontal')
-    assert.equal(axisFromComputed({ display: 'flex', flexDirection: 'column' }), 'vertical')
-    assert.equal(axisFromComputed({ display: 'grid', flexDirection: 'row' }), 'vertical')
-  })
-})
-
-describe('indicatorBox', () => {
-  const rect = { top: 10, left: 20, width: 100, height: 40 }
-
-  it('draws a top or bottom line for vertical placement', () => {
-    assert.equal(indicatorBox(rect, 'before', 'vertical').top, 10)
-    assert.equal(indicatorBox(rect, 'after', 'vertical').top, 47)
-  })
-
-  it('draws a right-edge line for RTL before', () => {
-    const box = indicatorBox(rect, 'before', 'horizontal', true)
-    assert.equal(box.left, 117)
-    assert.equal(box.kind, 'line')
+  it('reads before and after from the halves of the box', () => {
+    const rect = { top: 0, left: 0, width: 10, height: 10 }
+    assert.equal(placementFromPoint(rect, 5, 2, false), 'before')
+    assert.equal(placementFromPoint(rect, 5, 8, false), 'after')
   })
 })

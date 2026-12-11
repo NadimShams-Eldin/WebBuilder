@@ -1,6 +1,13 @@
 import type { Active, CollisionDetection, Over } from '@dnd-kit/core'
 import { pointerWithin } from '@dnd-kit/core'
+import type { CanvasHit } from './measureBridge.ts'
 import { NODE_TYPES, type NodeType } from './types.ts'
+
+/** The part of the measure client the dnd glue uses (kept structural so the
+ *  registration can accept the client without importing its factory type). */
+export type CanvasMeasureClient = {
+  hitTest: (x: number, y: number) => Promise<CanvasHit | null>
+}
 
 export const CANVAS_DROPPABLE_ID = 'qitma-canvas-drop'
 export const BLOCK_DRAG_PREFIX = 'block:'
@@ -26,6 +33,18 @@ export function registerCanvasIframe(el: HTMLIFrameElement | null): void {
 
 export function getCanvasIframe(): HTMLIFrameElement | null {
   return canvasIframeEl
+}
+
+let measureClientRef: CanvasMeasureClient | null = null
+
+/** The live measure bridge client (owned by useMeasureClient). The dnd glue
+ *  reaches it here, the same way it reaches the iframe element. */
+export function registerMeasureClient(client: CanvasMeasureClient | null): void {
+  measureClientRef = client
+}
+
+export function getMeasureClient(): CanvasMeasureClient | null {
+  return measureClientRef
 }
 
 export function blockDragId(type: NodeType): string {

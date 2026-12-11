@@ -435,6 +435,20 @@ const MEASURE_HANDLER = `  var appliedPreviewProps = {};
       );
       return;
     }
+    if (data.type === 'hit-test') {
+      if (typeof data.requestId === 'string' && typeof data.x === 'number' && typeof data.y === 'number') {
+        hitTestReply(data.requestId, data.x, data.y);
+      }
+      return;
+    }
+    if (data.type === 'scrub') {
+      if (Array.isArray(data.nodes)) applyScrub(data.nodes);
+      return;
+    }
+    if (data.type === 'scrub-clear') {
+      clearScrub();
+      return;
+    }
     if (data.type !== 'measure' || !data.requestId || !data.nodeId) return;
     var el = document.querySelector('[data-qid="' + data.nodeId + '"]');
     if (!el) {
@@ -451,10 +465,73 @@ const MEASURE_HANDLER = `  var appliedPreviewProps = {};
     );
   });`
 
+const HIT_TEST_HANDLER = `  function hitTestReply(requestId, x, y) {
+    var raw = document.elementFromPoint(x, y);
+    var node = raw && raw.closest ? raw.closest('[data-qid]') : null;
+    var empty = { source: 'qitma-canvas', type: 'hit-test', requestId: requestId, hit: null };
+    if (!node) {
+      postToParent(empty);
+      return;
+    }
+    var id = node.getAttribute('data-qid');
+    var qtype = node.getAttribute('data-qtype');
+    var parent = node.parentElement ? node.parentElement.closest('[data-qid]') : null;
+    var ps = parent ? getComputedStyle(parent) : null;
+    var row = ps && (ps.flexDirection === 'row' || ps.flexDirection === 'row-reverse');
+    var axis = ps && (ps.display === 'flex' || ps.display === 'inline-flex') && row ? 'horizontal' : 'vertical';
+    var dir = ps ? ps.direction : getComputedStyle(node).direction;
+    var box = node.getBoundingClientRect();
+    var container = qtype === 'container' || qtype === 'flex' || qtype === 'grid' || qtype === 'form' || qtype === 'tabs' || qtype === 'modal' || qtype === 'carousel';
+    postToParent({
+      source: 'qitma-canvas',
+      type: 'hit-test',
+      requestId: requestId,
+      hit: {
+        nodeId: id,
+        isContainer: container,
+        rect: { top: box.top, left: box.left, width: box.width, height: box.height },
+        axis: axis,
+        rtl: dir !== 'ltr'
+      }
+    });
+  }
+  var appliedScrub = {};
+  function applyScrub(entries) {
+    appliedScrub = {};
+    for (var i = 0; i < entries.length; i += 1) {
+      var entry = entries[i];
+      if (!entry || typeof entry.nodeId !== 'string') continue;
+      var el = document.querySelector('[data-qid="' + entry.nodeId + '"]');
+      if (!el) continue;
+      var style = entry.style || {};
+      var applied = {};
+      for (var name in style) {
+        if (Object.prototype.hasOwnProperty.call(style, name) && typeof style[name] === 'string') {
+          el.style.setProperty(name, style[name], 'important');
+          applied[name] = true;
+        }
+      }
+      appliedScrub[entry.nodeId] = applied;
+    }
+  }
+  function clearScrub() {
+    for (var nodeId in appliedScrub) {
+      if (!Object.prototype.hasOwnProperty.call(appliedScrub, nodeId)) continue;
+      var el = document.querySelector('[data-qid="' + nodeId + '"]');
+      if (!el) continue;
+      var props = appliedScrub[nodeId];
+      for (var name in props) {
+        if (Object.prototype.hasOwnProperty.call(props, name)) el.style.removeProperty(name);
+      }
+    }
+    appliedScrub = {};
+  }`
+
 const EDITOR_SCRIPT = `<script>
 (function () {
 ${POST_TO_PARENT}
 ${MEASURE_HANDLER}
+${HIT_TEST_HANDLER}
   document.documentElement.style.userSelect = 'none';
   document.documentElement.style.webkitUserSelect = 'none';
   document.addEventListener('click', function (event) {
