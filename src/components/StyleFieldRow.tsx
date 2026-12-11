@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
-import { chipsForField, resolveFieldToken } from '../editor/designChips.ts'
+import { chipsForField, convertLength, resolveFieldToken } from '../editor/designChips.ts'
 import { resolveTokenValue } from '../editor/designTokens.ts'
 import type { Design } from '../editor/designTokens.ts'
 import type { Node } from '../editor/types.ts'
 import { useI18n } from '../editor/useI18n.ts'
 import { FieldControl } from './FieldControl'
-import { joinLength, LENGTH_UNITS, splitLength, type StyleField } from './propertyFields.ts'
+import { LENGTH_UNITS, splitLength, type StyleField } from './propertyFields.ts'
 
 const QUICK_CLASS =
   'rounded border border-neutral-200 px-1.5 py-0.5 text-[10px] text-neutral-500 hover:border-blue-400 hover:text-blue-600 dark:border-neutral-700 dark:text-neutral-400 dark:hover:border-blue-400 dark:hover:text-blue-300'
@@ -71,9 +71,9 @@ export function StyleFieldRow({
             title={t('insp.unit')}
             value={unit}
             onChange={(event) => {
-              const parsed = splitLength(value)
-              if (parsed.number === '') return
-              onChange(joinLength(parsed.number, event.target.value))
+              // the unit change converts the amount (2rem becomes 32px on
+              // switching to px), not just relabels it
+              onChange(convertLength(value, event.target.value))
             }}
             className="shrink-0 rounded-md border border-neutral-200 bg-white px-1 py-1.5 text-xs text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
           >

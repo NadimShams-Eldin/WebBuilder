@@ -208,6 +208,28 @@ test('hover pauses rotation and the button reports it', async ({ page }) => {
   await expect(status).toHaveText(held ?? '')
 })
 
+test('the live region is off while rotating and polite at rest', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await seedCarousel(page, 1)
+  await page.getByRole('button', { name: 'معاينة حية' }).first().click()
+  await expect(page.getByRole('button', { name: 'العودة للتحرير' }).first()).toBeVisible()
+  const status = theFrame(page).locator('[data-qcarousel-status]')
+
+  // rotation on its own: the region is silent
+  await expect(status).toHaveAttribute('aria-live', 'off')
+  await expect(theFrame(page).locator('[data-qcarousel-slide="1"]')).toBeVisible({ timeout: 3000 })
+
+  // the first press resumes (the focus that precedes it already paused), the
+  // second stops it: the region announces the held slide
+  const toggle = theFrame(page).locator('[data-qcarousel-toggle]')
+  await toggle.click()
+  await expect(toggle).toHaveText('إيقاف')
+  await expect(status).toHaveAttribute('aria-live', 'off')
+  await toggle.click()
+  await expect(toggle).toHaveText('تشغيل')
+  await expect(status).toHaveAttribute('aria-live', 'polite')
+})
+
 test('reduced motion prevents rotation from starting', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await seedCarousel(page, 1)

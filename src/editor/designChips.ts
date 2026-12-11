@@ -207,6 +207,21 @@ export function resolveFieldToken(
   return exactToken(design, field.prop, value)
 }
 
+/** The same length in another unit: px and rem convert through the editor's
+ *  root-font assumption, and a unit with no basis (a percentage is a share of
+ *  the parent) keeps its amount. A non-length value passes through. */
+export function convertLength(value: string, unit: string): string {
+  const parsed = parseLength(value)
+  if (!parsed) return value
+  const target = unit || 'px'
+  if (target === parsed.unit) return value
+  const px = lengthInPx(parsed)
+  if (px === undefined) return `${parsed.amount}${target}`
+  if (target === 'px') return `${formatAmount(px)}px`
+  if (target === 'rem') return `${formatAmount(px / ROOT_FONT_PX)}rem`
+  return `${parsed.amount}${target}`
+}
+
 /** The value to store for a typed write: the snapped step value when the
  *  field has a scale and the typed value sits inside the snap tolerance. */
 export function applyFieldWrite(design: Design, field: StyleField, raw: string): string {

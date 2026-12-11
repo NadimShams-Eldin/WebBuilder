@@ -198,10 +198,11 @@ export function renderHtml(
 
       // the pause control precedes the rotating content in the tab order (APG)
       const interval = node.props.interval
-      const toggle =
+      const rotates =
         typeof interval === 'number' && Number.isFinite(interval) && interval >= 1 && interval <= 60
-          ? `<button type="button" class="${cls}-toggle" data-qcarousel-toggle="${cls}" data-qcarousel-interval="${Math.floor(interval)}" data-qcarousel-label="${escapeAttr(translate(lang, 'carousel.pause'))}|${escapeAttr(translate(lang, 'carousel.play'))}" aria-label="${escapeAttr(translate(lang, 'carousel.pause'))}">${escapeHtml(translate(lang, 'carousel.pause'))}</button>`
-          : ''
+      const toggle = rotates
+        ? `<button type="button" class="${cls}-toggle" data-qcarousel-toggle="${cls}" data-qcarousel-interval="${Math.floor(interval)}" data-qcarousel-label="${escapeAttr(translate(lang, 'carousel.pause'))}|${escapeAttr(translate(lang, 'carousel.play'))}" aria-label="${escapeAttr(translate(lang, 'carousel.pause'))}">${escapeHtml(translate(lang, 'carousel.pause'))}</button>`
+        : ''
       const prev = `<button type="button" class="${cls}-prev" data-qcarousel-prev="${cls}" aria-label="${prevLabel}">${prevLabel}</button>`
       const next = `<button type="button" class="${cls}-next" data-qcarousel-next="${cls}" aria-label="${nextLabel}">${nextLabel}</button>`
       const controls = `<div class="${cls}-controls">${toggle}${prev}${next}</div>`
@@ -230,7 +231,11 @@ export function renderHtml(
         })
         .join('')
 
-      const status = `<span class="${cls}-status" role="status" aria-live="polite" data-qcarousel-status="${cls}" data-qcarousel-template="${escapeAttr(statusTemplate)}">${statusText}</span>`
+      // APG: while the carousel rotates on its own the announcements would
+      // interrupt everything the user reads, so the live region is off; it turns
+      // polite the moment rotation stops (the script flips the attribute).
+      const live = rotates ? 'off' : 'polite'
+      const status = `<span class="${cls}-status" role="status" aria-live="${live}" data-qcarousel-status="${cls}" data-qcarousel-template="${escapeAttr(statusTemplate)}">${statusText}</span>`
       // the container is a region: aria-roledescription alone rides on a
       // generic div (APG), and the label is the designer's name for it
       return `<div class="${cls}" role="region" data-qcarousel="${cls}" aria-roledescription="${label}" aria-label="${escapeHtml(node.name)}">${controls}<div class="${cls}-track">${slides}</div>${dotsBar}${status}</div>`

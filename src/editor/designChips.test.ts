@@ -236,6 +236,25 @@ describe('design chips: the review-findings pass', () => {
   })
 })
 
+describe('design chips: unit conversion', () => {
+  it('converts the amount when the unit changes', () => {
+    assert.equal(Chips.convertLength('2rem', 'px'), '32px')
+    assert.equal(Chips.convertLength('16px', 'rem'), '1rem')
+    assert.equal(Chips.convertLength('1.5rem', 'rem'), '1.5rem')
+  })
+
+  it('keeps the amount for a unit it cannot convert between', () => {
+    // a percentage is a share of the parent: there is no basis to re-express it
+    assert.equal(Chips.convertLength('2rem', '%'), '2%')
+    assert.equal(Chips.convertLength('50%', 'px'), '50px')
+  })
+
+  it('leaves a non-length value untouched', () => {
+    assert.equal(Chips.convertLength('auto', 'rem'), 'auto')
+    assert.equal(Chips.convertLength('', 'px'), '')
+  })
+})
+
 describe('design chips: smart write', () => {
   it('snaps a value inside the tolerance to its step', () => {
     assert.equal(Chips.applyFieldWrite(design, padding, '16.5px'), '16px')

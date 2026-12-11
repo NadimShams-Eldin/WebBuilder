@@ -983,6 +983,15 @@ describe('carousel block', () => {
     assert.ok(pause < next, 'the pause control precedes the rotating content')
   })
 
+  it('silences the live region while rotating and opens it at rest', () => {
+    // APG: automatic announcements interrupt everything the user reads
+    const rotating = renderHtml(carouselWithTwoSlides(5))
+    assert.match(rotating, /aria-live="off"/)
+    const resting = renderHtml(carouselWithTwoSlides())
+    assert.match(resting, /aria-live="polite"/)
+    assert.ok(!resting.includes('aria-live="off"'))
+  })
+
   it('renders no pause control without an interval', () => {
     assert.ok(!renderHtml(carouselWithTwoSlides()).includes('data-qcarousel-toggle'))
   })
@@ -997,7 +1006,7 @@ describe('carousel block', () => {
     assert.match(html, /data-qcarousel-prev[^>]*>Previous</)
     assert.match(html, /data-qcarousel-next[^>]*>Next</)
     assert.match(html, /data-qcarousel-toggle[^>]*>Pause</)
-    assert.match(html, /aria-live="polite"[^>]*>Slide 1 of 2</)
+    assert.match(html, /aria-live="off"[^>]*>Slide 1 of 2</)
   })
 
   it('carries the region role and a name that is not the role word', () => {

@@ -235,6 +235,14 @@ export const CAROUSEL_SCRIPT_BODY = `(function () {
       toggle.textContent = isRotating() ? parts[0] : parts[1]
     }
 
+    // APG: while the carousel rotates on its own the announcements would
+    // interrupt the user, so the region is off; the moment motion stops it
+    // turns polite and announces the held slide.
+    function setLive() {
+      if (!status) return
+      status.setAttribute('aria-live', isRotating() ? 'off' : 'polite')
+    }
+
     function announce(next) {
       if (!status) return
       var template = status.getAttribute('data-qcarousel-template')
@@ -272,6 +280,7 @@ export const CAROUSEL_SCRIPT_BODY = `(function () {
         timer = null
       }
       setLabel()
+      setLive()
     }
 
     function start() {
@@ -281,6 +290,7 @@ export const CAROUSEL_SCRIPT_BODY = `(function () {
         show(index + 1)
       }, interval * 1000)
       setLabel()
+      setLive()
     }
 
     root.addEventListener('click', function (event) {
