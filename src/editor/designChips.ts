@@ -14,8 +14,9 @@ import type { Node } from './types.ts'
 
 /** One quick value: the label the user sees, the value a click writes. For a
  *  scale chip they are the same string; for a font chip the label is the
- *  family name and the value is the whole stack. */
-export type StyleChip = { label: string; value: string }
+ *  family name and the value is the whole stack; a color chip carries the
+ *  color it writes as a swatch. */
+export type StyleChip = { label: string; value: string; swatch?: string }
 
 /** The maximum number of chips a field shows, scale chips included. */
 const MAX_CHIPS = 10
@@ -115,7 +116,7 @@ export function chipsForField(field: StyleField, design: Design, current?: strin
   // The color kind earns the badge, not chips: its steps are oklch() strings,
   // and ten raw oklch buttons under a color field are unreadable. A swatch
   // grid is a separate decision, out of this phase's scope.
-  if (field.tokenKind === 'color') return []
+  if (field.tokenKind === 'color') return colorChips(design, current)
 
   const entries = Object.entries(mapOf(design, field.tokenKind) ?? {})
   const scaleUnit = parseLength(entries[0]?.[1] ?? '')?.unit || 'px'
@@ -215,6 +216,47 @@ export function resolveFieldToken(
   const signal = node?.tokens?.[field.prop]
   if (signal && resolves(design, signal)) return signal
   return exactToken(design, field.prop, value)
+}
+
+/** The color chips: the shades of the family the current value belongs to,
+ *  named with the color it writes as a swatch (286 raw oklch chips were the
+ *  defect this replaces). A value outside the palette shows the first
+ *  family, and a family with more steps than the cap keeps the window around
+ *  the current shade. */
+function colorChips(design: Design, current?: string): StyleChip[] {
+  const entries = Object.entries(design.color)
+  if (entries.length === 0) return []
+  const familyOf = (name: string) => {
+    const dash = name.lastIndexOf('-')
+    return dash > 0 ? name.slice(0, dash) : name
+  }
+  const currentEntry =
+    current === undefined ? undefined : entries.find(([, shade]) => shade === current.trim())
+  const family = currentEntry ? familyOf(currentEntry[0]) : familyOf(entries[0][0])
+  const shades = entries.filter(([name]) => familyOf(name) === family)
+  if (shades.length === 0) return []
+
+  const anchorIndex = currentEntry
+    ? Math.max(
+        0,
+        shades.findIndex(([name]) => name === currentEntry[0]),
+      )
+    : 0
+  const order: number[] = [anchorIndex]
+  for (let up = anchorIndex + 1, down = anchorIndex - 1; order.length < MAX_CHIPS;) {
+    if (down >= 0) order.push(down)
+    if (order.length >= MAX_CHIPS) break
+    if (up < shades.length) order.push(up)
+    up += 1
+    down -= 1
+    if (down < 0 && up >= shades.length) break
+  }
+  const shown = new Set(order)
+  const chips: StyleChip[] = []
+  shades.forEach(([name, value], index) => {
+    if (shown.has(index)) chips.push({ label: name, value, swatch: value })
+  })
+  return chips
 }
 
 /** The same length in another unit: px and rem convert through the editor's

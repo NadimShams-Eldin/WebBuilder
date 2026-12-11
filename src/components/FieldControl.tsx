@@ -68,9 +68,13 @@ export function FieldControl({
     const color = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value) ? value : '#000000'
     return (
       <div className="flex items-center gap-2">
+        {/* the picker duplicates the text field's value for pointer users; the
+            text field is the one control that carries the accessible name, so
+            the picker stays out of the accessibility tree and the tab order */}
         <input
           type="color"
-          aria-label={ariaLabel}
+          aria-hidden="true"
+          tabIndex={-1}
           className="h-8 w-8 shrink-0 cursor-pointer rounded border border-neutral-200 bg-white dark:border-neutral-700"
           value={color}
           onChange={(event) => onChange(event.target.value)}

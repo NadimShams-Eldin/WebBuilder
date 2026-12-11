@@ -105,6 +105,13 @@ export function StyleFieldRow({
               onClick={() => onChange(chip.value)}
               className={QUICK_CLASS}
             >
+              {chip.swatch ? (
+                <span
+                  aria-hidden="true"
+                  style={{ backgroundColor: chip.swatch }}
+                  className="mr-1 inline-block h-2 w-2 rounded-full border border-neutral-300 align-middle dark:border-neutral-600"
+                />
+              ) : null}
               {chip.label}
             </button>
           ))}

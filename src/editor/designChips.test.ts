@@ -222,10 +222,16 @@ describe('design chips: the review-findings pass', () => {
     assert.equal(Chips.resolveFieldToken(design, null, color, value), `color-${name}`)
   })
 
-  it('gives the color kind no chips — the badge carries the vocabulary', () => {
-    // the shades are oklch() strings: ten raw oklch chips under a color field
-    // is unreadable, and the exact-match badge is what the field earns
-    assert.deepEqual(Chips.chipsForField(color, design), [])
+  it('chips the color kind without any raw value as a label', () => {
+    // the earlier ruling was no chips at all; the swatch pass replaced it:
+    // named chips carrying the color as a dot, never a raw oklch label
+    const chips = Chips.chipsForField(color, design, design.color['blue-500'])
+    assert.ok(chips.length > 0, 'the field has chips now')
+    assert.ok(
+      chips.every((chip) => chip.swatch),
+      'every chip carries its color',
+    )
+    assert.ok(!chips.some((chip) => chip.label.startsWith('oklch')), 'no raw value labels')
   })
 
   it('keeps a static extra whose step sits outside the current window', () => {
@@ -290,6 +296,30 @@ describe('design chips: name-labelled kinds', () => {
   it('does not snap a shadow value', () => {
     const value = design.shadow.md
     assert.equal(Chips.applyFieldWrite(design, shadow, value), value)
+  })
+})
+
+describe('design chips: the color swatches', () => {
+  it('chips the current value own family, named with a swatch', () => {
+    const chips = Chips.chipsForField(color, design, design.color['blue-500'])
+    const labels = chips.map((chip) => chip.label)
+    assert.ok(labels.includes('blue-500'), 'the current shade')
+    assert.ok(labels.includes('blue-100'), 'its family around it')
+    assert.ok(labels.includes('blue-900'))
+    // no other family leaks in
+    assert.ok(!labels.includes('red-500'))
+    // each chip carries the color it writes
+    const blue500 = chips.find((chip) => chip.label === 'blue-500')
+    assert.equal(blue500?.value, design.color['blue-500'])
+    assert.equal(blue500?.swatch, design.color['blue-500'])
+    // a click writes the value, not the label
+    assert.ok(chips.length <= 10)
+  })
+
+  it('falls back to the first family when the value is off-scale', () => {
+    const chips = Chips.chipsForField(color, design, '#123456')
+    assert.ok(chips.length > 0)
+    assert.ok(chips.every((chip) => chip.swatch))
   })
 })
 

@@ -369,6 +369,29 @@ test('a fontSize on its step shows the badge and the scale chips', async ({ page
   await expect(row.getByRole('button', { name: '0.75rem', exact: true })).toBeVisible()
 })
 
+test('the color field chips its family with swatches, never raw values', async ({ page }) => {
+  await seedTwoButtons(page)
+  await selectNode(page, 'b1')
+  await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
+  // the colors group is collapsed by default
+  await page.getByRole('button', { name: 'ألوان' }).click()
+
+  const row = page.locator('[data-row="color"]')
+  await page.getByRole('textbox', { name: 'لون النص' }).fill('#123456')
+
+  // an off-palette value falls back to the first family, named with swatches
+  // (exact names: 'red-50' is a substring of 'red-500')
+  await expect(row.getByRole('button', { name: 'red-50', exact: true })).toBeVisible()
+  await expect(row.getByRole('button', { name: 'red-500', exact: true })).toBeVisible()
+  // no raw value ever becomes a chip label
+  await expect(row.getByRole('button', { name: /^oklch/ })).toHaveCount(0)
+  // the swatch dot carries the color the chip writes
+  const swatch = row
+    .getByRole('button', { name: 'red-50', exact: true })
+    .locator('span[aria-hidden="true"]')
+  await expect(swatch).toHaveCount(1)
+})
+
 test('a color added in the manager survives a reload', async ({ page }) => {
   await seedTwoButtons(page)
   await selectNode(page, 'b1')
