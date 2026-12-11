@@ -17,7 +17,15 @@ export const NODE_TYPES: readonly NodeType[] = [
   ...NODE_TYPE_GROUPS.interaction,
 ]
 
-export const CONTAINER_TYPES = ['container', 'flex', 'grid', 'form', 'tabs', 'modal', 'carousel'] as const
+export const CONTAINER_TYPES = [
+  'container',
+  'flex',
+  'grid',
+  'form',
+  'tabs',
+  'modal',
+  'carousel',
+] as const
 
 export type ContainerType = (typeof CONTAINER_TYPES)[number]
 

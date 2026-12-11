@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { pageRuntimeScriptCombos } from './render.ts'
 import { MODAL_SCRIPT_BODY } from './blockInteractions.ts'
+import { CAROUSEL_SCRIPT_BODY } from './blockInteractions.ts'
 
 const sha = (value: string) =>
   `sha256-${createHash('sha256').update(value, 'utf8').digest('base64')}`
@@ -23,5 +24,9 @@ describe('csp combos', () => {
 
   it('MODAL_SCRIPT_BODY is valid JavaScript', () => {
     assert.doesNotThrow(() => new Function(MODAL_SCRIPT_BODY))
+  })
+
+  it('CAROUSEL_SCRIPT_BODY is valid JavaScript', () => {
+    assert.doesNotThrow(() => new Function(CAROUSEL_SCRIPT_BODY))
   })
 })

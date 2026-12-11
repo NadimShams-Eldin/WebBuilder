@@ -33,12 +33,14 @@
 ### Task 1: The carousel type, defaults, and schema
 
 **Files:**
+
 - Modify: `src/editor/types.ts` (`'carousel'` in `NODE_TYPE_GROUPS.interaction`, in `CONTAINER_TYPES`)
 - Modify: `src/editor/createNode.ts` (`NODE_TYPE_LABELS.carousel = 'كاروسيل'`; `isContainerType` covers it via CONTAINER_TYPES)
 - Modify: `src/editor/nodeDefaults.ts` (`carousel: { props: {}, style: {...modal-like frame} }` — no interval by default)
 - Test: `src/editor/types.test.ts` (or the nearest existing test for NODE_TYPES/CONTAINER_TYPES) + `src/editor/projectJson.test.ts`
 
 **Interfaces:**
+
 - Consumes: the existing `NodeType`/`CONTAINER_TYPES`/`nodeDefaults` shapes.
 - Produces: `NodeType 'carousel'`, `isContainerType('carousel') === true`, `nodeDefaults('carousel')`, and `sanitizeProps` carrying `interval` as a finite integer in `[1, 60]` (absent otherwise).
 
@@ -51,12 +53,14 @@
 ### Task 2: The carousel render and CSS
 
 **Files:**
+
 - Modify: `src/editor/render.ts` (the `case 'carousel'` in the block renderer; the runtime-script gate gains `hasCarousel`)
 - Modify: `src/editor/renderBlocks.ts` (`carouselCss` export)
 - Modify: `src/editor/blockInteractions.ts` (export `hasCarousel` — walk the tree like `hasModal`)
 - Test: `src/editor/render.test.ts` + `src/editor/renderBlocks.test.ts` (or wherever `modalCss` is pinned)
 
 **Interfaces:**
+
 - Consumes: Task 1's type; `translate`, `contentLang`, `escapeAttr`, `escapeHtml`, `classNameFor`, `openTag` from the renderer.
 - Produces: the rendered carousel markup (region, controls, slides, live region), `carouselCss`, `hasCarousel(node)`.
 
@@ -67,7 +71,7 @@
   - one dot button per slide, the first with `aria-current="true"`,
   - a hidden live region whose text is «الشريحة 1 من 2»,
   - the non-first slides `hidden`.
-  With `interval: 5`, a pause/play button renders BEFORE the region's rotating content in the markup. In the byte-identity test: a project without a carousel renders exactly as before (existing pins hold). In the CSS test: `carouselCss` scopes every rule under the block's class and hides non-first slides in editor chrome.
+    With `interval: 5`, a pause/play button renders BEFORE the region's rotating content in the markup. In the byte-identity test: a project without a carousel renders exactly as before (existing pins hold). In the CSS test: `carouselCss` scopes every rule under the block's class and hides non-first slides in editor chrome.
 - [ ] **Step 2: Run and verify they fail**.
 - [ ] **Step 3: Implement** — the render case (structure per the spec's decision list), `carouselCss`, `hasCarousel`, and the two locale files' new keys (`block.carousel`, `carousel.label/prev/next/pause/play/slide`).
 - [ ] **Step 4: Run and verify they pass** + `npx tsc -b` clean.
@@ -76,6 +80,7 @@
 ### Task 3: The carousel script and the injection gate
 
 **Files:**
+
 - Modify: `src/editor/blockInteractions.ts` (`CAROUSEL_SCRIPT_BODY` + the delegated handlers)
 - Modify: `src/editor/render.ts` (`pageRuntimeScript` gains the carousel part; `pageRuntimeScriptCombos` includes it)
 - Modify: `src/editor/export/site.ts` (`needsSiteScript` covers carousels)
@@ -83,6 +88,7 @@
 - Test: `src/editor/interactions.test.ts` (or the script-body test file) + `e2e/design.spec.ts` (no — new `e2e/carousel.spec.ts`)
 
 **Interfaces:**
+
 - Consumes: Task 2's markup and data attributes.
 - Produces: `CAROUSEL_SCRIPT_BODY`, the injection gate, and the preview behavior.
 
@@ -95,10 +101,12 @@
 ### Task 4: Auto-rotate, pause, and reduced motion
 
 **Files:**
+
 - Modify: `src/editor/blockInteractions.ts` (rotation timer + pause/play state)
 - Test: `e2e/carousel.spec.ts` (additions)
 
 **Interfaces:**
+
 - Consumes: Task 3's script; Task 1's `interval` prop.
 - Produces: the rotation behavior.
 
@@ -116,11 +124,13 @@
 ### Task 5: The editor field, the canvas, and the closing wave
 
 **Files:**
+
 - Modify: `src/components/propertyFields.ts` or the content-tab fields (an `interval` number field for carousels, seconds)
 - Modify: the canvas/render chrome if needed (first-slide-only in edit mode is `carouselCss` + editor chrome — verify, adjust only if the canvas shows all slides)
 - Test: `e2e/carousel.spec.ts` (closing tests)
 
 **Interfaces:**
+
 - Consumes: Tasks 1–4.
 
 - [ ] **Step 1: Write the failing E2E tests** — in the editor: inserting a carousel from the blocks palette adds it with two default slide children; selecting it shows the interval field in the content tab; setting it to 5 persists (`qitma-project` carries `interval: 5`); the canvas shows only the first slide.

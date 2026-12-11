@@ -9,6 +9,30 @@ import { buildSite, decodeDataUrl, needsSiteScript, siteZipName } from './site.t
 const PNG_DATA =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 
+describe('carousel script gate', () => {
+  function projectWithCarousel() {
+    const project = createProject('معرض')
+    const carousel = createNode('carousel', 'cr_gate')
+    carousel.children = [createNode('heading', 'cr_a'), createNode('text', 'cr_b')]
+    project.pages[0].root.children = [carousel]
+    return project
+  }
+
+  it('needs the site script when a page carries a carousel', () => {
+    assert.equal(needsSiteScript(projectWithCarousel()), true)
+    assert.equal(needsSiteScript(createProject('بلا كاروسيل')), false)
+  })
+
+  it('writes the carousel body into script.js', () => {
+    const files = buildSite(projectWithCarousel())
+    const script = files.find((file) => file.path === 'script.js')
+    assert.ok(script, 'script.js exists')
+    const text =
+      typeof script.content === 'string' ? script.content : new TextDecoder().decode(script.content)
+    assert.ok(text.includes('data-qcarousel-next'), 'the carousel body is in script.js')
+  })
+})
+
 describe('decodeDataUrl', () => {
   it('decodes base64 and URI data URLs', () => {
     const png = decodeDataUrl(PNG_DATA)

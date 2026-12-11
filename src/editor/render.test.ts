@@ -962,7 +962,10 @@ describe('carousel block', () => {
     assert.match(html, /<button type="button"[^>]*data-qcarousel-prev[^>]*>السابقة<\/button>/)
     assert.match(html, /<button type="button"[^>]*data-qcarousel-next[^>]*>التالية<\/button>/)
     // one dot per slide, the first current, every one named
-    assert.match(html, /<button type="button"[^>]*data-qcarousel-dot="0"[^>]*aria-current="true"[^>]*aria-label="/)
+    assert.match(
+      html,
+      /<button type="button"[^>]*data-qcarousel-dot="0"[^>]*aria-current="true"[^>]*aria-label="/,
+    )
     assert.match(html, /<button type="button"[^>]*data-qcarousel-dot="1"[^>]*aria-label="شريحة 2"/)
     // the polite live region announces the first slide
     assert.match(html, /aria-live="polite"[^>]*>الشريحة 1 من 2/)

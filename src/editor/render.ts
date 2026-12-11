@@ -508,7 +508,12 @@ function pageRuntimeScript(node: Node, mode: PageHtmlMode = 'export'): string {
 }
 
 export function pageRuntimeScriptCombos(): string[] {
-  const parts = [ANIMATION_SCRIPT_BODY, INTERACTION_SCRIPT_BODY, MODAL_SCRIPT_BODY]
+  const parts = [
+    ANIMATION_SCRIPT_BODY,
+    INTERACTION_SCRIPT_BODY,
+    MODAL_SCRIPT_BODY,
+    CAROUSEL_SCRIPT_BODY,
+  ]
   const combos: string[] = []
   for (let mask = 1; mask < 1 << parts.length; mask += 1) {
     const inner = parts.filter((_, i) => mask & (1 << i)).join('\n')
