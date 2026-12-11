@@ -177,3 +177,45 @@ test('reduced motion prevents rotation from starting', async ({ page }) => {
   await page.waitForTimeout(2000)
   await expect(region.locator('[data-qcarousel-status]')).toHaveText('الشريحة 1 من 2')
 })
+
+test('inserting a carousel from the palette adds the node', async ({ page }) => {
+  await seedCarousel(page)
+  // the right panel's blocks tab lists the new block by its label
+  await page.getByRole('button', { name: 'القطع', exact: true }).click()
+  await page.getByRole('button', { name: 'كاروسيل', exact: true }).click()
+  // the layer tree shows the inserted node by its default name (the container
+  // badge is a C, and a parent row carries its child count)
+  await page.getByRole('button', { name: 'الطبقات' }).click()
+  await expect(page.getByRole('button', { name: /^C كاروسيل/ }).last()).toBeVisible()
+})
+
+test('the interval field edits the rotation and persists', async ({ page }) => {
+  await seedCarousel(page)
+  // select the seeded carousel through the layer tree (a container row)
+  await page.getByRole('button', { name: 'الطبقات' }).click()
+  await page.getByRole('button', { name: /^C معرض/ }).click()
+  // the left panel's header proves the selection (the status bar echoes it)
+  await expect(page.getByText('معرض · كاروسيل').first()).toBeVisible()
+
+  // the content tab carries the interval field
+  await page.getByRole('button', { name: 'المحتوى', exact: true }).click()
+  const field = page.getByRole('spinbutton', { name: 'فاصل التدوير (ثوانٍ)' })
+  await expect(field).toBeVisible()
+  await expect(field).toHaveValue('')
+
+  // setting it persists and the preview grows the pause control
+  await field.fill('5')
+  await expect
+    .poll(async () => (await page.evaluate(() => localStorage.getItem('qitma-project'))) ?? '')
+    .toContain('"interval":5')
+
+  await page.getByRole('button', { name: 'معاينة حية' }).first().click()
+  await expect(page.getByRole('button', { name: 'العودة للتحرير' }).first()).toBeVisible()
+  await expect(theFrame(page).locator('[data-qcarousel-toggle]')).toBeVisible()
+})
+
+test('the canvas shows the first slide only', async ({ page }) => {
+  await seedCarousel(page)
+  await expect(canvas(page).locator('[data-qcarousel-slide="0"]')).toBeVisible()
+  await expect(canvas(page).locator('[data-qcarousel-slide="1"]')).toBeHidden()
+})

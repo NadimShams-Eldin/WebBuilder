@@ -222,6 +222,7 @@ export const ar: Record<string, string> = {
   'carousel.pause': 'إيقاف',
   'carousel.play': 'تشغيل',
   'carousel.slide': 'شريحة',
+  'carousel.interval': 'فاصل التدوير (ثوانٍ)',
   'carousel.slideStatus': 'الشريحة {current} من {total}',
 
   'modal.close': 'إغلاق',

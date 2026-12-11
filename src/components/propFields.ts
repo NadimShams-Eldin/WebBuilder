@@ -29,5 +29,12 @@ export function inputToProp(key: string, raw: string): NodeProps {
     const level = Number(raw)
     return { level: (level >= 1 && level <= 6 ? level : 2) as NodeProps['level'] }
   }
+  if (key === 'interval') {
+    // the carousel's rotation interval: a whole second in 1..60, or unset
+    const seconds = Number(raw)
+    return {
+      interval: Number.isInteger(seconds) && seconds >= 1 && seconds <= 60 ? seconds : undefined,
+    } as NodeProps
+  }
   return { [key]: raw } as NodeProps
 }

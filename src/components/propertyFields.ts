@@ -111,6 +111,7 @@ export const CONTENT_FIELDS: Partial<Record<NodeType, PropField[]>> = {
     },
   ],
   modal: [{ key: 'open', labelKey: 'prop.open', kind: 'checkbox' }],
+  carousel: [{ key: 'interval', labelKey: 'carousel.interval', kind: 'number' }],
 }
 
 export const STYLE_GROUPS: Array<{ id: string; labelKey: string; fields: StyleField[] }> = [
