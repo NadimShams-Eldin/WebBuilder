@@ -12,11 +12,35 @@ const storedProject = (page: Page) => page.evaluate((key) => localStorage.getIte
 
 const canvas = (page: Page) => page.frameLocator('iframe')
 
-/** The computed paddings of every button in the canvas document. */
-async function buttonPaddings(page: Page): Promise<string[]> {
-  return canvas(page)
-    .locator('button')
-    .evaluateAll((els) => els.map((el) => getComputedStyle(el).padding))
+/** The computed paddings of every button in the canvas document. Returns null
+ *  when the frame is mid-rebuild (its execution context was destroyed), so a
+ *  poll can retry instead of failing on the navigation that is expected here. */
+async function buttonPaddings(page: Page): Promise<string[] | null> {
+  try {
+    return await canvas(page)
+      .locator('button')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).padding))
+  } catch {
+    return null
+  }
+}
+
+/** Waits for the preview document to have rebuilt: a node is visible, so the
+ *  paddings read afterwards are the rendered page's, not a stale one. */
+const previewReady = (page: Page) =>
+  expect(canvas(page).locator('[data-qid]').first()).toBeVisible({ timeout: 5000 })
+
+/** Polls the rendered paddings for the expected pair, surviving rebuilds. */
+async function expectPaddings(page: Page, expected: string[]) {
+  await expect
+    .poll(
+      async () => {
+        const paddings = await buttonPaddings(page)
+        return paddings !== null && expected.every((value) => paddings.includes(value))
+      },
+      { timeout: 5000 },
+    )
+    .toBe(true)
 }
 
 /** The markup of the canvas document's head: the main stylesheet is linked in
@@ -160,17 +184,10 @@ test('a spacing step edit propagates to the tagged node only', async ({ page }) 
   await page.getByRole('button', { name: 'تعديل' }).first().click()
 
   await enterPreview(page)
+  await previewReady(page)
   // the canvas document rebuild is debounced, so the rendered page lags the
   // store by up to ~800ms: wait for the rendered result, not a timeout
-  await expect
-    .poll(
-      async () => {
-        const paddings = await buttonPaddings(page)
-        return paddings.includes('32px') && paddings.includes('3px')
-      },
-      { timeout: 5000 },
-    )
-    .toBe(true)
+  await expectPaddings(page, ['32px', '3px'])
   const paddings = await buttonPaddings(page)
   expect(paddings).toContain('32px') // the tagged node followed the step
   expect(paddings).toContain('3px') // the untagged node kept its value
@@ -199,15 +216,8 @@ test('a step edit propagates across pages', async ({ page }) => {
   await page.getByRole('button', { name: 'تعديل' }).first().click()
 
   await enterPreview(page)
-  await expect
-    .poll(
-      async () => {
-        const paddings = await buttonPaddings(page)
-        return paddings.includes('32px') && paddings.includes('3px')
-      },
-      { timeout: 5000 },
-    )
-    .toBe(true)
+  await previewReady(page)
+  await expectPaddings(page, ['32px', '3px'])
 
   // …and the tagged node on the OTHER page followed in the project: a
   // single-page seed cannot see the cross-page propagation defect
@@ -329,7 +339,7 @@ test('a token-less value keeps its output and shows no badge', async ({ page }) 
   await enterPreview(page)
   await expect(canvas(page).locator('[data-qid="b4"]')).toBeVisible({ timeout: 5000 })
   await expect
-    .poll(async () => (await buttonPaddings(page)).includes('3px'), { timeout: 5000 })
+    .poll(async () => (await buttonPaddings(page))?.includes('3px'), { timeout: 5000 })
     .toBe(true)
 })
 

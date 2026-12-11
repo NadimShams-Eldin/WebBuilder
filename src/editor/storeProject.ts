@@ -1,11 +1,8 @@
 import { createDemoProject } from './demoProject.ts'
-import { defaultDesign } from './designTokens.ts'
-import { mergeDesign, parseThemeBlock } from './designImport.ts'
-import { syncDesignFromProject, useDesignStore } from './designStore.ts'
-import { translate } from './i18n.ts'
+import { syncDesignFromProject } from './designStore.ts'
 import { resolvePage } from './pages.ts'
-import { parseProjectJson, serializeProject } from './projectJson.ts'
 import { createComponentActions } from './storeComponents.ts'
+import { createIoActions } from './storeIo.ts'
 import { createNodeActions } from './storeNodes.ts'
 import { createPageActions } from './storePages.ts'
 import { redoHistory, snapshotOf, undoHistory } from './history.ts'
@@ -30,10 +27,33 @@ export type ProjectDeps = {
 /** Selection, pages, history and project io actions. */
 export function createProjectActions(deps: ProjectDeps) {
   const { set, get, commit, persistProject, resetCoalesce } = deps
+
+  /** A history step installs a snapshot wholesale: the design follows it, the
+   *  coalesce window closes, and the session persists. */
+  const restore = (result: NonNullable<ReturnType<typeof undoHistory>>) => {
+    resetCoalesce()
+    set({
+      project: result.snapshot.project,
+      selectedId: result.snapshot.selectedId,
+      activePageId: result.snapshot.activePageId,
+      history: result.history,
+      lastInsertError: null,
+      dropPreview: null,
+    })
+    // the snapshot carries its own design: the manager must follow it
+    syncDesignFromProject(result.snapshot.project)
+    persistProject({
+      project: result.snapshot.project,
+      activePageId: result.snapshot.activePageId,
+    })
+    return true
+  }
+
   return {
     ...createNodeActions({ set, get, commit }),
     ...createPageActions({ set, get, commit }),
     ...createComponentActions({ set, get, commit }),
+    ...createIoActions({ set, get, commit, persistProject, resetCoalesce }),
     setSelectedId: (selectedId: string | null) => {
       resetCoalesce()
       set({ selectedId, lastInsertError: null })
@@ -72,75 +92,13 @@ export function createProjectActions(deps: ProjectDeps) {
       set({ projectTrusted: true })
     },
 
-    importProjectJson: (raw: string) => {
-      const { locale } = get()
-      const parsed = parseProjectJson(raw)
-      if (!parsed.ok) {
-        set({ lastInsertError: translate(locale, `error.import.${parsed.error}`) })
-        return false
-      }
-      commit({
-        project: parsed.project,
-        activePageId: parsed.project.pages[0]?.id ?? null,
-        selectedId: null,
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      syncDesignFromProject(parsed.project)
-      set({ projectTrusted: false })
-      return true
-    },
-
-    exportProjectJson: () => serializeProject(get().project),
-
-    /** Imports the Web-Ready Sizer theme block into the project's design: the
-     *  kinds the file carries replace those scales, the rest stay. */
-    importDesignCss: (raw: string) => {
-      const { locale } = get()
-      const parsed = parseThemeBlock(raw)
-      if (!parsed) {
-        set({ lastInsertError: translate(locale, 'adobe.noTheme'), lastNotice: null })
-        return false
-      }
-      const project = get().project
-      const design = mergeDesign(project.design ?? defaultDesign(), parsed)
-      useDesignStore.setState({ design })
-      // a project-level replacement is its own event boundary: without the
-      // reset the next edit inside the coalesce window would merge onto the
-      // snapshot from before the import, and one undo would revert both
-      resetCoalesce()
-      set({
-        project: { ...project, design },
-        lastInsertError: null,
-        lastNotice: translate(locale, 'adobe.imported'),
-      })
-      persistProject({ project: { ...project, design }, activePageId: get().activePageId })
-      return true
-    },
-
     undo: () => {
       const state = get()
       const result = undoHistory(
         state.history,
         snapshotOf(state.project, state.selectedId, state.activePageId),
       )
-      if (!result) return false
-      resetCoalesce()
-      set({
-        project: result.snapshot.project,
-        selectedId: result.snapshot.selectedId,
-        activePageId: result.snapshot.activePageId,
-        history: result.history,
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      // the snapshot carries its own design: the manager must follow it
-      syncDesignFromProject(result.snapshot.project)
-      persistProject({
-        project: result.snapshot.project,
-        activePageId: result.snapshot.activePageId,
-      })
-      return true
+      return result ? restore(result) : false
     },
 
     redo: () => {
@@ -149,22 +107,7 @@ export function createProjectActions(deps: ProjectDeps) {
         state.history,
         snapshotOf(state.project, state.selectedId, state.activePageId),
       )
-      if (!result) return false
-      resetCoalesce()
-      set({
-        project: result.snapshot.project,
-        selectedId: result.snapshot.selectedId,
-        activePageId: result.snapshot.activePageId,
-        history: result.history,
-        lastInsertError: null,
-        dropPreview: null,
-      })
-      syncDesignFromProject(result.snapshot.project)
-      persistProject({
-        project: result.snapshot.project,
-        activePageId: result.snapshot.activePageId,
-      })
-      return true
+      return result ? restore(result) : false
     },
   }
 }
