@@ -70,4 +70,13 @@ describe('createProject', () => {
     assert.equal(project.pages[0].root.type, 'container')
     assert.equal(project.theme.direction, 'rtl')
   })
+
+  it('writes its own content language, independent of the direction', () => {
+    const project = createProject('قطمة')
+    assert.equal(project.language, 'ar')
+    // the two fields answer different questions: the layout may flip to ltr
+    // while the language stays what it was written as
+    project.theme.direction = 'ltr'
+    assert.equal(project.language, 'ar')
+  })
 })

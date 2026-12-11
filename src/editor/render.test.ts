@@ -463,7 +463,10 @@ describe('page language', () => {
 
   it('marks an LTR project as English', () => {
     const project = projectWith(tree())
+    // an English ltr page is a project whose language says so: the layout on
+    // its own no longer decides it (the C3 temporary derivation is gone)
     project.theme = { ...project.theme, direction: 'ltr' }
+    project.language = 'en'
     const html = renderPageHtml(project, project.pages[0].root, 'export', project.pages[0])
     assert.ok(html.includes('<html lang="en" dir="ltr">'))
     assert.equal(html.includes('lang="ar"'), false)
@@ -477,11 +480,27 @@ describe('page language', () => {
     assert.ok(html.includes('<html lang="ar" dir="ltr">'))
   })
 
+  it('never derives the language from the direction', () => {
+    // the importer upgrades every file, so a parsed project always carries a
+    // language; the direction alone must not decide it any more
+    const project = projectWith(tree())
+    project.theme = { ...project.theme, direction: 'ltr' }
+    delete project.language
+    const html = renderPageHtml(project, project.pages[0].root, 'export', project.pages[0])
+    // an unset language reads as the default, not as the layout's language
+    assert.ok(html.includes('<html lang="ar" dir="ltr">'))
+  })
+
   it('applies the same rule to linked pages', () => {
     const project = projectWith(tree())
     const linked = renderLinkedPageHtml(project, project.pages[0], { stylesheetHref: 'styles.css' })
     assert.ok(linked.includes('<html lang="ar" dir="rtl">'))
-    const ltr = { ...project, theme: { ...project.theme, direction: 'ltr' as const } }
+    // the linked page reads the language field too, not the direction
+    const ltr = {
+      ...project,
+      language: 'en' as const,
+      theme: { ...project.theme, direction: 'ltr' as const },
+    }
     const ltrLinked = renderLinkedPageHtml(ltr, ltr.pages[0], { stylesheetHref: 'styles.css' })
     assert.ok(ltrLinked.includes('<html lang="en" dir="ltr">'))
     assert.equal(ltrLinked.includes('lang="ar"'), false)

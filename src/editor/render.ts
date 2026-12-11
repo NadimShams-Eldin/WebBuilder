@@ -9,7 +9,7 @@ import { hasModal, MODAL_SCRIPT_BODY } from './blockInteractions.ts'
 import { hasCarousel, CAROUSEL_SCRIPT_BODY } from './blockInteractions.ts'
 import { cssClassName, filterStyle, toKebabCase } from './cssWhitelist.ts'
 import { parseAssetHref, resolveMediaSrc } from './assets.ts'
-import { DEFAULT_THEME } from './createProject.ts'
+import { DEFAULT_LANGUAGE, DEFAULT_THEME } from './createProject.ts'
 import { pageFileName, resolveHref } from './pages.ts'
 import { sanitizeCssValue, sanitizeFontFamily, sanitizeHref, sanitizeMediaSrc } from './sanitize.ts'
 import { carouselCss, modalCss, tabsCss, toggleCss } from './renderBlocks.ts'
@@ -17,9 +17,13 @@ import { translate } from './i18n.ts'
 import { renderDesignHead } from './designHead.ts'
 import type { Node, NodeStyle, Page, Project } from './types.ts'
 
+/** The content language of a rendered page. It is the project's own field: a
+ *  file without one (built in memory by a test, or a very old import) reads as
+ *  the default language — the layout direction never decides it (C3's
+ *  temporary derivation, replaced by the `language` field). */
 function projectLang(project: Project): 'ar' | 'en' {
   if (project.language === 'ar' || project.language === 'en') return project.language
-  return project.theme.direction === 'ltr' ? 'en' : 'ar'
+  return DEFAULT_LANGUAGE
 }
 
 /** The language of the rendered content. Without a project there is nothing

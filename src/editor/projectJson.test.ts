@@ -547,6 +547,50 @@ describe('project schema version', () => {
     assert.equal(parsed.project.version, 1)
   })
 
+  it('upgrades a project without a language from its direction', () => {
+    const rtl = JSON.stringify({
+      id: 'prj',
+      name: 'قديم',
+      theme: { direction: 'rtl' },
+      pages: [
+        {
+          id: 'p1',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            interactions: [],
+            children: [],
+          },
+        },
+      ],
+    })
+    const parsed = parseProjectJson(rtl)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    assert.equal(parsed.project.language, 'ar')
+
+    // the direction stays the layout, and the language standalone: an ltr
+    // layout upgrades to 'en', but an explicit language is never overridden
+    const ltrRaw = rtl.replace('"direction":"rtl"', '"direction":"ltr"')
+    const ltr = parseProjectJson(ltrRaw)
+    assert.equal(ltr.ok, true)
+    if (!ltr.ok) return
+    assert.equal(ltr.project.language, 'en')
+    assert.equal(ltr.project.theme.direction, 'ltr')
+
+    const explicit = parseProjectJson(rtl.replace('"name":"قديم"', '"name":"قديم","language":"en"'))
+    assert.equal(explicit.ok, true)
+    if (!explicit.ok) return
+    assert.equal(explicit.project.language, 'en', 'the written language wins')
+    assert.equal(explicit.project.theme.direction, 'rtl', 'the layout stays')
+  })
+
   it('rejects a future version with a specific error', () => {
     const raw = JSON.stringify({
       version: 2,

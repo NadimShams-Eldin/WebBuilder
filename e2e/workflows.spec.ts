@@ -341,6 +341,71 @@ test('a row dropped over a canvas node lands beside it, not at the root end', as
   await expect.poll(childIds).toEqual(['a3', 'a1', 'a2'])
 })
 
+test('an rtl layout with an English project keeps its own language', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.evaluate(() => {
+    const project = {
+      id: 'prj-lang',
+      name: 'لغة',
+      version: 1,
+      language: 'en',
+      theme: {
+        fontFamily: 'sans-serif',
+        backgroundColor: '#fff',
+        textColor: '#111',
+        direction: 'rtl',
+      },
+      pages: [
+        {
+          id: 'p1',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'r',
+            type: 'container',
+            name: 'root',
+            props: {},
+            style: {},
+            animation: null,
+            interactions: [],
+            children: [
+              {
+                id: 'h1',
+                type: 'heading',
+                name: 'title',
+                props: { text: 'Hello', level: 1 },
+                style: {},
+                animation: null,
+                interactions: [],
+                children: [],
+              },
+            ],
+          },
+        },
+      ],
+      assets: [],
+      components: [],
+    }
+    localStorage.setItem(
+      'qitma-project',
+      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+    )
+  })
+  await page.reload()
+
+  // the canvas document carries the project's language, not the layout's
+  const html = await page.frameLocator('iframe').locator('html').getAttribute('lang')
+  expect(html).toBe('en')
+  await expect(page.frameLocator('iframe').locator('html')).toHaveAttribute('dir', 'rtl')
+
+  // the same rule in the live preview
+  await page.getByRole('button', { name: 'عرض', exact: true }).click()
+  await page.getByRole('menu').getByRole('menuitem', { name: 'معاينة حية' }).click()
+  const previewLang = await page.frameLocator('iframe').locator('html').getAttribute('lang')
+  expect(previewLang).toBe('en')
+})
+
 test('the editor adds a block from the panel onto the canvas', async ({ page }) => {
   await seedProject(page, 'إضافة')
   await page.reload()

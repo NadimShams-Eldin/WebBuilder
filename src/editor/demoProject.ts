@@ -15,6 +15,7 @@ export function createDemoProject(): Project {
   const project: Project = {
     id: createId('prj'),
     name: 'قطمة',
+    language: 'ar',
     theme: { ...DEFAULT_THEME, backgroundColor: '#f1f5f9' },
     pages: [
       {

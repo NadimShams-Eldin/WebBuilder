@@ -154,7 +154,9 @@ export type Project = {
   name: string
   /** Schema version written on export/import; absent in older files (upgraded to 1). */
   version?: number
-  /** Content language; falls back to the theme direction when absent. */
+  /** Content language; written by createProject, and upgraded from the theme
+   *  direction on import for files that predate it. Never derived at render
+   *  time — it answers a different question than the layout direction. */
   language?: ProjectLanguage
   theme: Theme
   pages: Page[]

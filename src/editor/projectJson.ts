@@ -395,13 +395,22 @@ export function sanitizeProject(value: unknown): Project | null {
   }
   const version = asNumber(value.version)
   if (version !== undefined && version > PROJECT_JSON_VERSION) return null
-  const language = value.language === 'ar' || value.language === 'en' ? value.language : undefined
+  const theme = sanitizeTheme(value.theme)
+  // The content language is its own field, not a reading of the layout: a file
+  // written before it existed upgrades from its direction (rtl → ar, ltr →
+  // en) exactly once, and an explicit language always wins.
+  const language =
+    value.language === 'ar' || value.language === 'en'
+      ? value.language
+      : theme.direction === 'ltr'
+        ? 'en'
+        : 'ar'
   return {
     id,
     version: PROJECT_JSON_VERSION,
     language,
     name: asString(value.name, 'Qitma'),
-    theme: sanitizeTheme(value.theme),
+    theme,
     design,
     pages,
     assets,
