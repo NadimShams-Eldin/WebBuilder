@@ -6,12 +6,13 @@ import {
 } from './animation.ts'
 import { hasInteractions, interactionAttr, INTERACTION_SCRIPT_BODY } from './interactions.ts'
 import { hasModal, MODAL_SCRIPT_BODY } from './blockInteractions.ts'
+import { hasCarousel, CAROUSEL_SCRIPT_BODY } from './blockInteractions.ts'
 import { cssClassName, filterStyle, toKebabCase } from './cssWhitelist.ts'
 import { parseAssetHref, resolveMediaSrc } from './assets.ts'
 import { DEFAULT_THEME } from './createProject.ts'
 import { pageFileName, resolveHref } from './pages.ts'
 import { sanitizeCssValue, sanitizeFontFamily, sanitizeHref, sanitizeMediaSrc } from './sanitize.ts'
-import { modalCss, tabsCss, toggleCss } from './renderBlocks.ts'
+import { carouselCss, modalCss, tabsCss, toggleCss } from './renderBlocks.ts'
 import { translate } from './i18n.ts'
 import { renderDesignHead } from './designHead.ts'
 import type { Node, NodeStyle, Page, Project } from './types.ts'
@@ -180,6 +181,50 @@ export function renderHtml(
       const bar = node.children.length ? `<div class="${cls}-bar">${labels}</div>` : ''
       return `${openTag('div', node)}${radios}${bar}${panels}</div>`
     }
+    case 'carousel': {
+      const cls = classNameFor(node.id)
+      if (!cls || node.children.length === 0) return ''
+      const lang = contentLang(project)
+      const label = escapeAttr(translate(lang, 'carousel.label'))
+      const slideLabel = escapeAttr(translate(lang, 'carousel.slide'))
+      const prevLabel = escapeAttr(translate(lang, 'carousel.prev'))
+      const nextLabel = escapeAttr(translate(lang, 'carousel.next'))
+      const total = node.children.length
+      const statusTemplate = translate(lang, 'carousel.slideStatus')
+      const statusText = escapeHtml(
+        statusTemplate.replace('{current}', '1').replace('{total}', String(total)),
+      )
+
+      // the pause control precedes the rotating content in the tab order (APG)
+      const interval = node.props.interval
+      const toggle =
+        typeof interval === 'number' && Number.isFinite(interval) && interval >= 1 && interval <= 60
+          ? `<button type="button" class="${cls}-toggle" data-qcarousel-toggle="${cls}" data-qcarousel-interval="${Math.floor(interval)}" data-qcarousel-label="${escapeAttr(translate(lang, 'carousel.pause'))}|${escapeAttr(translate(lang, 'carousel.play'))}" aria-label="${escapeAttr(translate(lang, 'carousel.pause'))}">${escapeHtml(translate(lang, 'carousel.pause'))}</button>`
+          : ''
+      const prev = `<button type="button" class="${cls}-prev" data-qcarousel-prev="${cls}" aria-label="${prevLabel}">${prevLabel}</button>`
+      const next = `<button type="button" class="${cls}-next" data-qcarousel-next="${cls}" aria-label="${nextLabel}">${nextLabel}</button>`
+      const controls = `<div class="${cls}-controls">${toggle}${prev}${next}</div>`
+
+      // one dot per slide: the current one carries aria-current, all are named
+      const dots = node.children
+        .map((_child, index) => {
+          const current = index === 0
+          return `<button type="button" class="${cls}-dot" data-qcarousel-dot="${index}"${current ? ' aria-current="true"' : ''} aria-label="${slideLabel} ${index + 1}"></button>`
+        })
+        .join('')
+      const dotsBar = `<div class="${cls}-dots">${dots}</div>`
+
+      // slides: the first visible, the rest hidden from the accessibility tree
+      const slides = node.children
+        .map((child, index) => {
+          const hidden = index === 0 ? '' : ' hidden'
+          return `<div class="${cls}-slide" role="group" aria-roledescription="${slideLabel}" aria-label="${index + 1} من ${total}" data-qcarousel-slide="${index}"${hidden}>${renderHtml(child, project, resolveLinks, assetUrl)}</div>`
+        })
+        .join('')
+
+      const status = `<span class="${cls}-status" role="status" aria-live="polite" data-qcarousel-status="${cls}" data-qcarousel-template="${escapeAttr(statusTemplate)}">${statusText}</span>`
+      return `<div class="${cls}" data-qcarousel="${cls}" aria-roledescription="${label}" aria-label="${escapeHtml(node.name)}">${controls}<div class="${cls}-track">${slides}</div>${dotsBar}${status}</div>`
+    }
     case 'modal': {
       const cls = classNameFor(node.id)
       if (!cls || node.children.length < 2) return ''
@@ -275,6 +320,7 @@ export function renderCss(project: Project): string {
       if (cls && node.type === 'toggle') lines.push(toggleCss(cls))
       if (cls && node.type === 'tabs') lines.push(tabsCss(cls, node.children.length))
       if (cls && node.type === 'modal') lines.push(modalCss(cls))
+      if (cls && node.type === 'carousel') lines.push(carouselCss(cls))
     }
     for (const child of node.children) walk(child)
   }
@@ -449,11 +495,13 @@ function pageRuntimeScript(node: Node, mode: PageHtmlMode = 'export'): string {
   const scroll = hasScrollAnimation(node)
   const ix = hasInteractions(node)
   const modal = hasModal(node)
-  if (!scroll && !ix && !modal) return ''
+  const carousel = hasCarousel(node)
+  if (!scroll && !ix && !modal && !carousel) return ''
   const parts = [
     scroll ? ANIMATION_SCRIPT_BODY : '',
     ix ? INTERACTION_SCRIPT_BODY : '',
     mode !== 'editor' && modal ? MODAL_SCRIPT_BODY : '',
+    mode !== 'editor' && carousel ? CAROUSEL_SCRIPT_BODY : '',
   ]
   const body = parts.filter(Boolean).join('\n')
   return body ? `<script>\n${body}</script>` : ''

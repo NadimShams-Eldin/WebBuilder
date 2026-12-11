@@ -8,6 +8,14 @@ export function hasModal(node: Node): boolean {
   return false
 }
 
+export function hasCarousel(node: Node): boolean {
+  if (node.type === 'carousel') return true
+  for (const child of node.children) {
+    if (hasCarousel(child)) return true
+  }
+  return false
+}
+
 export const MODAL_SCRIPT_BODY = `(function () {
   var openStack = []
 
@@ -191,5 +199,124 @@ export const MODAL_SCRIPT_BODY = `(function () {
 
   // Initialize any initially-open modals when the script loads
   initOpenModals()
+})()
+`
+
+export const CAROUSEL_SCRIPT_BODY = `(function () {
+  // The carousel: prev/next/dots through one delegated click handler, the
+  // live region updated as text, rotation pausable three ways — the button
+  // (the WCAG 2.2.2 mechanism), focus, and hover — and never started under
+  // prefers-reduced-motion. Leaving focus or hover does NOT resume it: the
+  // resume is the user's to request through the button.
+  function carousel(root) {
+    var slides = root.querySelectorAll('[data-qcarousel-slide]')
+    var dots = root.querySelectorAll('[data-qcarousel-dot]')
+    var status = root.querySelector('[data-qcarousel-status]')
+    var toggle = root.querySelector('[data-qcarousel-toggle]')
+    var total = slides.length
+    var index = 0
+    var timer = null
+    var paused = false
+    var interval = toggle ? Number(toggle.getAttribute('data-qcarousel-interval')) : 0
+    var reduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    function announce(next) {
+      if (!status) return
+      var template = status.getAttribute('data-qcarousel-template')
+      if (template) {
+        status.textContent = template
+          .replace('{current}', String(next + 1))
+          .replace('{total}', String(total))
+        return
+      }
+      // no template: the localized text ("الشريحة 1 من 2") — swap the numbers
+      status.textContent = status.textContent.replace(
+        /\d+(\s*\S+\s*)\d+/,
+        String(next + 1) + '$1' + total,
+      )
+    }
+
+    function show(next) {
+      index = (next + total) % total
+      for (var i = 0; i < total; i++) {
+        if (!slides[i]) continue
+        if (i === index) slides[i].removeAttribute('hidden')
+        else slides[i].setAttribute('hidden', '')
+      }
+      for (var d = 0; d < dots.length; d++) {
+        if (!dots[d]) continue
+        if (d === index) dots[d].setAttribute('aria-current', 'true')
+        else dots[d].removeAttribute('aria-current')
+      }
+      announce(index)
+    }
+
+    function stop() {
+      if (timer) {
+        window.clearInterval(timer)
+        timer = null
+      }
+    }
+
+    function start() {
+      if (!interval || paused || reduced) return
+      stop()
+      timer = window.setInterval(function () {
+        show(index + 1)
+      }, interval * 1000)
+    }
+
+    root.addEventListener('click', function (event) {
+      var target = event.target
+      if (!target || target.nodeType !== 1) return
+      if (target.closest('[data-qcarousel-toggle]')) {
+        paused = !paused
+        if (paused) stop()
+        else start()
+        // the button keeps its place; only its label flips
+        var label = toggle.getAttribute('data-qcarousel-label')
+        if (label) {
+          var parts = label.split('|')
+          toggle.textContent = paused ? parts[1] : parts[0]
+        }
+        return
+      }
+      var prev = target.closest('[data-qcarousel-prev]')
+      if (prev) {
+        show(index - 1)
+        return
+      }
+      var next = target.closest('[data-qcarousel-next]')
+      if (next) {
+        show(index + 1)
+        return
+      }
+      var dot = target.closest('[data-qcarousel-dot]')
+      if (dot) show(Number(dot.getAttribute('data-qcarousel-dot')))
+    })
+
+    // focus and hover pause rotation and never resume it on their own
+    root.addEventListener('focusin', function () {
+      stop()
+    })
+    root.addEventListener('mouseenter', function () {
+      stop()
+    })
+
+    show(0)
+    if (!reduced) start()
+  }
+
+  function init() {
+    var roots = document.querySelectorAll('[data-qcarousel]')
+    for (var i = 0; i < roots.length; i++) carousel(roots[i])
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init)
+  } else {
+    init()
+  }
 })()
 `

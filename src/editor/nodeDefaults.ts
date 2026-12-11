@@ -174,6 +174,13 @@ const DEFAULTS: Partial<Record<NodeType, { props?: NodeProps; style?: NodeStyle 
       width: '100%',
     },
   },
+  carousel: {
+    // no interval by default: rotation starts only when the designer sets it
+    style: {
+      display: 'block',
+      width: '100%',
+    },
+  },
 }
 
 /** The defaults for a type, if it has any. */

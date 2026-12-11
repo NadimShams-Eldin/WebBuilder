@@ -89,6 +89,90 @@ describe('project json', () => {
     assert.equal(node.props.open, true)
   })
 
+  it('sanitizes the carousel interval on import', () => {
+    const build = (interval: unknown) =>
+      JSON.stringify({
+        id: 'prj',
+        name: 'x',
+        theme: { direction: 'rtl' },
+        pages: [
+          {
+            id: 'p',
+            name: 'Home',
+            slug: 'index',
+            root: {
+              id: 'r',
+              type: 'container',
+              name: 'root',
+              props: {},
+              style: {},
+              animation: null,
+              children: [
+                {
+                  id: 'c1',
+                  type: 'carousel',
+                  name: 'carousel',
+                  props: { interval },
+                  style: {},
+                  animation: null,
+                  children: [],
+                },
+              ],
+            },
+          },
+        ],
+      })
+    const parsed = parseProjectJson(build(5))
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    assert.equal(parsed.project.pages[0].root.children[0].props.interval, 5)
+  })
+
+  it('drops an out-of-range or malformed carousel interval', () => {
+    const build = (interval: unknown) =>
+      JSON.stringify({
+        id: 'prj',
+        name: 'x',
+        theme: { direction: 'rtl' },
+        pages: [
+          {
+            id: 'p',
+            name: 'Home',
+            slug: 'index',
+            root: {
+              id: 'r',
+              type: 'container',
+              name: 'root',
+              props: {},
+              style: {},
+              animation: null,
+              children: [
+                {
+                  id: 'c1',
+                  type: 'carousel',
+                  name: 'carousel',
+                  props: { interval },
+                  style: {},
+                  animation: null,
+                  children: [],
+                },
+              ],
+            },
+          },
+        ],
+      })
+    for (const interval of [0, 61, 'x', 2.5, -1]) {
+      const parsed = parseProjectJson(build(interval))
+      assert.equal(parsed.ok, true)
+      if (!parsed.ok) return
+      assert.equal(
+        parsed.project.pages[0].root.children[0].props.interval,
+        undefined,
+        `the ${String(interval)} interval`,
+      )
+    }
+  })
+
   it('keeps a design and its node token signals across serialize and parse', () => {
     const project = createProject('قطمة')
     project.design = { ...defaultDesign(), space: { '4': '1.25rem' } }

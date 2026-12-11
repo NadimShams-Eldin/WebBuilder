@@ -38,6 +38,26 @@ export function tabsCss(cls: string, panelCount: number): string {
   return rules.join('\n')
 }
 
+/** The carousel's ready-made look: the controls row, the track, the dots and
+ *  the visually-hidden live region. Hidden slides leave the accessibility
+ *  tree (the [hidden] display rule), the reduced-motion query drops the
+ *  transition, and the focus ring is visible on every control. */
+export function carouselCss(cls: string): string {
+  return [
+    `.${cls} { position: relative; display: block; }`,
+    `.${cls}-controls { display: flex; gap: 0.5rem; align-items: center; }`,
+    `.${cls}-prev, .${cls}-next, .${cls}-toggle { padding: 0.4rem 0.75rem; font-size: 0.875rem; color: #525252; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 0.375rem; cursor: pointer; }`,
+    `.${cls}-prev:focus-visible, .${cls}-next:focus-visible, .${cls}-toggle:focus-visible, .${cls}-dot:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }`,
+    `.${cls}-track { display: block; }`,
+    `.${cls}-slide[hidden] { display: none; }`,
+    `.${cls}-dots { display: flex; gap: 0.35rem; justify-content: center; padding-block: 0.5rem; }`,
+    `.${cls}-dot { inline-size: 0.6rem; block-size: 0.6rem; padding: 0; border: 0; border-radius: 999px; background-color: #cbd5e1; cursor: pointer; }`,
+    `.${cls}-dot[aria-current="true"] { background-color: #2563eb; }`,
+    `.${cls}-status { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }`,
+    `@media (prefers-reduced-motion: reduce) { .${cls}-slide { transition: none; } }`,
+  ].join('\n')
+}
+
 /** The modal's ready-made look: a transparent trigger wrapper, a fixed
  *  backdrop that hides itself, the dialog card and its close button. The
  *  close button is pinned to the inline end so RTL and LTR both read right,

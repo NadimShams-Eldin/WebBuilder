@@ -31,6 +31,7 @@ export const NODE_TYPE_LABELS: Record<NodeType, string> = {
   toggle: 'مفتاح',
   tabs: 'تبويبات',
   modal: 'نافذة منبثقة',
+  carousel: 'كاروسيل',
 }
 
 export function isContainerType(type: NodeType): type is ContainerType {

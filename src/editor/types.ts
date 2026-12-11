@@ -3,7 +3,7 @@ import type { Design } from './designTokens.ts'
 export const NODE_TYPE_GROUPS = {
   layout: ['container', 'flex', 'grid', 'spacer', 'divider'],
   content: ['heading', 'text', 'list', 'link', 'image', 'icon', 'video'],
-  interaction: ['button', 'input', 'form', 'toggle', 'tabs', 'modal'],
+  interaction: ['button', 'input', 'form', 'toggle', 'tabs', 'modal', 'carousel'],
 } as const
 
 export type NodeType =
@@ -17,7 +17,7 @@ export const NODE_TYPES: readonly NodeType[] = [
   ...NODE_TYPE_GROUPS.interaction,
 ]
 
-export const CONTAINER_TYPES = ['container', 'flex', 'grid', 'form', 'tabs', 'modal'] as const
+export const CONTAINER_TYPES = ['container', 'flex', 'grid', 'form', 'tabs', 'modal', 'carousel'] as const
 
 export type ContainerType = (typeof CONTAINER_TYPES)[number]
 
@@ -53,6 +53,8 @@ export type NodeProps = {
   controls?: boolean
   autoplay?: boolean
   loop?: boolean
+  /** The carousel's auto-rotate interval in seconds; absent means no rotation. */
+  interval?: number
   label?: string
   disabled?: boolean
   /** The modal starts visible when true; the script opens and closes it. */

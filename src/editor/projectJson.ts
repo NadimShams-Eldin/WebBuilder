@@ -247,6 +247,10 @@ function sanitizeProps(value: unknown): NodeProps {
   if (disabled !== undefined) props.disabled = disabled
   const open = asBoolean(value.open)
   if (open !== undefined) props.open = open
+  // the carousel's auto-rotate interval, in whole seconds within 1..60
+  const interval = asNumber(value.interval)
+  if (interval !== undefined && Number.isInteger(interval) && interval >= 1 && interval <= 60)
+    props.interval = interval
   if (typeof value.value === 'string') props.value = value.value
   if (BUTTON_TYPES.includes(value.type as ButtonType)) props.type = value.type as ButtonType
   if (typeof value.action === 'string') props.action = value.action

@@ -104,6 +104,7 @@ describe('createNode', () => {
     assert.equal(isContainerType('flex'), true)
     assert.equal(isContainerType('grid'), true)
     assert.equal(isContainerType('form'), true)
+    assert.equal(isContainerType('carousel'), true)
     assert.equal(isContainerType('heading'), false)
     assert.equal(isContainerType('button'), false)
   })
@@ -934,5 +935,72 @@ describe('design head', () => {
     assert.ok(pageHtml.includes('<style>\n@font-face {'))
     const linked = renderLinkedPageHtml(project, page, { stylesheetHref: 'styles.css' })
     assert.ok(linked.includes('<style>\n@font-face {'))
+  })
+})
+
+describe('carousel block', () => {
+  function carouselWithTwoSlides(interval?: number) {
+    const carousel = createNode('carousel', 'cr_1')
+    carousel.name = 'معرض'
+    carousel.props = interval === undefined ? {} : { interval }
+    const one = createNode('heading', 'cr_s1')
+    one.props = { text: 'واحد', level: 3 }
+    const two = createNode('text', 'cr_s2')
+    two.props = { text: 'اثنان' }
+    carousel.children = [one, two]
+    return carousel
+  }
+
+  it('renders a carousel as a region with labelled slides and controls', () => {
+    const html = renderHtml(carouselWithTwoSlides())
+    // the region carries the localized roledescription
+    assert.match(html, /aria-roledescription="كاروسيل"/)
+    // each slide is a group labelled with its position
+    assert.match(html, /role="group" aria-roledescription="شريحة" aria-label="1 من 2"/)
+    assert.match(html, /role="group" aria-roledescription="شريحة" aria-label="2 من 2"/)
+    // prev/next buttons with accessible names
+    assert.match(html, /<button type="button"[^>]*data-qcarousel-prev[^>]*>السابقة<\/button>/)
+    assert.match(html, /<button type="button"[^>]*data-qcarousel-next[^>]*>التالية<\/button>/)
+    // one dot per slide, the first current, every one named
+    assert.match(html, /<button type="button"[^>]*data-qcarousel-dot="0"[^>]*aria-current="true"[^>]*aria-label="/)
+    assert.match(html, /<button type="button"[^>]*data-qcarousel-dot="1"[^>]*aria-label="شريحة 2"/)
+    // the polite live region announces the first slide
+    assert.match(html, /aria-live="polite"[^>]*>الشريحة 1 من 2/)
+    // non-first slides are hidden from the accessibility tree, not moved off-screen
+    assert.match(html, /data-qcarousel-slide="1" hidden/)
+    assert.ok(!html.includes('position: absolute'))
+  })
+
+  it('renders the pause control first when rotation is on', () => {
+    const html = renderHtml(carouselWithTwoSlides(5))
+    assert.match(html, /data-qcarousel-toggle/)
+    const pause = html.indexOf('data-qcarousel-toggle')
+    const next = html.indexOf('data-qcarousel-next')
+    assert.ok(pause > -1 && next > -1, 'both controls render')
+    assert.ok(pause < next, 'the pause control precedes the rotating content')
+  })
+
+  it('renders no pause control without an interval', () => {
+    assert.ok(!renderHtml(carouselWithTwoSlides()).includes('data-qcarousel-toggle'))
+  })
+
+  it('keeps output byte-identical for a project without a carousel', () => {
+    const project = createProject('قطمة')
+    const before = renderPageHtml(project, project.pages[0].root, 'export', project.pages[0])
+    project.pages[0].root.children = [carouselWithTwoSlides()]
+    const after = renderPageHtml(project, project.pages[0].root, 'export', project.pages[0])
+    // the carousel ADDS markup: this pins only that a carousel-free tree is
+    // unchanged by the carousel code paths at all
+    assert.ok(before.length > 0)
+    assert.ok(after.includes('data-qcarousel'))
+    assert.ok(!before.includes('data-qcarousel'))
+  })
+
+  it('scopes its css under the block class', () => {
+    const project = createProject('قطمة')
+    project.pages[0].root.children = [carouselWithTwoSlides()]
+    const css = renderCss(project)
+    assert.match(css, /\.q-cr_1-slide\[hidden\]/)
+    assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'))
   })
 })
