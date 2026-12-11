@@ -5,7 +5,23 @@ import { useI18n } from '../editor/useI18n.ts'
 import type { DropIntent } from '../editor/tree.ts'
 import type { Node } from '../editor/types.ts'
 import { typeBadge } from './layerBadge.ts'
-import { rowView } from './layerRowView.ts'
+import { RowFace, type RowDnd } from './LayerRowFace.tsx'
+import { rowView, type RowView } from './layerRowView.ts'
+
+/** What a row of the tree needs to render, recurse, and respond. */
+export type LayerRowProps = {
+  node: Node
+  selectedId: string | null
+  multiIds: Set<string>
+  dropPreview: DropIntent | null
+  collapsed: Set<string>
+  visibleIds: Set<string> | null
+  searching: boolean
+  onSelect: (id: string, event: ReactMouseEvent) => void
+  onToggle: (id: string) => void
+  onContextMenu: (id: string, event: ReactMouseEvent) => void
+  depth: number
+}
 
 /** The recursive half of a row: its children, each rendered as another row.
  *  Only visible children are shown, and only while the row is open. */
@@ -21,19 +37,7 @@ function LayerChildren({
   onToggle,
   onContextMenu,
   depth,
-}: {
-  node: Node
-  visibleIds: Set<string> | null
-  selectedId: string | null
-  multiIds: Set<string>
-  dropPreview: DropIntent | null
-  collapsed: Set<string>
-  searching: boolean
-  onSelect: (id: string, event: ReactMouseEvent) => void
-  onToggle: (id: string) => void
-  onContextMenu: (id: string, event: ReactMouseEvent) => void
-  depth: number
-}) {
+}: LayerRowProps) {
   const children =
     visibleIds === null ? node.children : node.children.filter((child) => visibleIds.has(child.id))
   if (children.length === 0) return null
@@ -60,7 +64,9 @@ function LayerChildren({
   )
 }
 
-/** One row of the layer tree: collapse toggle, badge, label and dnd handles. */
+/** One row of the layer tree: collapse toggle, badge, label and dnd handles.
+ *  The face's markup lives in RowFace, so this function keeps only the wiring
+ *  (the derived view, the dnd hooks, the translated labels, and the children). */
 export function LayerRow({
   node,
   selectedId,
@@ -74,22 +80,9 @@ export function LayerRow({
   onContextMenu,
   depth,
   disableDrag,
-}: {
-  node: Node
-  selectedId: string | null
-  multiIds: Set<string>
-  dropPreview: DropIntent | null
-  collapsed: Set<string>
-  visibleIds: Set<string> | null
-  searching: boolean
-  onSelect: (id: string, event: ReactMouseEvent) => void
-  onToggle: (id: string) => void
-  onContextMenu: (id: string, event: ReactMouseEvent) => void
-  depth: number
-  disableDrag: boolean
-}) {
+}: LayerRowProps & { disableDrag: boolean }) {
   const { t, locale } = useI18n()
-  const view = rowView({
+  const view: RowView = rowView({
     node,
     selectedId,
     multiIds,
@@ -116,73 +109,32 @@ export function LayerRow({
     data: { kind: 'node', id: node.id },
   })
 
-  const setRef = (el: HTMLDivElement | null) => {
-    setDragRef(el)
-    setDropRef(el)
+  const dnd: RowDnd = {
+    setRef: (el: HTMLDivElement | null) => {
+      setDragRef(el)
+      setDropRef(el)
+    },
+    isDragging,
+    listeners,
+    attributes,
   }
 
   return (
     <div data-guide="layer-row">
-      <div
-        ref={setRef}
-        className={view.rowClass}
-        onContextMenu={(event) => onContextMenu(node.id, event)}
-        style={{
-          paddingInlineStart: `${0.25 + depth * 0.75}rem`,
-          opacity: isDragging ? 0.45 : 1,
-        }}
-      >
-        {preview?.placement === 'before' ? (
-          <span className="pointer-events-none absolute inset-x-1 top-0 h-0.5 bg-blue-500" />
-        ) : null}
-        {preview?.placement === 'after' ? (
-          <span className="pointer-events-none absolute inset-x-1 bottom-0 h-0.5 bg-blue-500" />
-        ) : null}
-        {preview?.placement === 'inside' ? (
-          <span className="pointer-events-none absolute inset-0 rounded-md ring-2 ring-inset ring-blue-500" />
-        ) : null}
-        {view.hasChildren ? (
-          <button
-            type="button"
-            className="flex h-5 w-5 shrink-0 items-center justify-center text-neutral-400"
-            onClick={(event) => {
-              event.stopPropagation()
-              onToggle(node.id)
-            }}
-            aria-label={view.isCollapsed ? t('outline.expand') : t('outline.collapse')}
-          >
-            {view.open ? '−' : '+'}
-          </button>
-        ) : (
-          <span className="inline-block h-5 w-5 shrink-0" />
-        )}
-        <button
-          type="button"
-          onClick={(event) => onSelect(node.id, event)}
-          className={`flex min-w-0 flex-1 cursor-grab items-center gap-1 py-1 text-xs ${
-            locale === 'ar' ? 'text-right' : 'text-left'
-          }`}
-          {...listeners}
-          {...attributes}
-        >
-          <span
-            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded text-[9px] font-bold ${badge.className}`}
-          >
-            {badge.label}
-          </span>
-          <span className="min-w-0 flex-1 truncate font-medium">{view.label}</span>
-          {node.componentId ? (
-            <span className="shrink-0 rounded-full bg-amber-100 px-1.5 text-[10px] text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-              {t('comp.linked')}
-            </span>
-          ) : null}
-          {view.hasChildren ? (
-            <span className="shrink-0 rounded-full bg-neutral-100 px-1.5 text-[10px] text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
-              {node.children.length}
-            </span>
-          ) : null}
-        </button>
-      </div>
+      <RowFace
+        node={node}
+        view={view}
+        badge={badge}
+        locale={locale}
+        depth={depth}
+        preview={preview}
+        toggleLabel={view.isCollapsed ? t('outline.expand') : t('outline.collapse')}
+        linkedLabel={t('comp.linked')}
+        dnd={dnd}
+        onSelect={onSelect}
+        onToggle={onToggle}
+        onContextMenu={onContextMenu}
+      />
       {view.hasChildren && view.open ? (
         <LayerChildren
           node={node}
