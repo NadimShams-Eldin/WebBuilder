@@ -9,6 +9,9 @@ export function FieldControl({
   options,
   onChange,
   ariaLabel,
+  min,
+  max,
+  step,
 }: {
   kind: FieldKind
   value: string
@@ -16,6 +19,9 @@ export function FieldControl({
   onChange: (value: string) => void
   /** An explicit accessible name, so sibling controls never join it. */
   ariaLabel?: string
+  min?: number
+  max?: number
+  step?: number
 }) {
   if (kind === 'textarea') {
     return (
@@ -84,6 +90,9 @@ export function FieldControl({
     <input
       type={kind === 'number' ? 'number' : 'text'}
       aria-label={ariaLabel}
+      min={kind === 'number' ? min : undefined}
+      max={kind === 'number' ? max : undefined}
+      step={kind === 'number' ? step : undefined}
       className={FIELD_CLASS}
       value={value}
       onChange={(event) => onChange(event.target.value)}

@@ -54,6 +54,8 @@ export function carouselCss(cls: string): string {
     `.${cls}-dot { inline-size: 0.6rem; block-size: 0.6rem; padding: 0; border: 0; border-radius: 999px; background-color: #cbd5e1; cursor: pointer; }`,
     `.${cls}-dot[aria-current="true"] { background-color: #2563eb; }`,
     `.${cls}-status { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }`,
+    // future-proofing: the slides swap through hidden (display:none), so there is
+    // no transition to disable today — the rule stands for the day one is added
     `@media (prefers-reduced-motion: reduce) { .${cls}-slide { transition: none; } }`,
   ].join('\n')
 }

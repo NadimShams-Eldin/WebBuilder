@@ -128,7 +128,9 @@ test('prev, next and the dots move the visible slide and the announcement', asyn
   await expect(region.locator('[data-qcarousel-status]')).toHaveText('الشريحة 1 من 2')
 })
 
-test('rotation runs and the pause button stops it', async ({ page }) => {
+test('the pause button stops and starts rotation, and its label tells the truth', async ({
+  page,
+}) => {
   // the environment may default to reduced motion, which never starts
   // rotation: pin the preference explicitly so the test is deterministic
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -136,35 +138,74 @@ test('rotation runs and the pause button stops it', async ({ page }) => {
   await page.getByRole('button', { name: 'معاينة حية' }).first().click()
   await expect(page.getByRole('button', { name: 'العودة للتحرير' }).first()).toBeVisible()
   const region = theFrame(page)
-
-  // the pause control precedes the rotating content
   const toggle = region.locator('[data-qcarousel-toggle]')
-  await expect(toggle).toBeVisible()
+
+  // rotation runs and the button says Pause
+  await expect(region.locator('[data-qcarousel-slide="1"]')).toBeVisible({ timeout: 3000 })
   await expect(toggle).toHaveText('إيقاف')
 
-  // it rotates on its own
-  await expect(region.locator('[data-qcarousel-slide="1"]')).toBeVisible({ timeout: 3000 })
+  // the click focuses the button first (which pauses rotation), so this press
+  // resumes — and the label stays Pause because motion is on again
+  await toggle.click()
+  await expect(toggle).toHaveText('إيقاف')
 
-  // the pause button stops it
+  // the next press stops it: the label says Play and the slide holds still
   await toggle.click()
   await expect(toggle).toHaveText('تشغيل')
-  const statusText = await region.locator('[data-qcarousel-status]').textContent()
+  const held = await region.locator('[data-qcarousel-status]').textContent()
   await page.waitForTimeout(2000)
-  await expect(region.locator('[data-qcarousel-status]')).toHaveText(statusText ?? '')
-  await expect(toggle).toHaveText('تشغيل')
+  await expect(region.locator('[data-qcarousel-status]')).toHaveText(held ?? '')
 })
 
-test('focus pauses rotation and does not resume it', async ({ page }) => {
+test('focus pauses rotation, the pause button tells the truth, and one press resumes', async ({
+  page,
+}) => {
+  // the environment pins reduced motion by default, which never starts
+  // rotation: pin the preference explicitly so the pause is provable
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await seedCarousel(page, 1)
   await page.getByRole('button', { name: 'معاينة حية' }).first().click()
   await expect(page.getByRole('button', { name: 'العودة للتحرير' }).first()).toBeVisible()
   const region = theFrame(page)
+  const toggle = region.locator('[data-qcarousel-toggle]')
+  const status = region.locator('[data-qcarousel-status]')
 
-  // focus enters the carousel: rotation stops
+  // rotation is running before the focus
+  await expect(region.locator('[data-qcarousel-slide="1"]')).toBeVisible({ timeout: 3000 })
+  await expect(toggle).toHaveText('إيقاف')
+
+  // focus enters: rotation stops AND the button reports it
   await region.locator('[data-qcarousel-next]').focus()
-  await expect(region.locator('[data-qcarousel-status]')).toHaveText('الشريحة 1 من 2')
+  await expect(toggle).toHaveText('تشغيل')
+  const held = await status.textContent()
   await page.waitForTimeout(2000)
-  await expect(region.locator('[data-qcarousel-status]')).toHaveText('الشريحة 1 من 2')
+  await expect(status).toHaveText(held ?? '')
+  await expect(toggle).toHaveText('تشغيل')
+
+  // leaving focus does not resume it, and ONE press of the rotation control does
+  await region.locator('[data-qcarousel-next]').blur()
+  await page.waitForTimeout(1200)
+  await expect(status).toHaveText(held ?? '')
+  await toggle.click()
+  await expect(toggle).toHaveText('إيقاف')
+  await expect(status).not.toHaveText(held ?? '')
+})
+
+test('hover pauses rotation and the button reports it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await seedCarousel(page, 1)
+  await page.getByRole('button', { name: 'معاينة حية' }).first().click()
+  await expect(page.getByRole('button', { name: 'العودة للتحرير' }).first()).toBeVisible()
+  const region = theFrame(page)
+  const toggle = region.locator('[data-qcarousel-toggle]')
+  const status = region.locator('[data-qcarousel-status]')
+
+  await expect(region.locator('[data-qcarousel-slide="1"]')).toBeVisible({ timeout: 3000 })
+  await region.hover()
+  await expect(toggle).toHaveText('تشغيل')
+  const held = await status.textContent()
+  await page.waitForTimeout(1500)
+  await expect(status).toHaveText(held ?? '')
 })
 
 test('reduced motion prevents rotation from starting', async ({ page }) => {
@@ -186,7 +227,7 @@ test('inserting a carousel from the palette adds the node', async ({ page }) => 
   // the layer tree shows the inserted node by its default name (the container
   // badge is a C, and a parent row carries its child count)
   await page.getByRole('button', { name: 'الطبقات' }).click()
-  await expect(page.getByRole('button', { name: /^C كاروسيل/ }).last()).toBeVisible()
+  await expect(page.getByRole('button', { name: /^C شرائح/ }).last()).toBeVisible()
 })
 
 test('the interval field edits the rotation and persists', async ({ page }) => {

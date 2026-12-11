@@ -86,6 +86,9 @@ export function LeftPanelBody({
                     value: option.value,
                     label: option.label ?? (option.labelKey ? t(option.labelKey) : option.value),
                   }))}
+                  min={field.min}
+                  max={field.max}
+                  step={field.step}
                   onChange={(value) => updateSelected({ props: inputToProp(field.key, value) })}
                 />
               </label>

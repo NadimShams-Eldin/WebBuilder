@@ -226,6 +226,7 @@ export const en: Record<string, string> = {
   'carousel.play': 'Play',
   'carousel.slide': 'Slide',
   'carousel.interval': 'Rotation interval (seconds)',
+  'carousel.position': '{current} of {total}',
   'carousel.slideStatus': 'Slide {current} of {total}',
 
   'modal.close': 'Close',

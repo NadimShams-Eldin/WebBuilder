@@ -13,6 +13,10 @@ export type PropField = {
   labelKey: string
   kind: FieldKind
   optionKeys?: Array<{ value: string; labelKey?: string; label?: string }>
+  /** The numeric bounds, for the number fields that have them. */
+  min?: number
+  max?: number
+  step?: number
 }
 
 export type StyleField = {

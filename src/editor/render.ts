@@ -191,6 +191,7 @@ export function renderHtml(
       const nextLabel = escapeAttr(translate(lang, 'carousel.next'))
       const total = node.children.length
       const statusTemplate = translate(lang, 'carousel.slideStatus')
+      const positionTemplate = translate(lang, 'carousel.position')
       const statusText = escapeHtml(
         statusTemplate.replace('{current}', '1').replace('{total}', String(total)),
       )
@@ -218,12 +219,21 @@ export function renderHtml(
       const slides = node.children
         .map((child, index) => {
           const hidden = index === 0 ? '' : ' hidden'
-          return `<div class="${cls}-slide" role="group" aria-roledescription="${slideLabel}" aria-label="${index + 1} من ${total}" data-qcarousel-slide="${index}"${hidden}>${renderHtml(child, project, resolveLinks, assetUrl)}</div>`
+          // the slide's own label is its position (APG: "2 of 4"); the word
+          // "slide" is the roledescription, not part of the label
+          const position = escapeAttr(
+            positionTemplate
+              .replace('{current}', String(index + 1))
+              .replace('{total}', String(total)),
+          )
+          return `<div class="${cls}-slide" role="group" aria-roledescription="${slideLabel}" aria-label="${position}" data-qcarousel-slide="${index}"${hidden}>${renderHtml(child, project, resolveLinks, assetUrl)}</div>`
         })
         .join('')
 
       const status = `<span class="${cls}-status" role="status" aria-live="polite" data-qcarousel-status="${cls}" data-qcarousel-template="${escapeAttr(statusTemplate)}">${statusText}</span>`
-      return `<div class="${cls}" data-qcarousel="${cls}" aria-roledescription="${label}" aria-label="${escapeHtml(node.name)}">${controls}<div class="${cls}-track">${slides}</div>${dotsBar}${status}</div>`
+      // the container is a region: aria-roledescription alone rides on a
+      // generic div (APG), and the label is the designer's name for it
+      return `<div class="${cls}" role="region" data-qcarousel="${cls}" aria-roledescription="${label}" aria-label="${escapeHtml(node.name)}">${controls}<div class="${cls}-track">${slides}</div>${dotsBar}${status}</div>`
     }
     case 'modal': {
       const cls = classNameFor(node.id)

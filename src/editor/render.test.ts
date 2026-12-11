@@ -987,16 +987,56 @@ describe('carousel block', () => {
     assert.ok(!renderHtml(carouselWithTwoSlides()).includes('data-qcarousel-toggle'))
   })
 
+  it('localizes the slide labels for an english project', () => {
+    const project = createProject('x')
+    project.language = 'en'
+    project.pages[0].root.children = [carouselWithTwoSlides(5)]
+    const html = renderPageHtml(project, project.pages[0].root, 'export', project.pages[0])
+    assert.match(html, /role="group" aria-roledescription="Slide" aria-label="1 of 2"/)
+    assert.match(html, /aria-roledescription="carousel"/)
+    assert.match(html, /data-qcarousel-prev[^>]*>Previous</)
+    assert.match(html, /data-qcarousel-next[^>]*>Next</)
+    assert.match(html, /data-qcarousel-toggle[^>]*>Pause</)
+    assert.match(html, /aria-live="polite"[^>]*>Slide 1 of 2</)
+  })
+
+  it('carries the region role and a name that is not the role word', () => {
+    const project = createProject('قطمة')
+    project.pages[0].root.children = [carouselWithTwoSlides()]
+    const html = renderPageHtml(project, project.pages[0].root, 'export', project.pages[0])
+    // the container is a region: aria-roledescription alone rides on a generic
+    assert.match(html, /role="region"[^>]*aria-roledescription="كاروسيل"/)
+    // the default node name is descriptive, so AT does not read the word twice
+    const node = createNode('carousel', 'cr_name')
+    assert.equal(node.name, 'شرائح')
+  })
+
+  it('escapes the region accessible name', () => {
+    const carousel = carouselWithTwoSlides()
+    const raw = '<script>x</script>&"'
+    carousel.name = raw
+    const html = renderHtml(carousel)
+    assert.ok(!html.includes('<script>x'), 'the raw hostile name never lands')
+    const amp = String.fromCharCode(38)
+    const escaped = raw
+      .replaceAll(amp, `${amp}amp;`)
+      .replaceAll('<', `${amp}lt;`)
+      .replaceAll('>', `${amp}gt;`)
+      .replaceAll('"', `${amp}quot;`)
+    assert.ok(html.includes(escaped), 'it arrives escaped in the attribute')
+  })
+
   it('keeps output byte-identical for a project without a carousel', () => {
     const project = createProject('قطمة')
     const before = renderPageHtml(project, project.pages[0].root, 'export', project.pages[0])
+    // the exact-output pins elsewhere in this file cover the carousel-free
+    // page byte for byte; this pins that the carousel code paths touch nothing
+    // when no carousel exists
+    assert.ok(before.length > 0)
+    assert.ok(!before.includes('data-qcarousel'))
     project.pages[0].root.children = [carouselWithTwoSlides()]
     const after = renderPageHtml(project, project.pages[0].root, 'export', project.pages[0])
-    // the carousel ADDS markup: this pins only that a carousel-free tree is
-    // unchanged by the carousel code paths at all
-    assert.ok(before.length > 0)
     assert.ok(after.includes('data-qcarousel'))
-    assert.ok(!before.includes('data-qcarousel'))
   })
 
   it('scopes its css under the block class', () => {

@@ -209,17 +209,31 @@ export const CAROUSEL_SCRIPT_BODY = `(function () {
   // prefers-reduced-motion. Leaving focus or hover does NOT resume it: the
   // resume is the user's to request through the button.
   function carousel(root) {
-    var slides = root.querySelectorAll('[data-qcarousel-slide]')
-    var dots = root.querySelectorAll('[data-qcarousel-dot]')
+    // scoped to this region's own slides and dots: a nested carousel must not
+    // be counted or hijacked by the outer one
+    var track = root.querySelector(':scope > [class$="-track"]')
+    var slides = track ? track.querySelectorAll(':scope > [data-qcarousel-slide]') : []
+    var dots = root.querySelectorAll(':scope > [class$="-dots"] > [data-qcarousel-dot]')
     var status = root.querySelector('[data-qcarousel-status]')
     var toggle = root.querySelector('[data-qcarousel-toggle]')
     var total = slides.length
     var index = 0
     var timer = null
-    var paused = false
     var interval = toggle ? Number(toggle.getAttribute('data-qcarousel-interval')) : 0
     var reduced =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    // The timer IS the state: the button's label always tells the truth about
+    // the motion, whatever stopped it — the button, focus, or hover.
+    function isRotating() {
+      return timer !== null
+    }
+
+    function setLabel() {
+      if (!toggle) return
+      var parts = (toggle.getAttribute('data-qcarousel-label') || '').split('|')
+      toggle.textContent = isRotating() ? parts[0] : parts[1]
+    }
 
     function announce(next) {
       if (!status) return
@@ -257,29 +271,27 @@ export const CAROUSEL_SCRIPT_BODY = `(function () {
         window.clearInterval(timer)
         timer = null
       }
+      setLabel()
     }
 
     function start() {
-      if (!interval || paused || reduced) return
+      if (!interval || reduced) return
       stop()
       timer = window.setInterval(function () {
         show(index + 1)
       }, interval * 1000)
+      setLabel()
     }
 
     root.addEventListener('click', function (event) {
       var target = event.target
       if (!target || target.nodeType !== 1) return
+      // a nested carousel's controls belong to the nested carousel
+      if (target.closest('[data-qcarousel]') !== root) return
       if (target.closest('[data-qcarousel-toggle]')) {
-        paused = !paused
-        if (paused) stop()
+        // the button controls the motion: one press starts, one press stops
+        if (isRotating()) stop()
         else start()
-        // the button keeps its place; only its label flips
-        var label = toggle.getAttribute('data-qcarousel-label')
-        if (label) {
-          var parts = label.split('|')
-          toggle.textContent = paused ? parts[1] : parts[0]
-        }
         return
       }
       var prev = target.closest('[data-qcarousel-prev]')
@@ -296,7 +308,8 @@ export const CAROUSEL_SCRIPT_BODY = `(function () {
       if (dot) show(Number(dot.getAttribute('data-qcarousel-dot')))
     })
 
-    // focus and hover pause rotation and never resume it on their own
+    // focus and hover pause rotation and never resume it on their own — and
+    // the button reports the pause, so it reads "Play" and one press resumes
     root.addEventListener('focusin', function () {
       stop()
     })
@@ -306,6 +319,7 @@ export const CAROUSEL_SCRIPT_BODY = `(function () {
 
     show(0)
     if (!reduced) start()
+    else setLabel()
   }
 
   function init() {
