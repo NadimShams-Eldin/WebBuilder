@@ -124,6 +124,9 @@ export const en: Record<string, string> = {
   'error.asset.unsupported-type': 'Unsupported file type',
   'error.asset.read-failed': 'Could not read the file',
   'project.export': 'Export JSON',
+  'adobe.importDesign': 'Import design',
+  'adobe.noTheme': 'The file has no @theme block',
+
   'project.import': 'Import JSON',
   'project.exportSite': 'Export site',
   'project.publish': 'Publish site',

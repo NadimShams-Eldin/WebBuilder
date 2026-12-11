@@ -122,6 +122,9 @@ export const ar: Record<string, string> = {
   'error.asset.unsupported-type': 'نوع الملف غير مدعوم',
   'error.asset.read-failed': 'تعذّر قراءة الملف',
   'project.export': 'تصدير JSON',
+  'adobe.importDesign': 'استيراد تصميم',
+  'adobe.noTheme': 'ملف لا يحتوي كتلة @theme',
+
   'project.import': 'استيراد JSON',
   'project.exportSite': 'تصدير ويب',
   'project.publish': 'نشر الموقع',

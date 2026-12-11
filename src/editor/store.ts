@@ -146,6 +146,8 @@ export type EditorState = {
   setPageSlug: (pageId: string, slug: string) => boolean
   loadDemo: () => void
   importProjectJson: (raw: string) => boolean
+  /** Imports the Web-Ready Sizer theme.css block into the design scales. */
+  importDesignCss: (raw: string) => boolean
   exportProjectJson: () => string
   exportSiteZip: () => Promise<boolean>
   publishSite: () => Promise<boolean>

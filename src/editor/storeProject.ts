@@ -1,5 +1,7 @@
 import { createDemoProject } from './demoProject.ts'
-import { syncDesignFromProject } from './designStore.ts'
+import { defaultDesign } from './designTokens.ts'
+import { mergeDesign, parseThemeBlock } from './designImport.ts'
+import { syncDesignFromProject, useDesignStore } from './designStore.ts'
 import { translate } from './i18n.ts'
 import { resolvePage } from './pages.ts'
 import { parseProjectJson, serializeProject } from './projectJson.ts'
@@ -90,6 +92,26 @@ export function createProjectActions(deps: ProjectDeps) {
     },
 
     exportProjectJson: () => serializeProject(get().project),
+
+    /** Imports the Web-Ready Sizer theme block into the project's design: the
+     *  kinds the file carries replace those scales, the rest stay. */
+    importDesignCss: (raw: string) => {
+      const { locale } = get()
+      const parsed = parseThemeBlock(raw)
+      if (!parsed) {
+        set({ lastInsertError: translate(locale, 'adobe.noTheme') })
+        return false
+      }
+      const project = get().project
+      const design = mergeDesign(project.design ?? defaultDesign(), parsed)
+      useDesignStore.setState({ design })
+      set({
+        project: { ...project, design },
+        lastInsertError: null,
+      })
+      persistProject({ project: { ...project, design }, activePageId: get().activePageId })
+      return true
+    },
 
     undo: () => {
       const state = get()

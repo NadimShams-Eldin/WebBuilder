@@ -43,6 +43,7 @@ export type MenuBarDeps = {
     loadDemo: () => void
     downloadDemo: () => void
     importProject: () => void
+    importDesign: () => void
     exportProject: () => void
     exportSite: () => void
     publishSite: () => void
@@ -84,6 +85,7 @@ function fileMenu(deps: MenuBarDeps): MenuDef {
       { kind: 'action', label: t('tools.demoDownload'), onSelect: actions.downloadDemo },
       { kind: 'separator' },
       { kind: 'action', label: t('project.import'), onSelect: actions.importProject },
+      { kind: 'action', label: t('adobe.importDesign'), onSelect: actions.importDesign },
       { kind: 'action', label: t('project.export'), onSelect: actions.exportProject },
       { kind: 'action', label: t('project.exportSite'), onSelect: actions.exportSite },
       { kind: 'action', label: t('project.publish'), onSelect: actions.publishSite },

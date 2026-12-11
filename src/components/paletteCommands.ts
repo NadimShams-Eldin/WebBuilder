@@ -10,6 +10,7 @@ export type PaletteCommand = CommandItem & { run: () => void }
  *  the builder a pure function that can be tested without a store or a DOM. */
 export type PaletteIO = {
   importProject: () => void
+  importDesign: () => void
   exportProject: () => void
   exportSite: () => unknown
   publishSite: () => unknown

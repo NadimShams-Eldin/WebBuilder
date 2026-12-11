@@ -56,6 +56,7 @@ function buildMenuActions(input: MenuBarInput): MenuBarDeps['actions'] {
       link.click()
     },
     importProject: () => io.importProject(),
+    importDesign: () => io.importDesign(),
     exportProject: () => io.exportProject(),
     exportSite: () => void io.exportSite(),
     publishSite: () => void io.publishSite(),
@@ -117,6 +118,7 @@ export function buildMenuBarDeps(input: MenuBarInput): MenuBarDeps {
     t,
     io: {
       importProject: () => io.importProject(),
+      importDesign: () => io.importDesign(),
       exportProject: () => io.exportProject(),
       exportSite: () => void io.exportSite(),
       publishSite: () => void io.publishSite(),

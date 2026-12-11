@@ -20,6 +20,7 @@ function deps(overrides: Partial<PaletteDeps> = {}): PaletteDeps {
       })),
     io: {
       importProject: () => {},
+      importDesign: () => {},
       exportProject: () => {},
       exportSite: () => {},
       publishSite: () => {},
@@ -157,6 +158,7 @@ describe('palette commands', () => {
     const calls: string[] = []
     const io = {
       importProject: () => calls.push('import'),
+      importDesign: () => calls.push('importDesign'),
       exportProject: () => calls.push('export'),
       exportSite: () => calls.push('site'),
       publishSite: () => calls.push('publish'),
@@ -205,6 +207,7 @@ describe('palette commands', () => {
         insertAsset: record('insertAsset', () => true),
         io: {
           importProject: record('import', () => {}),
+          importDesign: record('importDesign', () => {}),
           exportProject: record('export', () => {}),
           exportSite: record('site', () => {}),
           publishSite: record('publish', () => {}),
