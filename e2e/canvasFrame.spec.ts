@@ -96,9 +96,10 @@ test('zooming scales the frame without resizing the document width', async ({ pa
 test('right-clicking the page root in the canvas opens its menu', async ({ page }) => {
   await seedCanvas(page)
   // right-click inside the root container's padding, away from the heading, so
-  // the target is the root node itself
-  const frameID = page.frames().find((f) => f.url() === 'about:srcdoc')!
-  const box = await frameID.locator('[data-qid="r"]').boundingBox()
+  // the target is the root node itself. The box is read through a frame
+  // locator, which waits for the srcdoc frame: a bare frames().find() raced the
+  // frame's attach and failed in CI while passing locally.
+  const box = await page.frameLocator('iframe').locator('[data-qid="r"]').boundingBox()
   if (!box) throw new Error('no root box')
   await page.mouse.click(box.x + box.width - 10, box.y + box.height - 6, { button: 'right' })
   await expect(page.getByRole('menu').first()).toBeVisible()
