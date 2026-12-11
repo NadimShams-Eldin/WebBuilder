@@ -41,3 +41,31 @@ UI locale (`chromePrefs.locale`) stays a separate concern, as C3 required.
 ## Gates (controller-run, never claimed)
 
 `npm test && npm run test:e2e && npm run lint && npx tsc -b && npx prettier --check . && npm run csp:check && npm run build` (+ `npm run test:coverage`, the no-decrease gate).
+
+## Outcome — COMPLETE (2026-12-12, `f7628fc`)
+
+All five tasks done, each with its test first (RED confirmed before each fix):
+
+1. **Importer upgrade** — `projectJson.ts` fills an absent language from the
+   direction once (`rtl` → `ar`, `ltr` → `en`) and an explicit language always
+   wins; test covers all three directions of the rule.
+2. **Creation writes it** — `createProject` writes `language: 'ar'` (a new
+   `DEFAULT_LANGUAGE`), `demoProject` writes its own; the test flips the
+   direction after creation and the language stays.
+3. **The renderer stops deriving** — `projectLang` falls back to
+   `DEFAULT_LANGUAGE`, never to the direction. Two existing tests encoded the
+   temporary C3 rule (an LTR project asserted English with no language
+   written); they now write the language the way reality does, and a new test
+   pins the unset case (`lang="ar" dir="ltr"`).
+4. **The i18n rule** records the final behavior instead of C3's temporary one.
+5. **E2E pin** — a seeded project with `language: 'en'` and
+   `direction: 'rtl'` renders `lang="en"` with `dir="rtl"` in both the canvas
+   and the live preview.
+
+The product still has no theme editor, so the language is set on creation or
+through JSON import — the schema and the generator are what this item owned;
+a theme editor is a separate feature, not smuggled in here.
+
+Final gates: unit green · E2E 101/101 · lint 0 · tsc 0 · prettier clean ·
+csp in sync · build ok · coverage 97.09% lines / 83.82% branches / 94.62%
+functions (no-decrease gate passed). Pushed to `main`; CI success.
