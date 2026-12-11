@@ -43,7 +43,7 @@ Closed with tests (unit + browser) — do not reintroduce:
 - Share payloads are bounded on both ends: `MAX_SHARE_HASH_LENGTH` on the hash and `MAX_SHARE_DECODED_BYTES` on decompression, so a gzip bomb returns `null` instead of freezing the tab (B3).
 - Autosave failures surface in the status bar with an export action (A2); publishing never deletes an existing site to make room (E10).
 - `npm audit` reports 0 high vulnerabilities (A3).
-- Production image sends nosniff, Referrer-Policy, Permissions-Policy, `X-Frame-Options SAMEORIGIN` and a CSP (B4); `script-src`/`style-src` keep `'unsafe-inline'` only because generated `srcdoc` documents inherit the policy — nonces/hashes are Future Work.
+- Production image sends nosniff, Referrer-Policy, Permissions-Policy, `X-Frame-Options SAMEORIGIN` and a CSP (B4); `script-src` is hash-pinned with no `'unsafe-inline'` (hashes generated from the renderer's own scripts), and `style-src` keeps `'unsafe-inline'` for the shell's dynamic inline styles — the remaining item, deferred by the owner on 2026-12-12 (see `tasks/BACKLOG.md` Future Work #3).
 
 Still open (Future Work in `tasks/BACKLOG.md`): moving the canvas `contentDocument` evidence measurement is done; async/event-handler errors are not yet caught by the boundary (D3 covers render errors only).
 
