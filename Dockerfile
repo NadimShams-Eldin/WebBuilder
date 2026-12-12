@@ -1,9 +1,11 @@
 # Base images are pinned by digest so a build cannot silently pick up a new
-# (or compromised) upstream image. The digest below matches the tag in the
-# comment on 2026-12-03; refresh both together with:
+# (or compromised) upstream image. The digests below match the tags in the
+# comment on 2026-12-12 (node refreshed then; verified by Docker Hub's registry
+# API, and the CI image job builds this file on every push). Refresh both
+# together with:
 #   docker buildx imagetools inspect node:22-alpine
 #   docker buildx imagetools inspect nginx:1.27-alpine
-FROM node@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS build
+FROM node@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
