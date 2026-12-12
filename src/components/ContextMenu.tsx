@@ -111,7 +111,9 @@ export function ContextMenu({ menu, onClose }: { menu: ContextMenuState; onClose
           >
             <span className="truncate">{t(entry.labelKey)}</span>
             {entry.shortcut ? (
-              <span className="shrink-0 text-[10px] text-neutral-400">{entry.shortcut}</span>
+              <span className="shrink-0 text-[10px] text-neutral-500 dark:text-neutral-400">
+                {entry.shortcut}
+              </span>
             ) : null}
           </button>
         ),

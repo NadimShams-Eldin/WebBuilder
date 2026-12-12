@@ -19,7 +19,11 @@ export function PaletteResults<T extends CommandItem>({
   onActiveChange: (index: number) => void
 }) {
   if (commands.length === 0) {
-    return <p className="px-3 py-6 text-center text-sm text-neutral-500">{emptyLabel}</p>
+    return (
+      <p className="px-3 py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
+        {emptyLabel}
+      </p>
+    )
   }
 
   return (
@@ -46,7 +50,9 @@ export function PaletteResults<T extends CommandItem>({
           {command.group ? (
             <span
               className={`shrink-0 text-[11px] ${
-                index === active ? 'text-white/70 dark:text-neutral-900/60' : 'text-neutral-400'
+                index === active
+                  ? 'text-white/70 dark:text-neutral-900/60'
+                  : 'text-neutral-500 dark:text-neutral-400'
               }`}
             >
               {command.group}
@@ -57,7 +63,7 @@ export function PaletteResults<T extends CommandItem>({
               className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] ${
                 index === active
                   ? 'border-white/40 text-white/80 dark:border-neutral-900/40 dark:text-neutral-900/70'
-                  : 'border-neutral-300 text-neutral-500 dark:border-neutral-600'
+                  : 'border-neutral-300 text-neutral-500 dark:text-neutral-400 dark:border-neutral-600'
               }`}
             >
               {command.shortcut}

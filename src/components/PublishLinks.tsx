@@ -16,9 +16,13 @@ export function PublishLinks({
   return (
     <>
       <div className="space-y-3 rounded-lg border border-neutral-200 p-3 dark:border-neutral-700">
-        <p className="text-xs font-semibold text-neutral-500">{t('publish.ready')}</p>
+        <p className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+          {t('publish.ready')}
+        </p>
         <label className="block space-y-1">
-          <span className="text-xs text-neutral-500">{t('publish.shareLink')}</span>
+          <span className="text-xs text-neutral-500 dark:text-neutral-400">
+            {t('publish.shareLink')}
+          </span>
           <div className="flex gap-2">
             <input
               readOnly
@@ -34,12 +38,14 @@ export function PublishLinks({
             </button>
           </div>
         </label>
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-neutral-500 dark:text-neutral-400">
           {hrefs.portable ? t('publish.portableHint') : t('publish.localHint')}
         </p>
         {hrefs.portable ? (
           <label className="block space-y-1">
-            <span className="text-xs text-neutral-500">{t('publish.localLink')}</span>
+            <span className="text-xs text-neutral-500 dark:text-neutral-400">
+              {t('publish.localLink')}
+            </span>
             <div className="flex gap-2">
               <input
                 readOnly

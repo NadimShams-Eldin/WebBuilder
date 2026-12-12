@@ -72,7 +72,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
                 : undefined
             }
             autoComplete="off"
-            className="w-full rounded-lg bg-transparent px-3 py-2 text-sm outline-none placeholder:text-neutral-400"
+            className="w-full rounded-lg bg-transparent px-3 py-2 text-sm outline-none placeholder:text-neutral-500 dark:placeholder:text-neutral-400"
           />
         </div>
         <div

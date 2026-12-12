@@ -14,7 +14,7 @@ export function ExtractedContent({ root }: { root: Node }) {
   const fields = collectExtractedFields(root)
 
   if (fields.length === 0) {
-    return <p className="text-xs text-neutral-400">{t('extracted.empty')}</p>
+    return <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('extracted.empty')}</p>
   }
 
   return (

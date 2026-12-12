@@ -135,7 +135,7 @@ export function TimelineTracks({
 
   if (tracks.length === 0) {
     return (
-      <p className="flex flex-1 items-center justify-center px-4 text-xs text-neutral-400">
+      <p className="flex flex-1 items-center justify-center px-4 text-xs text-neutral-500 dark:text-neutral-400">
         {labels.empty}
       </p>
     )
@@ -173,7 +173,7 @@ export function TimelineTracks({
           {Array.from({ length: Math.floor(duration) + 1 }, (_, second) => (
             <span
               key={second}
-              className="absolute top-0.5 text-[10px] text-neutral-400"
+              className="absolute top-0.5 text-[10px] text-neutral-500 dark:text-neutral-400"
               style={{ left: secondsToPx(second) + 4 }}
             >
               {second}s

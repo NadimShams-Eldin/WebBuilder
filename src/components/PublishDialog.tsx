@@ -81,7 +81,7 @@ export function PublishDialog() {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="rounded-md px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className="rounded-md px-2 py-1 text-xs text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
           >
             {t('shortcut.close')}
           </button>

@@ -45,7 +45,9 @@ export function SelectionToolbar({
       <span className="max-w-28 truncate px-1.5 text-[10px] font-medium text-neutral-700 dark:text-neutral-200">
         {node.name}
       </span>
-      {size ? <span className="px-1 text-[10px] text-neutral-400">{size}</span> : null}
+      {size ? (
+        <span className="px-1 text-[10px] text-neutral-500 dark:text-neutral-400">{size}</span>
+      ) : null}
       <span className="mx-0.5 h-4 w-px bg-neutral-200 dark:bg-neutral-700" />
 
       <ToolbarIconButton
@@ -109,7 +111,7 @@ export function SelectionToolbar({
           <path d="M3.5 4.5h9M6 4.5V3h4v1.5M5 4.5l.6 8.5h4.8l.6-8.5" />
         </Icon>
       </ToolbarIconButton>
-      <span className="px-1 text-[10px] text-neutral-400">{node.type}</span>
+      <span className="px-1 text-[10px] text-neutral-500 dark:text-neutral-400">{node.type}</span>
     </div>
   )
 }

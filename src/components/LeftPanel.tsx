@@ -24,7 +24,7 @@ export function LeftPanel() {
           {t('panel.props')}
         </p>
         {node ? (
-          <p className="mt-1 truncate text-xs text-neutral-400">
+          <p className="mt-1 truncate text-xs text-neutral-500 dark:text-neutral-400">
             {node.name} · {t(`block.${node.type}`)}
           </p>
         ) : null}
@@ -32,7 +32,7 @@ export function LeftPanel() {
 
       {!node || !page ? (
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-          <p className="text-sm text-neutral-400">{t('panel.empty')}</p>
+          <p className="text-sm text-neutral-500 dark:text-neutral-400">{t('panel.empty')}</p>
         </div>
       ) : (
         <>

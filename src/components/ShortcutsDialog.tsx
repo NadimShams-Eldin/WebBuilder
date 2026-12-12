@@ -53,7 +53,7 @@ export function ShortcutsDialog() {
             type="button"
             onClick={() => setOpen(false)}
             aria-label={t('shortcut.close')}
-            className="rounded-md px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className="rounded-md px-2 py-1 text-xs text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
           >
             {t('shortcut.close')}
           </button>
@@ -61,7 +61,7 @@ export function ShortcutsDialog() {
         <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 sm:grid-cols-2">
           {SHORTCUT_GROUPS.map((group) => (
             <section key={group.id} className="space-y-1.5">
-              <h3 className="text-[11px] font-semibold tracking-wide text-neutral-400 uppercase">
+              <h3 className="text-[11px] font-semibold tracking-wide text-neutral-500 dark:text-neutral-400 uppercase">
                 {t(group.labelKey)}
               </h3>
               <ul className="space-y-1">

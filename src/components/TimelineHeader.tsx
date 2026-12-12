@@ -46,13 +46,13 @@ export function TimelineHeader({
       >
         {labels.add}
       </button>
-      <span className="ms-auto font-mono text-[11px] text-neutral-400">
+      <span className="ms-auto font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
         {playhead.toFixed(2)}
         {labels.seconds}
       </span>
       <button
         type="button"
-        className="rounded px-2 py-0.5 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+        className="rounded px-2 py-0.5 text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
         onClick={onClose}
       >
         {labels.close}

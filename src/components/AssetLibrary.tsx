@@ -40,7 +40,9 @@ export function AssetLibrary() {
       ) : null}
 
       {assets.length === 0 ? (
-        <p className="text-xs leading-6 text-neutral-400">{t('assets.empty')}</p>
+        <p className="text-xs leading-6 text-neutral-500 dark:text-neutral-400">
+          {t('assets.empty')}
+        </p>
       ) : (
         <ul className="space-y-2">
           {assets.map((asset) => {
@@ -60,7 +62,7 @@ export function AssetLibrary() {
                     <p className="truncate text-xs font-medium text-neutral-800 dark:text-neutral-100">
                       {asset.name}
                     </p>
-                    <p className="truncate text-[10px] text-neutral-400">
+                    <p className="truncate text-[10px] text-neutral-500 dark:text-neutral-400">
                       {asset.mimeType} · {t('assets.uses').replace('{count}', String(uses))}
                     </p>
                   </div>
@@ -75,7 +77,7 @@ export function AssetLibrary() {
                   </button>
                   <button
                     type="button"
-                    className="rounded px-2 py-1 text-[11px] text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                    className="rounded px-2 py-1 text-[11px] text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
                     onClick={() => {
                       const next = window.prompt(t('assets.promptName'), asset.name)
                       if (next) renameAsset(asset.id, next)
@@ -83,7 +85,7 @@ export function AssetLibrary() {
                   >
                     {t('assets.rename')}
                   </button>
-                  <label className="cursor-pointer rounded px-2 py-1 text-[11px] text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800">
+                  <label className="cursor-pointer rounded px-2 py-1 text-[11px] text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800">
                     {t('assets.replace')}
                     <input
                       type="file"
