@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createProject } from './createProject.ts'
+import { createNode } from './createNode.ts'
 import { defaultDesign } from './designTokens.ts'
 import {
   renderCss,
@@ -525,6 +526,19 @@ describe('design head', () => {
       renderPageHtml(withDefault, root, 'preview'),
       renderPageHtml(plain, root, 'preview'),
     )
+  })
+
+  it('emits var() references for values that match a declared custom property', () => {
+    const project = createProject('توكن')
+    const base = defaultDesign()
+    project.design = { ...base, color: { ...base.color, sand: '#d4a373' } }
+    const node = createNode('text', 't_token')
+    node.style = { color: '#d4a373' }
+    project.pages[0].root.children = [node]
+    const css = renderCss(project)
+    assert.ok(css.includes('var(--color-sand)'), css)
+    const head = renderDesignHead(project)
+    assert.ok(head.includes('--color-sand: #d4a373;'), head)
   })
 
   it('emits font face rules for fonts carried by project assets', () => {

@@ -32,6 +32,31 @@ export function flattenVisible(
   return out
 }
 
+/** Numbers the nodes whose names repeat, in tree order — the tree shows the
+ *  number on the row so same-named blocks ("زر", "زر", "زر") stay
+ *  distinguishable. Unique names get no entry; a shared name numbers all of
+ *  its occurrences starting at 1. */
+export function duplicateOrdinals(root: Node): Map<string, number> {
+  const counts = new Map<string, number>()
+  const walkCount = (node: Node) => {
+    counts.set(node.name, (counts.get(node.name) ?? 0) + 1)
+    for (const child of node.children) walkCount(child)
+  }
+  walkCount(root)
+  const seen = new Map<string, number>()
+  const ordinals = new Map<string, number>()
+  const walkAssign = (node: Node) => {
+    if ((counts.get(node.name) ?? 0) > 1) {
+      const next = (seen.get(node.name) ?? 0) + 1
+      seen.set(node.name, next)
+      ordinals.set(node.id, next)
+    }
+    for (const child of node.children) walkAssign(child)
+  }
+  walkAssign(root)
+  return ordinals
+}
+
 export function rangeSelection(flat: Node[], fromId: string, toId: string): string[] {
   const from = flat.findIndex((node) => node.id === fromId)
   const to = flat.findIndex((node) => node.id === toId)

@@ -14,7 +14,7 @@ import { pageFileName, resolveHref } from './pages.ts'
 import { sanitizeCssValue, sanitizeFontFamily, sanitizeHref, sanitizeMediaSrc } from './sanitize.ts'
 import { carouselCss, modalCss, tabsCss, toggleCss } from './renderBlocks.ts'
 import { translate } from './i18n.ts'
-import { renderDesignHead } from './designHead.ts'
+import { designColorVars, renderDesignHead } from './designHead.ts'
 import type { Node, NodeStyle, Page, Project } from './types.ts'
 
 /** The content language of a rendered page. It is the project's own field: a
@@ -49,11 +49,13 @@ function classNameFor(id: string): string {
   return cssClassName(id)
 }
 
-function styleToDeclarations(style: NodeStyle): string {
+function styleToDeclarations(style: NodeStyle, tokens?: Map<string, string>): string {
   return filterStyle(style)
     .flatMap(([prop, value]) => {
       const safe = sanitizeCssValue(prop, value)
-      return safe ? [`${toKebabCase(prop)}: ${safe}`] : []
+      if (!safe) return []
+      const ref = tokens?.get(safe)
+      return [`${toKebabCase(prop)}: ${ref ? `var(${ref})` : safe}`]
     })
     .join('; ')
 }
@@ -352,12 +354,15 @@ export function renderCss(project: Project): string {
   ]
 
   const seen = new Set<string>()
+  // values matching a declared custom property emit var(--color-*), so the
+  // head declares exactly what the rules reference
+  const colorVars = designColorVars(project.design)
 
   const walk = (node: Node) => {
     if (!seen.has(node.id)) {
       seen.add(node.id)
       const cls = classNameFor(node.id)
-      const declarations = cls ? styleToDeclarations(node.style) : ''
+      const declarations = cls ? styleToDeclarations(node.style, colorVars) : ''
       if (cls && declarations) {
         lines.push(`.${cls} { ${declarations}; }`)
       }

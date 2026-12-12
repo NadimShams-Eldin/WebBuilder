@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useEditorStore } from '../editor/store.ts'
 import { useI18n } from '../editor/useI18n.ts'
 import {
+  duplicateOrdinals,
   flattenVisible,
   matchingIdsWithAncestors,
   rangeSelection,
@@ -85,7 +86,17 @@ export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTree
   const setMultiIds = useEditorStore((s) => s.setMultiIds)
   const { menu, openMenu, closeMenu } = useNodeContextMenu()
 
-  const outline = useOutlineState(root, selectedId, (node) => node.name || t(`block.${node.type}`))
+  const duplicateOrdinalsMap = useMemo(() => duplicateOrdinals(root), [root])
+  const rowLabel = useCallback(
+    (node: Node) => {
+      const base = node.name || t(`block.${node.type}`)
+      const ordinal = duplicateOrdinalsMap.get(node.id)
+      return ordinal ? `${base} ${ordinal}` : base
+    },
+    [duplicateOrdinalsMap, t],
+  )
+
+  const outline = useOutlineState(root, selectedId, rowLabel)
   const {
     query,
     setQuery,
@@ -189,6 +200,7 @@ export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTree
           onContextMenu={handleContextMenu}
           depth={0}
           disableDrag
+          labelOf={rowLabel}
         />
       )}
       {menu ? <ContextMenu menu={menu} onClose={closeMenu} /> : null}

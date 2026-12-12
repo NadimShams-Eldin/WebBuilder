@@ -37,7 +37,8 @@ function LayerChildren({
   onToggle,
   onContextMenu,
   depth,
-}: LayerRowProps) {
+  labelOf,
+}: LayerRowProps & { labelOf?: (node: Node) => string }) {
   const children =
     visibleIds === null ? node.children : node.children.filter((child) => visibleIds.has(child.id))
   if (children.length === 0) return null
@@ -58,6 +59,7 @@ function LayerChildren({
           onContextMenu={onContextMenu}
           depth={depth + 1}
           disableDrag={false}
+          labelOf={labelOf}
         />
       ))}
     </>
@@ -80,7 +82,8 @@ export function LayerRow({
   onContextMenu,
   depth,
   disableDrag,
-}: LayerRowProps & { disableDrag: boolean }) {
+  labelOf,
+}: LayerRowProps & { disableDrag: boolean; labelOf?: (node: Node) => string }) {
   const { t, locale } = useI18n()
   const view: RowView = rowView({
     node,
@@ -89,7 +92,7 @@ export function LayerRow({
     collapsed,
     visibleIds,
     searching,
-    labelOf: (item) => item.name || t(`block.${item.type}`),
+    labelOf: labelOf ?? ((item) => item.name || t(`block.${item.type}`)),
   })
   const preview = dropPreview?.targetId === node.id ? dropPreview : null
   const badge = typeBadge(node.type)
@@ -148,6 +151,7 @@ export function LayerRow({
           onToggle={onToggle}
           onContextMenu={onContextMenu}
           depth={depth}
+          labelOf={labelOf}
         />
       ) : null}
     </div>

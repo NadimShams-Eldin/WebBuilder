@@ -218,11 +218,102 @@ export function resolveFieldToken(
   return exactToken(design, field.prop, value)
 }
 
+type Lab = { L: number; a: number; b: number }
+
+const SRGB_TO_LMS = [
+  [0.4122214708, 0.5363325363, 0.0514459929],
+  [0.2119034982, 0.6806995451, 0.1073969566],
+  [0.0883024619, 0.2817188376, 0.6299787005],
+]
+
+/** sRGB (0..1, linearized) → OKLab, per Björn Ottosson's matrices. */
+function linearToOklab(r: number, g: number, b: number): Lab {
+  const l = SRGB_TO_LMS[0][0] * r + SRGB_TO_LMS[0][1] * g + SRGB_TO_LMS[0][2] * b
+  const m = SRGB_TO_LMS[1][0] * r + SRGB_TO_LMS[1][1] * g + SRGB_TO_LMS[1][2] * b
+  const s = SRGB_TO_LMS[2][0] * r + SRGB_TO_LMS[2][1] * g + SRGB_TO_LMS[2][2] * b
+  const lRoot = Math.cbrt(l)
+  const mRoot = Math.cbrt(m)
+  const sRoot = Math.cbrt(s)
+  return {
+    L: 0.2104542553 * lRoot + 0.793617785 * mRoot - 0.0040720468 * sRoot,
+    a: 1.9779984951 * lRoot - 2.428592205 * mRoot + 0.4505937099 * sRoot,
+    b: 0.0259040371 * lRoot + 0.7827717662 * mRoot - 0.808675766 * sRoot,
+  }
+}
+
+function parseHexColor(value: string): Lab | null {
+  const match = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(value.trim())
+  if (!match) return null
+  let hex = match[1]
+  if (hex.length === 3)
+    hex = hex
+      .split('')
+      .map((part) => part + part)
+      .join('')
+  else if (hex.length === 8) hex = hex.slice(0, 6)
+  const toLinear = (channel: number) => {
+    const c = channel / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  return linearToOklab(
+    toLinear(parseInt(hex.slice(0, 2), 16)),
+    toLinear(parseInt(hex.slice(2, 4), 16)),
+    toLinear(parseInt(hex.slice(4, 6), 16)),
+  )
+}
+
+/** Parses `oklch(<L>% <C> <H>)` — the palette's own format — into OKLab. */
+function parseOklch(value: string): Lab | null {
+  const match =
+    /^oklch\(\s*([\d.]+)%?\s+([\d.]+)\s+([\d.]+)(?:deg)?\s*(?:\/\s*[\d.%]+)?\s*\)$/i.exec(
+      value.trim(),
+    )
+  if (!match) return null
+  const L = Number(match[1]) / 100
+  const c = Number(match[2])
+  const hue = (Number(match[3]) * Math.PI) / 180
+  return { L, a: c * Math.cos(hue), b: c * Math.sin(hue) }
+}
+
+function parseColorPoint(value: string): Lab | null {
+  return parseHexColor(value) ?? parseOklch(value)
+}
+
+function labDistance(left: Lab, right: Lab): number {
+  return Math.hypot(left.L - right.L, left.a - right.a, left.b - right.b)
+}
+
+/** The family whose nearest shade is closest to the value — for values the
+ *  palette does not carry, the chips show the nearest family instead of an
+ *  arbitrary first one. */
+function nearestFamily(entries: Array<[string, string]>, current: string): string | undefined {
+  const point = parseColorPoint(current)
+  if (!point) return undefined
+  const best = new Map<string, number>()
+  for (const [name, value] of entries) {
+    const family = name.includes('-') ? name.slice(0, name.lastIndexOf('-')) : name
+    const shade = parseColorPoint(value)
+    if (!shade) continue
+    const distance = labDistance(point, shade)
+    const bestDistance = best.get(family)
+    if (bestDistance === undefined || distance < bestDistance) best.set(family, distance)
+  }
+  let winner: string | undefined
+  let winnerDistance = Number.POSITIVE_INFINITY
+  for (const [family, distance] of best) {
+    if (distance < winnerDistance) {
+      winner = family
+      winnerDistance = distance
+    }
+  }
+  return winner
+}
+
 /** The color chips: the shades of the family the current value belongs to,
  *  named with the color it writes as a swatch (286 raw oklch chips were the
- *  defect this replaces). A value outside the palette shows the first
- *  family, and a family with more steps than the cap keeps the window around
- *  the current shade. */
+ *  defect this replaces). An off-palette value shows the family nearest to it;
+ *  an unparseable value keeps the old first-family behaviour, and a family
+ *  with more steps than the cap keeps the window around the current shade. */
 function colorChips(design: Design, current?: string): StyleChip[] {
   const entries = Object.entries(design.color)
   if (entries.length === 0) return []
@@ -232,7 +323,9 @@ function colorChips(design: Design, current?: string): StyleChip[] {
   }
   const currentEntry =
     current === undefined ? undefined : entries.find(([, shade]) => shade === current.trim())
-  const family = currentEntry ? familyOf(currentEntry[0]) : familyOf(entries[0][0])
+  const family = currentEntry
+    ? familyOf(currentEntry[0])
+    : ((current ? nearestFamily(entries, current) : undefined) ?? familyOf(entries[0][0]))
   const shades = entries.filter(([name]) => familyOf(name) === family)
   if (shades.length === 0) return []
 

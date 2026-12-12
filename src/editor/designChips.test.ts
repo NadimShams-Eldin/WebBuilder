@@ -316,10 +316,19 @@ describe('design chips: the color swatches', () => {
     assert.ok(chips.length <= 10)
   })
 
-  it('falls back to the first family when the value is off-scale', () => {
-    const chips = Chips.chipsForField(color, design, '#123456')
-    assert.ok(chips.length > 0)
-    assert.ok(chips.every((chip) => chip.swatch))
+  it('chips the family nearest the typed value, not the first one', () => {
+    // an off-palette saturated blue: the blue family is the honest answer
+    const blue = Chips.chipsForField(color, design, '#2563eb')
+    assert.ok(blue.length > 0)
+    assert.ok(blue.every((chip) => chip.label.startsWith('blue-')))
+    // a warm off-palette value lands on the warm families, not the blue ones
+    const warm = Chips.chipsForField(color, design, '#b45309')
+    assert.ok(warm.length > 0)
+    assert.ok(!warm.some((chip) => chip.label.startsWith('blue-')))
+    assert.ok(warm.every((chip) => chip.swatch))
+    // an unparseable value keeps the old first-family behaviour
+    const gray = Chips.chipsForField(color, design, 'not-a-color')
+    assert.ok(gray.length > 0)
   })
 })
 

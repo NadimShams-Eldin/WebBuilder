@@ -19,6 +19,29 @@ function fontSrc(project: Project, asset: Asset): string {
   return src
 }
 
+/** The custom properties the head emits, mapped value → `--color-*` name.
+ *  Built once per render so the declarations and the block stay two views of
+ *  one list: the head declares exactly what the rules reference. */
+export function designColorVars(design: Project['design']): Map<string, string> {
+  const vars = new Map<string, string>()
+  if (!design) return vars
+  const defaultColors = COMMITTED_DEFAULT.color
+  // the palette is the user's own, but an imported file can carry thousands of
+  // shades and every one would land in every exported page's style: cap the
+  // head at a sane palette and record the cost in the ledger
+  for (const [key, value] of Object.entries(design.color)) {
+    if (vars.size >= 200) break
+    const defaultValue = defaultColors[key]
+    if (defaultValue !== undefined && defaultValue === value) continue
+    const name = sanitizeId(key)
+    if (!name) continue
+    const safeValue = sanitizeDesignStep('color', name, value)
+    if (safeValue === null) continue
+    vars.set(safeValue, `--color-${name}`)
+  }
+  return vars
+}
+
 /** Emit the design head: @font-face rules for font assets and
  *  :root CSS custom properties for non-default color shades.
  *  Returns '' when the design is entirely default (no deviation,
@@ -61,32 +84,11 @@ export function renderDesignHead(project: Project): string {
   // (b) :root CSS custom properties for color shades whose value
   //     differs from the default palette.  Skip defaults entirely
   //     (do not emit the whole default palette).
-  const defaultColors = COMMITTED_DEFAULT.color
-  const customColors = project.design.color
-
-  const diffEntries: [string, string][] = []
-  // the palette is the user's own, but an imported file can carry thousands of
-  // shades and every one would land in every exported page's style: cap the
-  // head at a sane palette and record the cost in the ledger
-  const HEAD_COLOR_CAP = 200
-  for (const [key, value] of Object.entries(customColors)) {
-    if (diffEntries.length >= HEAD_COLOR_CAP) break
-    const defaultValue = defaultColors[key]
-    if (defaultValue === undefined || defaultValue !== value) {
-      // The shade name becomes a custom property: it must be a safe token
-      // name, and the value must survive the css sanitizer AS a color.
-      const name = sanitizeId(key)
-      if (!name) continue
-      const safeValue = sanitizeDesignStep('color', name, value)
-      if (safeValue === null) continue
-      diffEntries.push([name, safeValue])
-    }
-  }
-
-  if (diffEntries.length > 0) {
+  const colorVars = designColorVars(project.design)
+  if (colorVars.size > 0) {
     parts.push(':root {')
-    for (const [key, value] of diffEntries) {
-      parts.push(`  --color-${key}: ${value};`)
+    for (const [value, name] of colorVars) {
+      parts.push(`  ${name}: ${value};`)
     }
     parts.push(`}`)
   }
