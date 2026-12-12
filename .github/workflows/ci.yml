@@ -54,3 +54,30 @@ jobs:
           headers=$(curl -sI http://localhost:8080/)
           echo "$headers" | grep -qi 'content-security-policy'
           echo "$headers" | grep -qi "script-src 'self' 'sha256-"
+
+  # The policy in a real browser: nothing on the dev server sends a CSP header,
+  # so this is the only place the shipped policy meets the shipped app. It boots
+  # the built app under the container's headers, seeds a project, and asserts
+  # the canvas document applies its generated <style> rules with no violation.
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: docker build -t qitma:ci .
+      - name: Serve the image
+        run: |
+          docker run -d --name qitma -p 8080:80 qitma:ci
+          for _ in $(seq 1 30); do
+            if curl -sf http://localhost:8080/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs qitma
+          exit 1
+      - run: npx playwright install --with-deps chromium
+      - name: The app boots clean under the production CSP
+        run: node scripts/check-csp.mjs http://localhost:8080
