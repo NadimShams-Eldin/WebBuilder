@@ -5,6 +5,7 @@ import { useI18n } from '../editor/useI18n.ts'
 import { PaletteResults } from './PaletteResults'
 import { buildPaletteCommands } from './paletteCommands.ts'
 import { paletteOptionId } from './paletteIds.ts'
+import { useDialogFocus } from './useDialogFocus.ts'
 import { usePalette } from './usePalette.ts'
 import { usePaletteDeps } from './usePaletteDeps.ts'
 
@@ -20,6 +21,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const deps = usePaletteDeps()
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+
+  useDialogFocus(dialogRef)
 
   const commands = useMemo(() => buildPaletteCommands(deps, onClose), [deps, onClose])
   const palette = usePalette({
@@ -40,9 +44,11 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         dir={localeDir(locale)}
         className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-900"
       >

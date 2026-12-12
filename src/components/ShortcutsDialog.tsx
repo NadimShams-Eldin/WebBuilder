@@ -1,8 +1,9 @@
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { localeDir } from '../editor/chromePrefs.ts'
 import { SHORTCUT_GROUPS } from '../editor/shortcuts.ts'
 import { useEditorStore } from '../editor/store.ts'
 import { useI18n } from '../editor/useI18n.ts'
+import { useDialogFocus } from './useDialogFocus.ts'
 
 export function ShortcutsDialog() {
   const { t } = useI18n()
@@ -10,6 +11,9 @@ export function ShortcutsDialog() {
   const setOpen = useEditorStore((s) => s.setShortcutsOpen)
   const locale = useEditorStore((s) => s.locale)
   const titleId = useId()
+  const dialogRef = useRef<HTMLDivElement>(null)
+
+  useDialogFocus(dialogRef, open)
 
   useEffect(() => {
     if (!open) return
@@ -33,9 +37,11 @@ export function ShortcutsDialog() {
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         dir={localeDir(locale)}
         className="flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-900"
       >

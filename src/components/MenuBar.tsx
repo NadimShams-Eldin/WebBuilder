@@ -41,12 +41,27 @@ export function MenuBar() {
     openAbout: () => setAboutOpen(true),
   })
   const barRef = useRef<HTMLDivElement>(null)
+  const lastMenuRef = useRef<string | null>(null)
 
   // When a menu opens, move focus to its first enabled item so arrow keys work.
   useEffect(() => {
     if (!open) return
     const item = barRef.current?.querySelector<HTMLElement>('[role="menu"] button:not([disabled])')
     item?.focus()
+  }, [open])
+
+  // A menu that closes hands the focus back to its trigger — but only when the
+  // focus was actually lost. A click outside already put it somewhere, and
+  // stealing it back would undo that.
+  useEffect(() => {
+    if (open) {
+      lastMenuRef.current = open
+      return
+    }
+    const id = lastMenuRef.current
+    lastMenuRef.current = null
+    if (!id || document.activeElement !== document.body) return
+    barRef.current?.querySelector<HTMLElement>(`[data-menu-trigger="${id}"]`)?.focus()
   }, [open])
 
   useEffect(() => {
@@ -82,6 +97,7 @@ export function MenuBar() {
             type="button"
             aria-haspopup="menu"
             aria-expanded={open === menu.id}
+            data-menu-trigger={menu.id}
             className={
               open === menu.id
                 ? 'rounded bg-neutral-100 px-2 py-1 text-xs font-medium text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100'

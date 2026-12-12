@@ -30,6 +30,7 @@ export function PaletteResults<T extends CommandItem>({
           type="button"
           id={paletteOptionId(listId, command.id)}
           role="option"
+          tabIndex={-1}
           aria-selected={index === active}
           data-index={index}
           disabled={command.disabled}
