@@ -4,6 +4,7 @@ import { useEditorStore } from '../editor/store.ts'
 import { useI18n } from '../editor/useI18n.ts'
 import { PaletteResults } from './PaletteResults'
 import { buildPaletteCommands } from './paletteCommands.ts'
+import { paletteOptionId } from './paletteIds.ts'
 import { usePalette } from './usePalette.ts'
 import { usePaletteDeps } from './usePaletteDeps.ts'
 
@@ -61,7 +62,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
             aria-controls={listId}
             aria-activedescendant={
               palette.visible[palette.active]
-                ? `${listId}-option-${palette.visible[palette.active].id}`
+                ? paletteOptionId(listId, palette.visible[palette.active].id)
                 : undefined
             }
             autoComplete="off"
@@ -79,6 +80,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
             commands={palette.visible}
             active={palette.active}
             emptyLabel={t('palette.empty')}
+            listId={listId}
             onRun={palette.runAt}
             onActiveChange={palette.setActive}
           />
