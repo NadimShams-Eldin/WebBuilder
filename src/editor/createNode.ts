@@ -3,13 +3,30 @@ import { nodeDefaults } from './nodeDefaults.ts'
 
 let nodeSeq = 0
 
+/** The ids a loaded project owns. The sequence is a module counter, so it
+ *  restarts with the page: without this set a reloaded app would mint `n_1`
+ *  again while the stored project still owns it, and every write by that id
+ *  would land on the wrong node. */
+const reservedIds = new Set<string>()
+
 export function resetNodeIdSeq(value = 0): void {
   nodeSeq = value
+  reservedIds.clear()
+}
+
+/** Holds back ids a project already owns, so a minted id never repeats one. */
+export function reserveIds(ids: Iterable<string>): void {
+  for (const id of ids) reservedIds.add(id)
 }
 
 export function createId(prefix = 'n'): string {
-  nodeSeq += 1
-  return `${prefix}_${nodeSeq.toString(36)}`
+  let id = ''
+  do {
+    nodeSeq += 1
+    id = `${prefix}_${nodeSeq.toString(36)}`
+  } while (reservedIds.has(id))
+  reservedIds.add(id)
+  return id
 }
 
 export const NODE_TYPE_LABELS: Record<NodeType, string> = {

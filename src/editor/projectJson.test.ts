@@ -1,12 +1,70 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createNode } from './createNode.ts'
+import { createNode, resetNodeIdSeq } from './createNode.ts'
 import { createProject } from './createProject.ts'
 import { parseProjectJson, serializeProject, MAX_ARRAY_LENGTH } from './projectJson.ts'
 import { resolveTokenValue, defaultDesign } from './designTokens.ts'
 import { parsePersistedSession, PROJECT_STORAGE_KEY, savePersistedSession } from './persist.ts'
 
 describe('project json', () => {
+  it('replaces a duplicate node id with an id no other node uses', () => {
+    resetNodeIdSeq()
+    const raw = JSON.stringify({
+      id: 'prj_1',
+      pages: [
+        {
+          id: 'p_2',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'n_3',
+            type: 'container',
+            children: [
+              { id: 'n_1', type: 'flex', children: [] },
+              { id: 'n_3', type: 'container', children: [] },
+            ],
+          },
+        },
+      ],
+    })
+    const parsed = parseProjectJson(raw)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    const root = parsed.project.pages[0].root
+    const ids = [parsed.project.id, parsed.project.pages[0].id, root.id, ...root.children.map((c) => c.id)]
+    assert.equal(new Set(ids).size, ids.length, 'every id in the project is unique')
+  })
+
+  it('mints a node id that the loaded project does not own', () => {
+    resetNodeIdSeq()
+    const raw = JSON.stringify({
+      id: 'prj_1',
+      pages: [
+        {
+          id: 'p_2',
+          name: 'Home',
+          slug: 'index',
+          root: {
+            id: 'n_3',
+            type: 'container',
+            children: [
+              { id: 'n_1', type: 'flex', children: [] },
+              { id: 'n_2', type: 'flex', children: [] },
+            ],
+          },
+        },
+      ],
+    })
+    const parsed = parseProjectJson(raw)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    const fresh = createNode('flex')
+    assert.ok(
+      !['n_1', 'n_2', 'n_3'].includes(fresh.id),
+      `the minted id ${fresh.id} is already owned by the loaded project`,
+    )
+  })
+
   it('round-trips a valid project and rejects invalid input', () => {
     const project = createProject('قطمة')
     project.pages[0].root.children = [createNode('heading', 'h1')]
