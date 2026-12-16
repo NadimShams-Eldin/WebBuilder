@@ -70,7 +70,7 @@ async function seedTree(page: Page) {
 }
 
 const toolbar = (page: Page) => page.locator('[data-guide="menu"]')
-const canvas = (page: Page) => page.frameLocator('iframe')
+const canvas = (page: Page) => page.frameLocator('iframe:visible')
 
 /** Walks the stored tree to the node with the given id. */
 function nodeStyle(page: Page, id: string) {

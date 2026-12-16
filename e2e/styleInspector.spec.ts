@@ -57,7 +57,7 @@ async function seedContainer(page: Page) {
     )
   })
   await page.reload()
-  await page.frameLocator('iframe').locator('[data-qid="r"]').first().click()
+  await page.frameLocator('iframe:visible').locator('[data-qid="r"]').first().click()
   await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
 }
 

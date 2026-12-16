@@ -66,7 +66,7 @@ async function seedProject(page: Page) {
     )
   })
   await page.reload()
-  await expect(page.locator('iframe').first()).toBeVisible()
+  await expect(page.locator('iframe:visible')).toBeVisible()
 }
 
 test.beforeEach(async ({ page }) => {
@@ -101,7 +101,7 @@ test('importing the sizer theme replaces the scales it carries', async ({ page }
 
   // the manager displays the imported color
   await page.getByRole('button', { name: 'زر', exact: true }).first().click()
-  await expect(page.locator('iframe').first()).toBeVisible()
+  await expect(page.locator('iframe:visible')).toBeVisible()
   await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
   await page.getByRole('button', { name: 'ألوان' }).click()
   await page.getByRole('textbox', { name: 'لون النص' }).fill('#1a2b3c')

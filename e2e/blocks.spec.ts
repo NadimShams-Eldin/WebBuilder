@@ -6,7 +6,7 @@ import { test, expect, type Page } from '@playwright/test'
  *  click in the live preview (in the editor a click selects the node and the
  *  canvas re-renders, which is why the flip is asserted in preview). */
 
-const canvas = (page: Page) => page.frameLocator('iframe')
+const canvas = (page: Page) => page.frameLocator('iframe:visible')
 
 /** Selects a row in the outline tree by its visible label, then returns the
  *  left panel to the blocks list: selecting a node switches it to properties. */
@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => localStorage.clear())
   await page.reload()
-  await expect(page.locator('iframe').first()).toBeVisible()
+  await expect(page.locator('iframe:visible')).toBeVisible()
 })
 
 test('the palette adds a toggle that renders as a switch in the canvas', async ({ page }) => {
@@ -135,7 +135,7 @@ test('the modal closes with backdrop click in preview', async ({ page }) => {
   await addModalWithTriggerAndContent(page, 'زر', 'عنوان')
   await enterPreview(page)
   const dialog = canvas(page).locator('[class*="-dialog"]').first()
-  const frame = await page.locator('iframe').first().boundingBox()
+  const frame = await page.locator('iframe:visible').boundingBox()
   await canvas(page).locator('[data-qmodal-open]').first().click()
   await expect(dialog).toBeVisible()
   // The preview iframe is scrolled mostly off-page (its box has negative y), so click
@@ -196,7 +196,7 @@ test('an initially-open modal can be closed by ×, Escape, and backdrop click', 
   // The modal should be initially visible (backdrop has no 'hidden')
   await expect(dialog).toBeVisible()
   // Test Escape on initially-open modal - click iframe to focus, then press Escape
-  await page.locator('iframe').first().click()
+  await page.locator('iframe:visible').click()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   // Test × button on initially-open modal (re-enter preview)
@@ -214,7 +214,7 @@ test('an initially-open modal can be closed by ×, Escape, and backdrop click', 
   await page.getByRole('checkbox', { name: 'مفتوح' }).check()
   await enterPreview(page)
   const dialog3 = canvas(page).locator('[class*="-dialog"]').first()
-  const frame = await page.locator('iframe').first().boundingBox()
+  const frame = await page.locator('iframe:visible').boundingBox()
   // Modal is initially open (backdrop visible), click backdrop to close
   await expect(dialog3).toBeVisible()
   // Backdrop click uses page-coordinate mouse click inside the frame

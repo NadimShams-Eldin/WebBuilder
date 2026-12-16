@@ -1,8 +1,9 @@
+import { useRef } from 'react'
 import { deviceWidths, getActivePage, useEditorStore } from '../editor/store.ts'
 import { useDesignStore } from '../editor/designStore.ts'
 import { findNode } from '../editor/tree.ts'
 import { useCanvasOverlay } from './useCanvasOverlay.ts'
-import { useCanvasSrcDoc } from './useCanvasDocument.ts'
+import { useCanvasSrcDocs } from './useCanvasDocument.ts'
 import { useCanvasMeasurement } from './useCanvasMeasurement.ts'
 import { useTimelineScrub } from './useTimelineScrub'
 
@@ -28,7 +29,13 @@ export function useCanvasModel(openMenu: (id: string | null, x: number, y: numbe
   const page = getActivePage(project, activePageId)
   const selectedNode = page && selectedId ? findNode(page.root, selectedId) : null
   const preview = workspace === 'preview'
-  const srcDoc = useCanvasSrcDoc(project, activePageId, preview)
+  const previewRef = useRef<HTMLIFrameElement>(null)
+  // Both documents come from one debounced snapshot. The editor frame stays
+  // mounted (hidden) through preview mode, while the preview frame mounts only
+  // while preview is active so it always shows a fresh runtime state.
+  const documents = useCanvasSrcDocs(project, activePageId)
+  const srcDoc = documents.editor
+  const previewSrcDoc = documents.preview
   const width = deviceWidths(design)[device]
 
   const {
@@ -51,6 +58,7 @@ export function useCanvasModel(openMenu: (id: string | null, x: number, y: numbe
     page,
     selectedId,
     preview,
+    previewRef,
     zoom,
     device,
     dropPreview,
@@ -87,11 +95,13 @@ export function useCanvasModel(openMenu: (id: string | null, x: number, y: numbe
     project,
     projectTrusted,
     preview,
+    previewRef,
     page,
     device,
     zoom,
     width,
     srcDoc,
+    previewSrcDoc,
     frameHeight,
     iframeRef,
     dragging,

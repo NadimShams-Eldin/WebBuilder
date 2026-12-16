@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { resolveCanvasFrameRole, type CanvasFrameRole } from './canvasFrameRole.ts'
 import type { CanvasMessage } from './useCanvasMeasurement'
 
 /**
@@ -8,6 +9,7 @@ import type { CanvasMessage } from './useCanvasMeasurement'
  */
 export function useCanvasMessages({
   iframeRef,
+  previewRef,
   preview,
   zoom,
   pageRootId,
@@ -18,6 +20,7 @@ export function useCanvasMessages({
   onModifier,
 }: {
   iframeRef: React.RefObject<HTMLIFrameElement | null>
+  previewRef: React.RefObject<HTMLIFrameElement | null>
   preview: boolean
   zoom: number
   pageRootId: string | undefined
@@ -29,9 +32,17 @@ export function useCanvasMessages({
 }) {
   useEffect(() => {
     const onMessage = (event: MessageEvent<CanvasMessage>) => {
-      if (event.source !== iframeRef.current?.contentWindow) return
+      const role = resolveCanvasFrameRole(
+        event.source,
+        iframeRef.current?.contentWindow ?? null,
+        previewRef.current?.contentWindow ?? null,
+        preview,
+      )
+      if (!role) return
       if (event.data?.source !== 'qitma-canvas') return
       if (event.data.type === 'navigate' && event.data.pageId) {
+        const expectedRole: CanvasFrameRole = preview ? 'preview' : 'editor'
+        if (role !== expectedRole) return
         onNavigate(event.data.pageId)
         return
       }
@@ -65,6 +76,7 @@ export function useCanvasMessages({
     zoom,
     pageRootId,
     iframeRef,
+    previewRef,
     onSelect,
     onHover,
     onNavigate,

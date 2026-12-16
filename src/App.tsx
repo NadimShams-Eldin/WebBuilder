@@ -54,7 +54,7 @@ export default function App() {
           ) : (
             <PanelCollapseStrip panel="right" />
           )}
-          <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             {preview ? null : <PageTabs />}
             <CanvasArea />
             {preview ? null : <Timeline />}

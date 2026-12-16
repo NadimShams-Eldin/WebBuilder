@@ -10,7 +10,7 @@ import { test, expect, type Page } from '@playwright/test'
 const STORAGE_KEY = 'qitma-project'
 const storedProject = (page: Page) => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)
 
-const canvas = (page: Page) => page.frameLocator('iframe')
+const canvas = (page: Page) => page.frameLocator('iframe:visible')
 
 /** The computed paddings of every button in the canvas document. Returns null
  *  when the frame is mid-rebuild (its execution context was destroyed), so a
@@ -114,7 +114,7 @@ async function seedTwoButtons(page: Page) {
     )
   })
   await page.reload()
-  await expect(page.locator('iframe').first()).toBeVisible()
+  await expect(page.locator('iframe:visible')).toBeVisible()
 }
 
 /** The style of a seeded node as persisted (any page), or null when missing. */
@@ -296,14 +296,14 @@ test('the canvas device widths follow the design screens', async ({ page }) => {
   await page.getByRole('button', { name: 'لوحي' }).click()
   await page.getByRole('button', { name: 'هاتف' }).click()
   // the default screen scale drives the phone canvas: 640px, not 390
-  await expect(page.locator('iframe').first()).toHaveAttribute('data-width', '640')
+  await expect(page.locator('iframe:visible')).toHaveAttribute('data-width', '640')
 
   // a custom step applies to the canvas while the device stays phone
   await page.getByRole('button', { name: 'الرموز التصميمية' }).click()
   await page.getByRole('combobox', { name: 'خطوة الشاشة' }).selectOption('sm')
   await page.getByRole('textbox', { name: 'قيمة الشاشة' }).fill('20rem')
   await page.getByRole('button', { name: 'تعديل' }).last().click()
-  await expect(page.locator('iframe').first()).toHaveAttribute('data-width', '320')
+  await expect(page.locator('iframe:visible')).toHaveAttribute('data-width', '320')
 })
 
 test('a font family chip writes the stack and raises the signal', async ({ page }) => {

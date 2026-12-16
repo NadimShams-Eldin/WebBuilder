@@ -109,7 +109,7 @@ try {
   // the shell renders its root, and the canvas document boots: a project is
   // seeded, so the canvas shows the page's node
   await page.waitForSelector('#root', { timeout: 15_000 })
-  const frame = page.frameLocator('iframe')
+  const frame = page.frameLocator('iframe:visible')
   await frame.locator('[data-qid="t1"]').waitFor({ timeout: 15_000 })
 
   // the canvas's <style> rules applied: the node keeps the padding the project

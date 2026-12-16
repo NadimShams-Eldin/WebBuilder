@@ -72,7 +72,7 @@ async function seedProject(page: Page) {
     )
   }, children)
   await page.reload()
-  await page.frameLocator('iframe').locator('[data-qid="p0_0"]').first().click()
+  await page.frameLocator('iframe:visible').locator('[data-qid="p0_0"]').first().click()
   await expect(page.locator('textarea').first()).toBeVisible()
 }
 
@@ -111,7 +111,7 @@ test('typing three characters rebuilds the canvas document at most twice', async
 
   // the document always catches up after the debounce window closes
   await page.waitForTimeout(900)
-  const canvasText = await page.frameLocator('iframe').locator('[data-qid="p0_0"]').textContent()
+  const canvasText = await page.frameLocator('iframe:visible').locator('[data-qid="p0_0"]').textContent()
   expect(canvasText).toContain('abc')
   await page.evaluate(() => window.__canvasObserver?.disconnect())
 })
@@ -123,7 +123,7 @@ test('a single edit still reaches the canvas immediately', async ({ page }) => {
   await field.press('z')
 
   // leading edge: no debounce wait for a lone edit
-  await expect(page.frameLocator('iframe').locator('[data-qid="p0_0"]')).toContainText('z', {
+  await expect(page.frameLocator('iframe:visible').locator('[data-qid="p0_0"]')).toContainText('z', {
     timeout: 2000,
   })
 })
