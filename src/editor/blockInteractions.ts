@@ -254,7 +254,7 @@ export const CAROUSEL_SCRIPT_BODY = `(function () {
       }
       // no template: the localized text ("الشريحة 1 من 2") — swap the numbers
       status.textContent = status.textContent.replace(
-        /\d+(\s*\S+\s*)\d+/,
+        /d+(s*S+s*)d+/,
         String(next + 1) + '$1' + total,
       )
     }
