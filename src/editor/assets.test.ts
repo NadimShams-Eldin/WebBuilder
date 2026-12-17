@@ -12,12 +12,29 @@ import {
   filterAssets,
   insertAssetImage,
   isAllowedAssetType,
+  isSafeAsset,
   removeAssetFromProject,
   renameAssetInProject,
   replaceAssetInProject,
   resolveMediaSrc,
   uniqueAssetName,
 } from './assets.ts'
+
+const HOSTILE_SVG =
+  '<svg xmlns:svg="http://www.w3.org/2000/svg"><svg:script>alert(1)</svg:script></svg>'
+
+function createUtf16SvgDataUrl(markup: string, byteOrder: 'LE' | 'BE'): string {
+  const bytes = new Uint8Array(2 + markup.length * 2)
+  bytes[0] = byteOrder === 'LE' ? 0xff : 0xfe
+  bytes[1] = byteOrder === 'LE' ? 0xfe : 0xff
+  for (let index = 0; index < markup.length; index += 1) {
+    const code = markup.charCodeAt(index)
+    const offset = 2 + index * 2
+    bytes[offset] = byteOrder === 'LE' ? code & 0xff : code >> 8
+    bytes[offset + 1] = byteOrder === 'LE' ? code >> 8 : code & 0xff
+  }
+  return `data:image/svg+xml;base64,${Buffer.from(bytes).toString('base64')}`
+}
 
 function withLogo() {
   const project = addAssetToProject(createProject(), {
@@ -99,6 +116,48 @@ describe('asset types', () => {
     assert.equal(isAllowedAssetType('font/woff2'), true)
     assert.equal(isAllowedAssetType('font/woff'), true)
     assert.equal(isAllowedAssetType('application/font-woff'), false)
+  })
+})
+
+describe('SVG script elements', () => {
+  it('should reject an SVG script element when its local name is script', () => {
+    const cases = [
+      '<script>alert(1)</script>',
+      '<svg:script xmlns:svg="http://www.w3.org/2000/svg">alert(1)</svg:script>',
+      '<x:script>alert(1)</x:script>',
+      '<SCRIPT>alert(1)</SCRIPT>',
+    ]
+
+    for (const markup of cases) {
+      const src = `data:image/svg+xml,${encodeURIComponent(markup)}`
+      assert.equal(isSafeAsset('image/svg+xml', src), false)
+    }
+  })
+
+  it('should accept SVG content when its local name is not script', () => {
+    const cases = [
+      '<svg><rect width="10" height="10" /></svg>',
+      '<svg><text>hello</text></svg>',
+      '<x:scripture>hello</x:scripture>',
+      '<x:script-widget xmlns:x="urn:test">hello</x:script-widget>',
+    ]
+
+    for (const markup of cases) {
+      const src = `data:image/svg+xml,${encodeURIComponent(markup)}`
+      assert.equal(isSafeAsset('image/svg+xml', src), true)
+    }
+  })
+
+  it('should reject an SVG script element when its bytes are UTF-16LE with a BOM', () => {
+    const src = createUtf16SvgDataUrl(HOSTILE_SVG, 'LE')
+
+    assert.equal(isSafeAsset('image/svg+xml', src), false)
+  })
+
+  it('should reject an SVG script element when its bytes are UTF-16BE with a BOM', () => {
+    const src = createUtf16SvgDataUrl(HOSTILE_SVG, 'BE')
+
+    assert.equal(isSafeAsset('image/svg+xml', src), false)
   })
 })
 

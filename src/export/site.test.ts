@@ -9,6 +9,15 @@ import { buildSite, decodeDataUrl, needsSiteScript, siteZipName } from './site.t
 const PNG_DATA =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 
+function createUtf16LeSvgDataUrl(markup: string): string {
+  const bytes = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(markup, 'utf16le')])
+  return `data:image/svg+xml;base64,${bytes.toString('base64')}`
+}
+
+const HOSTILE_UTF16_SVG = createUtf16LeSvgDataUrl(
+  '<svg xmlns:svg="http://www.w3.org/2000/svg"><svg:script>alert(6)</svg:script></svg>',
+)
+
 describe('carousel script gate', () => {
   function projectWithCarousel() {
     const project = createProject('معرض')
@@ -165,6 +174,22 @@ describe('buildSite', () => {
             'data:image/svg+xml,' + encodeURIComponent('<svg><rect width="10" height="10"/></svg>'),
         },
         { id: 'a4', name: 'ok.png', mimeType: 'image/png', src: PNG_DATA },
+        {
+          id: 'a5',
+          name: 'evil-ns.svg',
+          mimeType: 'image/svg+xml',
+          src:
+            'data:image/svg+xml,' +
+            encodeURIComponent(
+              '<svg:script xmlns:svg="http://www.w3.org/2000/svg">alert(5)</svg:script>',
+            ),
+        },
+        {
+          id: 'a6',
+          name: 'evil-utf16-le.svg',
+          mimeType: 'image/svg+xml',
+          src: HOSTILE_UTF16_SVG,
+        },
       ],
       components: [],
     })
@@ -186,7 +211,26 @@ describe('buildSite', () => {
         mimeType: 'text/html',
         src: 'data:text/html,<script>alert(2)</script>',
       },
+      {
+        id: 'a5',
+        name: 'evil-ns.svg',
+        mimeType: 'image/svg+xml',
+        src:
+          'data:image/svg+xml,' +
+          encodeURIComponent(
+            '<svg:script xmlns:svg="http://www.w3.org/2000/svg">alert(5)</svg:script>',
+          ),
+      },
+      {
+        id: 'a6',
+        name: 'evil-utf16-le.svg',
+        mimeType: 'image/svg+xml',
+        src: HOSTILE_UTF16_SVG,
+      },
     ]
+    const hostileImage = createNode('image', 'hostile-svg')
+    hostileImage.props = { src: 'asset:a6', alt: 'أصل معادٍ' }
+    hostile.pages[0].root.children = [hostileImage]
     const files = buildSite(hostile)
     const assetPaths = files
       .filter((file) => file.path.startsWith('assets/'))
@@ -194,6 +238,8 @@ describe('buildSite', () => {
     assert.deepEqual(assetPaths, [])
     const html = String(files.find((file) => file.path === 'index.html')?.content)
     assert.equal(html.includes('assets/'), false)
+    assert.equal(html.includes('assets/evil-ns.svg'), false)
+    assert.equal(html.includes('assets/evil-utf16-le.svg'), false)
   })
 
   it('adds script.js only when a page uses scroll animation', () => {
