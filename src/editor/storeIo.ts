@@ -30,9 +30,9 @@ export function createIoActions(deps: IoDeps) {
         selectedId: null,
         lastInsertError: null,
         dropPreview: null,
+        projectTrusted: false,
       })
       syncDesignFromProject(parsed.project)
-      set({ projectTrusted: false })
       return true
     },
 

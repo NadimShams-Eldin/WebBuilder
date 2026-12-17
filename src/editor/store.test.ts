@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { beforeEach, describe, it } from 'node:test'
 import { createProject } from './createProject.ts'
 import { createNode } from './createNode.ts'
+import { PROJECT_STORAGE_KEY } from './persist.ts'
 import { useEditorStore } from './store.ts'
 import type { EditorState } from './store.ts'
 import { findNode } from './tree.ts'
@@ -211,10 +212,40 @@ describe('editor store: trust boundary', () => {
     assert.equal(store().projectTrusted, true)
   })
 
+  it('should persist an imported project as untrusted when the import is committed', () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+    const values = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        values.set(key, value)
+      },
+    }
+
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: storage,
+    })
+
+    try {
+      reset()
+      assert.equal(store().importProjectJson(JSON.stringify(createProject('مشروع مستورد'))), true)
+      assert.equal(store().projectTrusted, false)
+
+      const persisted = storage.getItem(PROJECT_STORAGE_KEY)
+      assert.ok(persisted)
+      assert.equal((JSON.parse(persisted) as { trusted?: boolean }).trusted, false)
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'localStorage', original)
+      else Reflect.deleteProperty(globalThis, 'localStorage')
+    }
+  })
+
   it('reports an import error without touching the project', () => {
     const before = store().project
     assert.equal(store().importProjectJson('{'), false)
     assert.equal(store().project, before)
+    assert.equal(store().projectTrusted, true)
     assert.ok(store().lastInsertError)
   })
 })
