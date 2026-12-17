@@ -44,8 +44,9 @@ Closed with tests (unit + browser) — do not reintroduce:
 - Autosave failures surface in the status bar with an export action (A2); publishing never deletes an existing site to make room (E10).
 - `npm audit` reports 0 high vulnerabilities (A3).
 - Production image sends nosniff, Referrer-Policy, Permissions-Policy, `X-Frame-Options SAMEORIGIN` and a CSP (B4); `script-src` is hash-pinned with no `'unsafe-inline'` (hashes generated from the renderer's own scripts), and `style-src` keeps `'unsafe-inline'` for the shell's dynamic inline styles — the remaining item, deferred by the owner on 2026-12-12 (see `tasks/BACKLOG.md` Future Work #3).
-
-Still open (Future Work in `tasks/BACKLOG.md`): moving the canvas `contentDocument` evidence measurement is done; async/event-handler errors are not yet caught by the boundary (D3 covers render errors only).
+- Import/export reject an SVG element whose local name is `script`, with or without a namespace prefix. This is not a complete SVG sanitizer, and `readFileAsAsset()` does not call the guard (W1).
+- Import sets and persists `projectTrusted: false` atomically on the first write (W2).
+- Error boundaries surface render, async, and event-handler failures (D3: `4002ca5`, `96c9b76`).
 
 ## Do / Don't
 

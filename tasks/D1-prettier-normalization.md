@@ -1,13 +1,14 @@
 # Task D1: توحيد تنسيق Prettier وLF
 
-| Field            | Value                             |
-| ---------------- | --------------------------------- |
-| **ID**           | `D1`                              |
-| **Status**       | `[ ]`                             |
-| **Priority**     | Low                               |
-| **Size**         | M (mechanical)                    |
-| **Dependencies** | A1–A3, B1–B4, C1–C4               |
-| **Branch**       | `chore/d1-prettier-normalization` |
+| Field            | Value                                                                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ID**           | `D1`                                                                                                                                                                      |
+| **Status**       | `[x]`                                                                                                                                                                     |
+| **Evidence**     | Commit: `94c85f2` normalized HEAD; the current mixed working tree has three out-of-scope formatting exceptions. Current verification: `docs/PROJECT_REVIEW-2026-12-12.md` |
+| **Priority**     | Low                                                                                                                                                                       |
+| **Size**         | M (mechanical)                                                                                                                                                            |
+| **Dependencies** | A1–A3, B1–B4, C1–C4                                                                                                                                                       |
+| **Branch**       | `chore/d1-prettier-normalization`                                                                                                                                         |
 
 **Goal:**
 إنهاء فوضى CRLF/التنسيق: إضافة `endOfLine: "lf"` و`.gitattributes` و`.prettierignore`، ثم تنسيق المستودع كاملًا مرة واحدة، وإضافة بوابة `format:check` في CI حتى لا يعود الاختلاف.

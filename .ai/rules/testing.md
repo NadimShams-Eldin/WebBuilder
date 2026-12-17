@@ -6,15 +6,15 @@
 - **Assertions:** `node:assert/strict`
 - **Type stripping:** `--experimental-strip-types` (requires Node 22.6+; the project targets Node 22.12+)
 - **Command:** `npm test`
-- **Coverage:** `node --experimental-strip-types --experimental-test-coverage --test src/editor/*.test.ts src/export/*.test.ts`
+- **Coverage:** `npm run test:coverage`
 
 ## Test Categories
 
-| Category  | Location                                       | Naming          | Speed   | Dependencies                         |
-| --------- | ---------------------------------------------- | --------------- | ------- | ------------------------------------ |
-| Unit      | `src/editor/*.test.ts`, `src/export/*.test.ts` | `*.test.ts`     | < 100ms | Pure functions, fake storage objects |
-| Component | Not established                                | —               | —       | No DOM test runner configured        |
-| E2E       | Not established (task C1 adds Playwright)      | `e2e/*.spec.ts` | < 30s   | Full app + browser                   |
+| Category  | Location                                       | Naming          | Speed                         | Dependencies                         |
+| --------- | ---------------------------------------------- | --------------- | ----------------------------- | ------------------------------------ |
+| Unit      | `src/editor/*.test.ts`, `src/export/*.test.ts` | `*.test.ts`     | < 100ms                       | Pure functions, fake storage objects |
+| Component | Not established                                | —               | —                             | No DOM test runner configured        |
+| E2E       | Established: `npm run test:e2e`                | `e2e/*.spec.ts` | 4.0 min (121 tests, 1 worker) | Full app + browser                   |
 
 ## Required Tests by Task Type
 
@@ -28,10 +28,10 @@
 
 ## Coverage
 
-- **Baseline:** 94.73% lines / 79.82% branches / 93.42% functions for tested logic modules.
+- **Baseline:** 97.24% lines / 85.11% branches / 94.73% functions (548/548 unit tests, 2026-12-13).
 - **No-decrease rule:** every PR must maintain or increase coverage.
 - **New code target:** ≥ 90% line coverage for new pure modules.
-- **Not covered today:** all React components, the Zustand store (`src/editor/store.ts`), and browser flows. Task C1 adds an E2E smoke path; do not claim UI coverage before it exists.
+- **Coverage boundary:** React components lack a DOM runner; the store has targeted unit tests; browser flows use Playwright.
 - Coverage gate: `npm run test:coverage` enforces 90% lines / 75% branches / 90% functions and is the command CI runs (B2).
 
 ## Test Quality Rules

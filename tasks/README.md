@@ -74,10 +74,10 @@ Follow the task's Testing Requirements. Test quality rules:
 
 ```bash
 npm run format:check       # after D1; before that use npx prettier --check on changed files
-npm run lint               # zero warnings
+npm run lint               # zero new warnings; six inherited warnings remain
 npx tsc -b                 # zero errors (includes tests after B1)
 npm run build              # must pass
-npm test                   # 194+ unit tests
+npm test                   # 548 unit tests
 npm run test:coverage      # after B2; no decrease
 npm run test:e2e           # after C1
 npm audit                  # 0 high/critical
@@ -158,7 +158,7 @@ Change the task status from `[ ]` to `[x]` in `tasks/BACKLOG.md`.
 ### Exceptions
 
 - **D1 (Prettier normalization):** the only approved task with a mechanical diff larger than 8 files. Hand-edited files are limited to `.prettierrc.json`, `.prettierignore`, `.gitattributes`, `package.json`, `.github/workflows/ci.yml`, and the three `.ai/rules/` files listed in its Scope; everything else is `prettier --write` output. Review with `git diff -w`.
-- **D2 (deprecated components):** documents `AppHeader`, `PageSwitcher`, and `ProjectIO` but does **not** delete them. Deletion needs explicit owner approval.
+- **D2 (deprecated components):** documented `AppHeader`, `PageSwitcher`, and `ProjectIO`; deletion was subsequently completed in `b2247e2` after explicit owner approval.
 
 ---
 

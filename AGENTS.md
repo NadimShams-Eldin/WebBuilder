@@ -40,13 +40,13 @@ Read the relevant rule files before changing code.
 Before every commit, run all quality checks. Key limits:
 
 - Max function length: 120 lines (zero functions are over — the last four, `DesignPanel`, `renderHtml`'s switch, `LayerRow` and `createProjectActions`, split in E9)
-- Max file length: 700 lines (largest: render.ts, 607)
+- Max file length: 700 lines (largest: `src/editor/projectJson.test.ts`, 694)
 - Max nesting: 4 levels
 - Max parameters: 4
-- Coverage must not decrease (current: 96.18% lines / 81.59% branches / 93.70% functions)
-- Zero linter warnings; `strict` TypeScript is on and type-checks tests too (B1)
+- Coverage must not decrease (current: 97.24% lines / 85.11% branches / 94.73% functions)
+- No new linter warnings (6 inherited warnings remain); `strict` TypeScript is on and type-checks tests too (B1)
 
-**Security:** treat imported projects and `#q=` share links as untrusted. Sanitize CSS values and URL schemes, cap payload sizes, and never grant `allow-same-origin` to a sandbox running untrusted project content — the share viewer runs without it; the editor canvas keeps it only for `contentDocument` evidence measurement (Future Work).
+**Security:** treat imported projects and `#q=` share links as untrusted. Sanitize CSS values and URL schemes, cap payload sizes, and never grant `allow-same-origin` to a sandbox running untrusted project content. Both editor and share canvases use `sandbox="allow-scripts"` without `allow-same-origin`; the editor uses the measured postMessage bridge. Import/export reject SVG elements whose local name is `script` (with or without namespace prefix), and imports set and persist `projectTrusted:false` atomically on the first write.
 
 ## Tasks
 

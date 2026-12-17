@@ -22,14 +22,14 @@ All coding conventions are in `.ai/rules/`. Read these files before making chang
 
 ## Quick Reference
 
-| Action | Command |
-| --- | --- |
-| Build | `npm run build` |
-| Test | `npm test` |
-| Lint | `npm run lint` |
-| Format | `npx prettier --check "src/**/*.{ts,tsx,css}"` |
-| Type check | `npx tsc -b` |
-| Coverage | `node --experimental-strip-types --experimental-test-coverage --test src/editor/*.test.ts src/export/*.test.ts` |
+| Action     | Command                                        |
+| ---------- | ---------------------------------------------- |
+| Build      | `npm run build`                                |
+| Test       | `npm test`                                     |
+| Lint       | `npm run lint`                                 |
+| Format     | `npx prettier --check "src/**/*.{ts,tsx,css}"` |
+| Type check | `npx tsc -b`                                   |
+| Coverage   | `npm run test:coverage`                        |
 
 ## Quality Limits
 
@@ -37,8 +37,8 @@ All coding conventions are in `.ai/rules/`. Read these files before making chang
 - Max file length: 700 lines
 - Max nesting: 4 levels
 - Max parameters: 4
-- Coverage must not decrease (baseline 94.73% lines)
-- Zero linter warnings
+- Coverage must not decrease (baseline 97.24% lines)
+- No new linter warnings; 6 inherited warnings remain
 
 ## Security
 

@@ -64,10 +64,10 @@ if (isSafeHref) {
 
 ## Coverage Policy
 
-- **Baseline:** 94.73% lines / 79.82% branches / 93.42% functions (logic modules only).
+- **Baseline:** 97.24% lines / 85.11% branches / 94.73% functions (548/548 unit tests, 2026-12-13).
 - **No-decrease rule:** every PR.
 - **New code target:** ≥ 90% lines.
-- UI components and `src/editor/store.ts` are currently untested; E2E is task C1.
+- React components lack a DOM runner; the store has targeted unit tests; browser flows use Playwright.
 
 ## Documentation Requirements
 
@@ -77,27 +77,26 @@ if (isSafeHref) {
 
 ## Hotspot Tracking
 
-| File                           | Issue                                                  | Lines | Target Task            |
-| ------------------------------ | ------------------------------------------------------ | ----- | ---------------------- |
-| `src/editor/store.ts`          | Composes eight action slices; creator callback 289 ln  | 289   | Done (E9)              |
-| `src/editor/i18n.ts`           | Dictionaries moved to `locales/ar.ts`, `locales/en.ts` | 14    | Done (E9)              |
-| `src/editor/demoProject.ts`    | Builders moved to `demoSections.ts`                    | 46    | Done (E9)              |
-| `src/components/LeftPanel.tsx` | Split into Tabs / Body / Fields                        | 45    | Done (E9)              |
-| `src/components/Canvas.tsx`    | Measurement moved to `useCanvasMeasurement`            | 95    | Done (E9)              |
-| `src/editor/storeNodes.ts`     | `createNodeActions` split by block responsibility      | 213   | Done (E9)              |
-| `src/editor/projectJson.ts`    | Untrusted JSON boundary; branch coverage 57.78%        | 253   | A1, B1                 |
-| `src/editor/persist.ts`        | Quota handling is silent; branch coverage 42.86%       | 68    | A2                     |
-| `src/editor/render.ts`         | Largest file (blocks split into renderBlocks.ts)       | 607   | Under the limit; watch |
+| File                           | Issue                                                                | Lines | Target Task            |
+| ------------------------------ | -------------------------------------------------------------------- | ----- | ---------------------- |
+| `src/editor/store.ts`          | Composes eight action slices; creator callback 117 non-comment lines | 314   | Done (E9)              |
+| `src/editor/i18n.ts`           | Dictionaries moved to `locales/ar.ts`, `locales/en.ts`               | 12    | Done (E9)              |
+| `src/editor/demoProject.ts`    | Builders moved to `demoSections.ts`                                  | 47    | Done (E9)              |
+| `src/components/LeftPanel.tsx` | Split into Tabs / Body / Fields                                      | 45    | Done (E9)              |
+| `src/components/Canvas.tsx`    | Measurement moved to `useCanvasMeasurement`                          | 133   | Done (E9)              |
+| `src/editor/storeNodes.ts`     | `createNodeActions` split by block responsibility                    | 260   | Done (E9)              |
+| `src/editor/projectJson.ts`    | Untrusted JSON boundary                                              | 456   | A1, B1                 |
+| `src/editor/persist.ts`        | Persistence and quota handling                                       | 96    | A2                     |
+| `src/editor/render.ts`         | Generated HTML/CSS/JS generator; under the limit                     | 572   | Under the limit; watch |
 
-No function in `src/` exceeds the 120-line limit, and no file exceeds 700
-lines (E9 closed it 2026-12-12, measured). Test files count toward the 700
-limit: the render and projectJson suites split into four and three files.
+No function in `src/` exceeds the 120-line limit. The largest source/test file is
+`src/editor/projectJson.test.ts` at 694 lines; every file remains under 700.
 
 ## Do / Don't
 
-| Do                                        | Don't                                             |
-| ----------------------------------------- | ------------------------------------------------- |
-| Keep new functions under 120 lines        | Add another branch to the 663-line store callback |
-| Extract pure helpers from components      | Put business rules inside JSX                     |
-| Measure coverage before and after         | Claim UI coverage from logic tests                |
-| Update the hotspot table when you fix one | Leave stale targets                               |
+| Do                                        | Don't                                                         |
+| ----------------------------------------- | ------------------------------------------------------------- |
+| Keep new functions under 120 lines        | Add another branch to the 117-non-comment-line store callback |
+| Extract pure helpers from components      | Put business rules inside JSX                                 |
+| Measure coverage before and after         | Claim UI coverage from logic tests                            |
+| Update the hotspot table when you fix one | Leave stale targets                                           |

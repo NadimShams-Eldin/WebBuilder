@@ -1,13 +1,14 @@
 # Task C2: فصل حزمة المحرّر عن حزمة العارض
 
-| Field            | Value                          |
-| ---------------- | ------------------------------ |
-| **ID**           | `C2`                           |
-| **Status**       | `[ ]`                          |
-| **Priority**     | Medium                         |
-| **Size**         | S                              |
-| **Dependencies** | A1, C1                         |
-| **Branch**       | `refactor/c2-lazy-site-viewer` |
+| Field            | Value                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| **ID**           | `C2`                                                                                                |
+| **Status**       | `[x]`                                                                                               |
+| **Evidence**     | Commits: `18717ca`, `281acff`, `bb253be`; current verification: `docs/PROJECT_REVIEW-2026-12-12.md` |
+| **Priority**     | Medium                                                                                              |
+| **Size**         | S                                                                                                   |
+| **Dependencies** | A1, C1                                                                                              |
+| **Branch**       | `refactor/c2-lazy-site-viewer`                                                                      |
 
 **Goal:**
 منع زائر رابط المشاركة من تحميل المحرّر كاملًا، ومنع المحرّر من تحميل كود العارض. يُحقَّق ذلك بتحويل `App` و`SiteViewer` إلى تحميل كسول في `main.tsx`، مع إبقاء نقطة الدخول صغيرة.

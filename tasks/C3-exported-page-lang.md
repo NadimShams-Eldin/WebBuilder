@@ -1,13 +1,14 @@
 # Task C3: لغة الصفحة المصدَّرة
 
-| Field            | Value                       |
-| ---------------- | --------------------------- |
-| **ID**           | `C3`                        |
-| **Status**       | `[ ]`                       |
-| **Priority**     | Medium                      |
-| **Size**         | S                           |
-| **Dependencies** | A1                          |
-| **Branch**       | `fix/c3-exported-page-lang` |
+| Field            | Value                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| **ID**           | `C3`                                                                                     |
+| **Status**       | `[x]`                                                                                    |
+| **Evidence**     | Commits: `842c696`, `9ff2061`; current verification: `docs/PROJECT_REVIEW-2026-12-12.md` |
+| **Priority**     | Medium                                                                                   |
+| **Size**         | S                                                                                        |
+| **Dependencies** | A1                                                                                       |
+| **Branch**       | `fix/c3-exported-page-lang`                                                              |
 
 **Goal:**
 إزالة `lang="ar"` الثابت من كل صفحة مصدَّرة أو معروضة. يجب أن تحمل الصفحة `lang` المطابق لاتجاه المشروع (`rtl` → `ar`، `ltr` → `en`) بدل لغة واجهة المحرّر أو قيمة ثابتة.

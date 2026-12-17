@@ -1,13 +1,14 @@
 # Task A2: حفظ آمن عند نفاد مساحة التخزين
 
-| Field            | Value                      |
-| ---------------- | -------------------------- |
-| **ID**           | `A2`                       |
-| **Status**       | `[ ]`                      |
-| **Priority**     | Critical                   |
-| **Size**         | M                          |
-| **Dependencies** | None                       |
-| **Branch**       | `hotfix/a2-autosave-quota` |
+| Field            | Value                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| **ID**           | `A2`                                                                                     |
+| **Status**       | `[x]`                                                                                    |
+| **Evidence**     | Commits: `2fbbd30`, `7af7e52`; current verification: `docs/PROJECT_REVIEW-2026-12-12.md` |
+| **Priority**     | Critical                                                                                 |
+| **Size**         | M                                                                                        |
+| **Dependencies** | None                                                                                     |
+| **Branch**       | `hotfix/a2-autosave-quota`                                                               |
 
 **Goal:**
 منع فقدان العمل الصامت عندما يتجاوز المشروع حصة `localStorage`؛ يجب أن يعرف المستخدم أن الحفظ فشل، وأن يرى تحذيرًا مبكرًا قبل الوصول إلى الحد، مع إمكانية تصدير نسخة آمنة.
