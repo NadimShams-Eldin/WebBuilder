@@ -226,6 +226,35 @@ export function removeKeyframe(
   return normalizeKeyframes(next, effect)
 }
 
+export const KEYFRAME_FINE_STEP = 0.01
+export const KEYFRAME_COARSE_STEP = 0.05
+
+export type KeyframeMove = { kind: 'step'; delta: number } | { kind: 'start' } | { kind: 'end' }
+
+/** The keyboard move of a keyframe slider: the arrows nudge by one percent
+ *  (five with Shift), PageUp and PageDown by five, Home and End jump to the
+ *  ends of the clip. */
+export function keyframeMove(key: string, shift: boolean): KeyframeMove | null {
+  const step = shift ? KEYFRAME_COARSE_STEP : KEYFRAME_FINE_STEP
+  if (key === 'ArrowRight' || key === 'ArrowUp') return { kind: 'step', delta: step }
+  if (key === 'ArrowLeft' || key === 'ArrowDown') return { kind: 'step', delta: -step }
+  if (key === 'PageUp') return { kind: 'step', delta: KEYFRAME_COARSE_STEP }
+  if (key === 'PageDown') return { kind: 'step', delta: -KEYFRAME_COARSE_STEP }
+  if (key === 'Home') return { kind: 'start' }
+  if (key === 'End') return { kind: 'end' }
+  return null
+}
+
+/** The keyframes after a slider moved one keyframe by delta units. */
+export function nudgeKeyframe(
+  keyframes: AnimationKeyframe[],
+  effect: AnimationEffect,
+  at: number,
+  delta: number,
+): AnimationKeyframe[] {
+  return moveKeyframe(keyframes, effect, at, clampUnit(at + delta))
+}
+
 export function patchTrackTiming(
   animation: NodeAnimation,
   patch: { delay?: number; duration?: number },

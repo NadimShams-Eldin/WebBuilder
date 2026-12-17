@@ -1,8 +1,16 @@
-import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import {
+  Fragment,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { useI18n } from '../editor/useI18n.ts'
 import {
   addKeyframe,
+  keyframeMove,
   moveKeyframe,
+  nudgeKeyframe,
   pxToSeconds,
   removeKeyframe,
   secondsToPx,
@@ -10,99 +18,165 @@ import {
 } from '../editor/timeline.ts'
 import type { AnimationKeyframe } from '../editor/types.ts'
 
-function TrackRow({
+/** The keyboard step of a keyframe is a decision of the timeline model, the
+ *  component only applies it. */
+function TrackLane({
+  top,
+  selected,
+  label,
+  onSelect,
+}: {
+  top: number
+  selected: boolean
+  label: string
+  onSelect: () => void
+}) {
+  return (
+    <div
+      className="absolute h-7 focus-visible:outline-2 focus-visible:outline-blue-500"
+      style={{ top, left: 0, right: 0 }}
+      role="button"
+      tabIndex={0}
+      aria-label={label}
+      aria-pressed={selected}
+      onClick={onSelect}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return
+        event.preventDefault()
+        onSelect()
+      }}
+    />
+  )
+}
+
+/** The visible track: the mouse drags it to change the timing and a double
+ *  click adds a keyframe on it. */
+function TrackBar({
   track,
   top,
+  left,
+  width,
   selected,
   onSelect,
   onTiming,
   onKeyframes,
-  t,
 }: {
   track: TimelineTrack
   top: number
+  left: number
+  width: number
   selected: boolean
   onSelect: () => void
   onTiming: (delay: number, duration: number) => void
   onKeyframes: (frames: AnimationKeyframe[]) => void
+}) {
+  return (
+    <div
+      className={`absolute h-5 rounded-sm ${
+        selected ? 'bg-blue-500' : 'bg-blue-300 dark:bg-blue-700'
+      }`}
+      data-guide="track-bar"
+      style={{ top, left, width }}
+      onPointerDown={(event) => {
+        event.stopPropagation()
+        onSelect()
+        const startX = event.clientX
+        const origin = track.start
+        const move = (moveEvent: PointerEvent) => {
+          const delta = pxToSeconds(moveEvent.clientX - startX)
+          onTiming(Math.max(0, origin + delta), track.animation.duration)
+        }
+        const up = () => {
+          window.removeEventListener('pointermove', move)
+          window.removeEventListener('pointerup', up)
+        }
+        window.addEventListener('pointermove', move)
+        window.addEventListener('pointerup', up)
+      }}
+      onDoubleClick={(event) => {
+        event.stopPropagation()
+        const at = Math.min(1, Math.max(0, event.nativeEvent.offsetX / Math.max(width, 1)))
+        onKeyframes(addKeyframe(track.keyframes, track.animation.effect, at))
+      }}
+    />
+  )
+}
+
+/** One keyframe, a slider the keyboard can move. It sits next to the track
+ *  instead of inside it, so the track stays a plain button. */
+function KeyframeSlider({
+  track,
+  frame,
+  top,
+  left,
+  barLeft,
+  barWidth,
+  containerRef,
+  onKeyframes,
+  t,
+}: {
+  track: TimelineTrack
+  frame: AnimationKeyframe
+  top: number
+  left: number
+  barLeft: number
+  barWidth: number
+  containerRef: RefObject<HTMLDivElement | null>
+  onKeyframes: (frames: AnimationKeyframe[]) => void
   t: (key: string) => string
 }) {
-  const left = secondsToPx(track.start)
-  const width = Math.max(8, secondsToPx(track.end - track.start))
-
+  const percent = Math.round(frame.at * 100)
   return (
-    <div className="absolute h-7" style={{ top, left: 0, right: 0 }} onClick={onSelect}>
-      <div
-        className={`absolute top-1 h-5 rounded-sm ${
-          selected ? 'bg-blue-500' : 'bg-blue-300 dark:bg-blue-700'
-        }`}
-        data-guide="track-bar"
-        style={{ left, width }}
-        onPointerDown={(event) => {
-          event.stopPropagation()
-          onSelect()
-          const startX = event.clientX
-          const origin = track.start
-          const move = (moveEvent: PointerEvent) => {
-            const delta = pxToSeconds(moveEvent.clientX - startX)
-            onTiming(Math.max(0, origin + delta), track.animation.duration)
-          }
-          const up = () => {
-            window.removeEventListener('pointermove', move)
-            window.removeEventListener('pointerup', up)
-          }
-          window.addEventListener('pointermove', move)
-          window.addEventListener('pointerup', up)
-        }}
-        onDoubleClick={(event) => {
-          event.stopPropagation()
-          const at = Math.min(1, Math.max(0, event.nativeEvent.offsetX / Math.max(width, 1)))
-          onKeyframes(addKeyframe(track.keyframes, track.animation.effect, at))
-        }}
-      >
-        {track.keyframes.map((frame) => (
-          <button
-            key={frame.at}
-            type="button"
-            title={
-              frame.at === 0 || frame.at === 1
-                ? `${Math.round(frame.at * 100)}%`
-                : t('tl.removeKeyframe')
-            }
-            className="absolute top-0.5 h-4 w-1.5 -translate-x-1/2 rounded-sm bg-white shadow-sm"
-            style={{ left: `${frame.at * 100}%` }}
-            data-guide="keyframe"
-            role="slider"
-            aria-label={t('tl.keyframe')}
-            aria-valuenow={Math.round(frame.at * 100)}
-            tabIndex={0}
-            onPointerDown={(event) => {
-              event.stopPropagation()
-              const bar = (event.currentTarget.parentElement as HTMLElement).getBoundingClientRect()
-              let frames = track.keyframes
-              let currentAt = frame.at
-              const move = (moveEvent: PointerEvent) => {
-                const at = Math.min(1, Math.max(0, (moveEvent.clientX - bar.left) / bar.width))
-                frames = moveKeyframe(frames, track.animation.effect, currentAt, at)
-                currentAt = at
-                onKeyframes(frames)
-              }
-              const up = () => {
-                window.removeEventListener('pointermove', move)
-                window.removeEventListener('pointerup', up)
-              }
-              window.addEventListener('pointermove', move)
-              window.addEventListener('pointerup', up)
-            }}
-            onDoubleClick={(event) => {
-              event.stopPropagation()
-              if (frame.at === 0 || frame.at === 1) return
-              onKeyframes(removeKeyframe(track.keyframes, track.animation.effect, frame.at))
-            }}
-          />
-        ))}
-      </div>
-    </div>
+    <button
+      type="button"
+      title={
+        frame.at === 0 || frame.at === 1 ? `${Math.round(frame.at * 100)}%` : t('tl.removeKeyframe')
+      }
+      className="absolute h-4 w-1.5 -translate-x-1/2 rounded-sm bg-white shadow-sm"
+      style={{ top, left }}
+      data-guide="keyframe"
+      role="slider"
+      aria-label={t('tl.keyframe')}
+      aria-valuenow={percent}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuetext={`${percent}%`}
+      tabIndex={0}
+      onKeyDown={(event) => {
+        const move = keyframeMove(event.key, event.shiftKey)
+        if (!move) return
+        event.preventDefault()
+        const target = move.kind === 'step' ? frame.at + move.delta : move.kind === 'start' ? 0 : 1
+        onKeyframes(
+          nudgeKeyframe(track.keyframes, track.animation.effect, frame.at, target - frame.at),
+        )
+      }}
+      onPointerDown={(event) => {
+        event.stopPropagation()
+        const container = containerRef.current
+        if (!container) return
+        const barOrigin = container.getBoundingClientRect().left + barLeft
+        let frames = track.keyframes
+        let currentAt = frame.at
+        const move = (moveEvent: PointerEvent) => {
+          const at = Math.min(1, Math.max(0, (moveEvent.clientX - barOrigin) / barWidth))
+          frames = moveKeyframe(frames, track.animation.effect, currentAt, at)
+          currentAt = at
+          onKeyframes(frames)
+        }
+        const up = () => {
+          window.removeEventListener('pointermove', move)
+          window.removeEventListener('pointerup', up)
+        }
+        window.addEventListener('pointermove', move)
+        window.addEventListener('pointerup', up)
+      }}
+      onDoubleClick={(event) => {
+        event.stopPropagation()
+        if (frame.at === 0 || frame.at === 1) return
+        onKeyframes(removeKeyframe(track.keyframes, track.animation.effect, frame.at))
+      }}
+    />
   )
 }
 
@@ -132,6 +206,7 @@ export function TimelineTracks({
 }) {
   const { t } = useI18n()
   const rulerRef = useRef<HTMLDivElement>(null)
+  const lanesRef = useRef<HTMLDivElement>(null)
 
   if (tracks.length === 0) {
     return (
@@ -180,19 +255,45 @@ export function TimelineTracks({
             </span>
           ))}
         </div>
-        <div className="relative" style={{ width, minHeight: tracks.length * 28 }}>
-          {tracks.map((track, index) => (
-            <TrackRow
-              key={track.id}
-              top={index * 28}
-              track={track}
-              selected={selectedId === track.id}
-              onSelect={() => onSelect(track.id)}
-              onTiming={(delay, durationValue) => onTiming(track, delay, durationValue)}
-              onKeyframes={(keyframes) => onKeyframes(track, keyframes)}
-              t={t}
-            />
-          ))}
+        <div ref={lanesRef} className="relative" style={{ width, minHeight: tracks.length * 28 }}>
+          {tracks.map((track, index) => {
+            const barLeft = secondsToPx(track.start)
+            const barWidth = Math.max(8, secondsToPx(track.end - track.start))
+            return (
+              <Fragment key={track.id}>
+                <TrackLane
+                  top={index * 28}
+                  selected={selectedId === track.id}
+                  label={`${t('tl.track')}: ${track.name}`}
+                  onSelect={() => onSelect(track.id)}
+                />
+                <TrackBar
+                  track={track}
+                  top={index * 28 + 4}
+                  left={barLeft}
+                  width={barWidth}
+                  selected={selectedId === track.id}
+                  onSelect={() => onSelect(track.id)}
+                  onTiming={(delay, durationValue) => onTiming(track, delay, durationValue)}
+                  onKeyframes={(keyframes) => onKeyframes(track, keyframes)}
+                />
+                {track.keyframes.map((frame, frameIndex) => (
+                  <KeyframeSlider
+                    key={`${track.id}:${frameIndex}`}
+                    track={track}
+                    frame={frame}
+                    top={index * 28 + 6}
+                    left={barLeft + frame.at * barWidth}
+                    barLeft={barLeft}
+                    barWidth={barWidth}
+                    containerRef={lanesRef}
+                    onKeyframes={(keyframes) => onKeyframes(track, keyframes)}
+                    t={t}
+                  />
+                ))}
+              </Fragment>
+            )
+          })}
           <div
             className="pointer-events-none absolute inset-y-0 z-20 w-px bg-red-500"
             style={{ left: secondsToPx(playhead) }}

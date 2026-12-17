@@ -265,6 +265,7 @@ export const ar: Record<string, string> = {
   'tl.open': 'الخط الزمني',
   'tl.seconds': 'ث',
   'tl.keyframe': 'مفتاح حركة',
+  'tl.track': 'المسار',
   'target.self': 'نفس النافذة',
   'target.blank': 'نافذة جديدة',
   'button.button': 'زر',

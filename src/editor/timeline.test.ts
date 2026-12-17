@@ -8,7 +8,9 @@ import {
   collectTimelineTracks,
   createDefaultAnimation,
   interpolateKeyframes,
+  keyframeMove,
   moveKeyframe,
+  nudgeKeyframe,
   patchTrackTiming,
   pxToSeconds,
   removeKeyframe,
@@ -103,6 +105,46 @@ describe('keyframes', () => {
   it('converts seconds and pixels both ways', () => {
     assert.equal(secondsToPx(1), 120)
     assert.equal(pxToSeconds(240), 2)
+  })
+})
+
+describe('keyframe keyboard', () => {
+  it('maps the keys to a move', () => {
+    assert.deepEqual(keyframeMove('ArrowRight', false), { kind: 'step', delta: 0.01 })
+    assert.deepEqual(keyframeMove('ArrowLeft', false), { kind: 'step', delta: -0.01 })
+    assert.deepEqual(keyframeMove('ArrowUp', false), { kind: 'step', delta: 0.01 })
+    assert.deepEqual(keyframeMove('ArrowDown', false), { kind: 'step', delta: -0.01 })
+    assert.deepEqual(keyframeMove('ArrowRight', true), { kind: 'step', delta: 0.05 })
+    assert.deepEqual(keyframeMove('PageUp', false), { kind: 'step', delta: 0.05 })
+    assert.deepEqual(keyframeMove('PageDown', false), { kind: 'step', delta: -0.05 })
+    assert.deepEqual(keyframeMove('Home', false), { kind: 'start' })
+    assert.deepEqual(keyframeMove('End', false), { kind: 'end' })
+    assert.equal(keyframeMove('a', false), null)
+    assert.equal(keyframeMove('Tab', false), null)
+  })
+
+  it('nudges a keyframe inside the clip', () => {
+    const frames = [
+      { at: 0, opacity: 0 },
+      { at: 0.5, opacity: 0.5 },
+      { at: 1, opacity: 1 },
+    ]
+    const moved = nudgeKeyframe(frames, 'fade', 0.5, 0.01)
+    assert.ok(moved.some((frame) => Math.abs(frame.at - 0.51) < 0.001))
+    const clamped = nudgeKeyframe(frames, 'fade', 0.99, 0.05)
+    assert.ok(clamped.every((frame) => frame.at <= 1 && frame.at >= 0))
+  })
+
+  it('keeps the pose of the frame it moves', () => {
+    const frames = [
+      { at: 0, opacity: 0 },
+      { at: 0.5, opacity: 0.25, x: 4 },
+      { at: 1, opacity: 1 },
+    ]
+    const moved = nudgeKeyframe(frames, 'fade', 0.5, 0.05)
+    const frame = moved.find((item) => Math.abs(item.at - 0.55) < 0.001)
+    assert.equal(frame?.opacity, 0.25)
+    assert.equal(frame?.x, 4)
   })
 })
 
