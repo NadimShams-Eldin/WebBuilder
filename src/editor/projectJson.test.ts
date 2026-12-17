@@ -31,7 +31,12 @@ describe('project json', () => {
     assert.equal(parsed.ok, true)
     if (!parsed.ok) return
     const root = parsed.project.pages[0].root
-    const ids = [parsed.project.id, parsed.project.pages[0].id, root.id, ...root.children.map((c) => c.id)]
+    const ids = [
+      parsed.project.id,
+      parsed.project.pages[0].id,
+      root.id,
+      ...root.children.map((c) => c.id),
+    ]
     assert.equal(new Set(ids).size, ids.length, 'every id in the project is unique')
   })
 

@@ -160,7 +160,9 @@ test('dragging a track resizes it in the store and in the document', async ({ pa
   const grid = canvas(page).locator('[data-qid="g0"]').first()
   const gridBox = await grid.boundingBox()
   if (!gridBox) throw new Error('grid frame box missing')
-  await grid.click({ position: { x: Math.floor(gridBox.width / 2), y: Math.floor(gridBox.height / 2) } })
+  await grid.click({
+    position: { x: Math.floor(gridBox.width / 2), y: Math.floor(gridBox.height / 2) },
+  })
 
   const stored = () =>
     page.evaluate(() => {
