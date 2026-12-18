@@ -6,7 +6,7 @@
 - **Assertions:** `node:assert/strict`
 - **Type stripping:** `--experimental-strip-types` (requires Node 22.6+; the project targets Node 22.12+)
 - **Command:** `npm test`
-- **Coverage:** `npm run test:coverage`
+- **Coverage:** `npm run test:coverage` (Stage 4 floors: 97.24% lines / 85.13% branches / 94.73% functions)
 
 ## Test Categories
 
@@ -28,11 +28,11 @@
 
 ## Coverage
 
-- **Baseline:** 97.24% lines / 85.11% branches / 94.73% functions (548/548 unit tests, 2026-12-13).
+- **Baseline:** 97.59% lines / 85.15% branches / 95.23% functions (571/571 unit tests, 2026-12-14).
 - **No-decrease rule:** every PR must maintain or increase coverage.
 - **New code target:** ≥ 90% line coverage for new pure modules.
 - **Coverage boundary:** React components lack a DOM runner; the store has targeted unit tests; browser flows use Playwright.
-- Coverage gate: `npm run test:coverage` enforces 90% lines / 75% branches / 90% functions and is the command CI runs (B2).
+- Coverage gate: `npm run test:coverage` enforces 97.24% lines / 85.13% branches / 94.73% functions and is the command CI runs (B2).
 
 ## Test Quality Rules
 

@@ -4,16 +4,16 @@
 
 ## Quick Reference
 
-| Action     | Command                                                                  |
-| ---------- | ------------------------------------------------------------------------ |
-| Dev        | `npm run dev`                                                            |
-| Build      | `npm run build`                                                          |
-| Test       | `npm test`                                                               |
-| Coverage   | `npm run test:coverage` (gates 90% lines / 75% branches / 90% functions) |
-| E2E        | `npm run test:e2e` (Playwright)                                          |
-| Lint       | `npm run lint`                                                           |
-| Format     | `npx prettier --check .`                                                 |
-| Type check | `npx tsc -b` (strict, tests included)                                    |
+| Action     | Command                                                                           |
+| ---------- | --------------------------------------------------------------------------------- |
+| Dev        | `npm run dev`                                                                     |
+| Build      | `npm run build`                                                                   |
+| Test       | `npm test`                                                                        |
+| Coverage   | `npm run test:coverage` (gates 97.24% lines / 85.13% branches / 94.73% functions) |
+| E2E        | `npm run test:e2e` (Playwright, 121 tests)                                        |
+| Lint       | `npm run lint` (zero warnings)                                                    |
+| Format     | `npm run format:check` (global Prettier, includes `.cursor/rules/*.mdc`)          |
+| Type check | `npx tsc -b` (strict, tests included)                                             |
 
 Requires Node 22.12+.
 
@@ -39,14 +39,14 @@ Read the relevant rule files before changing code.
 
 Before every commit, run all quality checks. Key limits:
 
-- Max function length: 120 lines (zero functions are over — the last four, `DesignPanel`, `renderHtml`'s switch, `LayerRow` and `createProjectActions`, split in E9)
-- Max file length: 700 lines (largest: `src/editor/projectJson.test.ts`, 694)
+- Max function length: 120 lines (zero functions are over — `storeAssets.test.ts` split in Task 11 fix)
+- Max file length: 700 lines (largest: `src/editor/projectJson.test.ts`, 699)
 - Max nesting: 4 levels
 - Max parameters: 4
-- Coverage must not decrease (current: 97.24% lines / 85.11% branches / 94.73% functions)
-- No new linter warnings (6 inherited warnings remain); `strict` TypeScript is on and type-checks tests too (B1)
+- Coverage must not decrease (current: 97.59% lines / 85.15% branches / 95.23% functions, 571 unit tests)
+- Zero total lint warnings; `strict` TypeScript is on and type-checks tests too
 
-**Security:** treat imported projects and `#q=` share links as untrusted. Sanitize CSS values and URL schemes, cap payload sizes, and never grant `allow-same-origin` to a sandbox running untrusted project content. Both editor and share canvases use `sandbox="allow-scripts"` without `allow-same-origin`; the editor uses the measured postMessage bridge. Import/export reject SVG elements whose local name is `script` (with or without namespace prefix), and imports set and persist `projectTrusted:false` atomically on the first write.
+**Security:** treat imported projects and `#q=` share links as untrusted. Sanitize CSS values and URL schemes, cap payload sizes, and never grant `allow-same-origin` to a sandbox running untrusted project content. Both editor and share canvases use `sandbox="allow-scripts"` without `allow-same-origin`; both communicate through the measured `postMessage` bridge. Import, export, and local upload use the same bounded `isSafeAsset()` gate, which rejects scripted-element and event-handler shapes including UTF-8/UTF-16 BOM forms; this is not a complete SVG/XML sanitizer. A rejected local upload preserves previous asset bytes and name. Persisted trust requires `trustVersion === 1`; legacy/unknown sessions retain content but fail closed. Local project/demo trust is persisted atomically with the first write, while imports remain untrusted.
 
 ## Tasks
 

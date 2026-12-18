@@ -64,7 +64,7 @@ if (isSafeHref) {
 
 ## Coverage Policy
 
-- **Baseline:** 97.24% lines / 85.11% branches / 94.73% functions (548/548 unit tests, 2026-12-13).
+- **Baseline:** 97.59% lines / 85.15% branches / 95.23% functions (571/571 unit tests, 2026-12-14).
 - **No-decrease rule:** every PR.
 - **New code target:** ≥ 90% lines.
 - React components lack a DOM runner; the store has targeted unit tests; browser flows use Playwright.
@@ -90,7 +90,7 @@ if (isSafeHref) {
 | `src/editor/render.ts`         | Generated HTML/CSS/JS generator; under the limit                     | 572   | Under the limit; watch |
 
 No function in `src/` exceeds the 120-line limit. The largest source/test file is
-`src/editor/projectJson.test.ts` at 694 lines; every file remains under 700.
+`src/editor/projectJson.test.ts` at 699 lines; every file remains under 700.
 
 ## Do / Don't
 

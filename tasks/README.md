@@ -77,10 +77,10 @@ npm run format:check       # after D1; before that use npx prettier --check on c
 npm run lint               # zero new warnings; six inherited warnings remain
 npx tsc -b                 # zero errors (includes tests after B1)
 npm run build              # must pass
-npm test                   # 548 unit tests
-npm run test:coverage      # after B2; no decrease
-npm run test:e2e           # after C1
-npm audit                  # 0 high/critical
+npm test                   # 571 unit tests
+npm run test:coverage      # after B2; no decrease (floors: 97.24/85.13/94.73)
+npm run test:e2e           # after C1 (121 tests)
+npm audit --omit=dev       # 0 vulnerabilities (release acceptance gate)
 ```
 
 **All applicable checks must pass before committing.** Do not skip a check because it is slow; if a check does not exist yet, note the task that adds it.
@@ -88,7 +88,7 @@ npm audit                  # 0 high/critical
 ### Step 6 — Commit
 
 ```bash
-git add -A
+git add <changed-paths>
 git commit -m "fix(a1): sanitize css values and isolate share viewer
 
 Task A1 from tasks/BACKLOG.md"
@@ -159,6 +159,7 @@ Change the task status from `[ ]` to `[x]` in `tasks/BACKLOG.md`.
 
 - **D1 (Prettier normalization):** the only approved task with a mechanical diff larger than 8 files. Hand-edited files are limited to `.prettierrc.json`, `.prettierignore`, `.gitattributes`, `package.json`, `.github/workflows/ci.yml`, and the three `.ai/rules/` files listed in its Scope; everything else is `prettier --write` output. Review with `git diff -w`.
 - **D2 (deprecated components):** documented `AppHeader`, `PageSwitcher`, and `ProjectIO`; deletion was subsequently completed in `b2247e2` after explicit owner approval.
+- **S4 (Release readiness and trust contracts):** Stage 4 implementation and governance; final acceptance is Task 16; does not claim report, PR, remote jobs, or clean checkout have passed.
 
 ---
 

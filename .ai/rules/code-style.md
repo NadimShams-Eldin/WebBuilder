@@ -4,8 +4,8 @@
 
 - **Formatter:** Prettier 3.9
 - **Config:** `.prettierrc.json` — no semicolons, single quotes, print width 100, trailing commas
-- **Format:** `npx prettier --write "src/**/*.{ts,tsx,css}"` (targeted files during a task)
-- **Check:** `npx prettier --check "src/**/*.{ts,tsx,css}"` (global gate after task D1)
+- **Format:** `npm run format:check` (targeted files during a task)
+- **Check:** `npm run format:check` (global gate; also checks `.cursor/rules/*.mdc` with the Markdown parser)
 - Format only the files you change. Do not reformat unrelated files in a feature PR.
 - Use LF line endings. `.gitattributes` normalizes repository text to LF, and Prettier enforces `endOfLine: "lf"`.
 

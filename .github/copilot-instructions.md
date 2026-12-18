@@ -12,7 +12,7 @@ Coding conventions are in `.ai/rules/`. Read these files before changing code:
 
 ## Critical Rules
 
-- Run `npx prettier --write` on changed files before committing.
+- Run `npm run format:check` on changed files before committing.
 - Zero linter warnings (`npm run lint`).
 - All new pure logic needs tests; coverage must not decrease.
 - Max function length 120 lines; max file length 700 lines.
@@ -23,13 +23,13 @@ Coding conventions are in `.ai/rules/`. Read these files before changing code:
 
 ## Commands
 
-| Action     | Command                                                                                                         |
-| ---------- | --------------------------------------------------------------------------------------------------------------- |
-| Dev        | `npm run dev`                                                                                                   |
-| Build      | `npm run build`                                                                                                 |
-| Test       | `npm test`                                                                                                      |
-| Lint       | `npm run lint`                                                                                                  |
-| Type check | `npx tsc -b`                                                                                                    |
-| Coverage   | `node --experimental-strip-types --experimental-test-coverage --test src/editor/*.test.ts src/export/*.test.ts` |
+| Action     | Command                                                             |
+| ---------- | ------------------------------------------------------------------- |
+| Dev        | `npm run dev`                                                       |
+| Build      | `npm run build`                                                     |
+| Test       | `npm test`                                                          |
+| Lint       | `npm run lint`                                                      |
+| Type check | `npx tsc -b`                                                        |
+| Coverage   | `npm run test:coverage` (floors: 97.24/85.13/94.73, 571 unit tests) |
 
 Tasks: `tasks/BACKLOG.md`.
