@@ -66,7 +66,10 @@ async function seedCarousel(page: Page, interval?: number) {
         assets: [],
         components: [],
       }
-      localStorage.setItem(key, JSON.stringify({ project, activePageId: 'p1', trusted: true }))
+      localStorage.setItem(
+        key,
+        JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
+      )
     },
     { key: STORAGE_KEY, seconds: interval },
   )

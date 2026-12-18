@@ -2,6 +2,7 @@ import { PROJECT_JSON_VERSION, sanitizeProject } from './projectJson.ts'
 import type { Project } from './types.ts'
 
 export const PROJECT_STORAGE_KEY = 'qitma-project'
+export const TRUST_SESSION_VERSION = 1
 
 export type SaveResult = { ok: true } | { ok: false; error: 'quota' | 'unavailable' | 'unknown' }
 
@@ -19,6 +20,7 @@ export function serializeSession(session: PersistedSession): string {
     project: { ...session.project, version: PROJECT_JSON_VERSION },
     activePageId: session.activePageId,
     trusted: session.trusted === true,
+    trustVersion: TRUST_SESSION_VERSION,
   })
 }
 
@@ -29,6 +31,7 @@ export function parsePersistedSession(raw: string | null): PersistedSession | nu
       project?: unknown
       activePageId?: unknown
       trusted?: unknown
+      trustVersion?: unknown
     }
     const project = sanitizeProject(parsed.project ?? parsed)
     if (!project) return null
@@ -37,7 +40,11 @@ export function parsePersistedSession(raw: string | null): PersistedSession | nu
       project.pages.some((page) => page.id === parsed.activePageId)
         ? parsed.activePageId
         : (project.pages[0]?.id ?? null)
-    return { project, activePageId, trusted: parsed.trusted === true }
+    return {
+      project,
+      activePageId,
+      trusted: parsed.trusted === true && parsed.trustVersion === TRUST_SESSION_VERSION,
+    }
   } catch {
     return null
   }

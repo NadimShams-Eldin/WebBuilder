@@ -85,7 +85,10 @@ try {
     ([key, session]) => {
       window.localStorage.setItem(key, session)
     },
-    ['qitma-project', JSON.stringify({ project, activePageId: 'p1', trusted: true })],
+    [
+      'qitma-project',
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
+    ],
   )
 
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })

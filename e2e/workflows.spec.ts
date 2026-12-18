@@ -46,7 +46,7 @@ async function seedProject(page: Page, name: string) {
     }
     localStorage.setItem(
       'qitma-project',
-      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
     )
   }, name)
 }
@@ -206,7 +206,7 @@ test('a row dragged from the outline onto the canvas moves in the tree', async (
     }
     localStorage.setItem(
       'qitma-project',
-      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
     )
   })
   await page.reload()
@@ -314,7 +314,7 @@ test('a row dropped over a canvas node lands beside it, not at the root end', as
     }
     localStorage.setItem(
       'qitma-project',
-      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
     )
   })
   await page.reload()
@@ -414,7 +414,7 @@ test('an rtl layout with an English project keeps its own language', async ({ pa
     }
     localStorage.setItem(
       'qitma-project',
-      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
     )
   })
   await page.reload()
