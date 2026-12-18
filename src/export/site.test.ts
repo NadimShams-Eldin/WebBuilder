@@ -18,6 +18,10 @@ const HOSTILE_UTF16_SVG = createUtf16LeSvgDataUrl(
   '<svg xmlns:svg="http://www.w3.org/2000/svg"><svg:script>alert(6)</svg:script></svg>',
 )
 
+const HOSTILE_NAMESPACE_SVG =
+  'data:image/svg+xml,' +
+  encodeURIComponent('<svg:script xmlns:svg="http://www.w3.org/2000/svg">alert(5)</svg:script>')
+
 describe('carousel script gate', () => {
   function projectWithCarousel() {
     const project = createProject('معرض')
@@ -178,11 +182,7 @@ describe('buildSite', () => {
           id: 'a5',
           name: 'evil-ns.svg',
           mimeType: 'image/svg+xml',
-          src:
-            'data:image/svg+xml,' +
-            encodeURIComponent(
-              '<svg:script xmlns:svg="http://www.w3.org/2000/svg">alert(5)</svg:script>',
-            ),
+          src: HOSTILE_NAMESPACE_SVG,
         },
         {
           id: 'a6',
@@ -215,11 +215,7 @@ describe('buildSite', () => {
         id: 'a5',
         name: 'evil-ns.svg',
         mimeType: 'image/svg+xml',
-        src:
-          'data:image/svg+xml,' +
-          encodeURIComponent(
-            '<svg:script xmlns:svg="http://www.w3.org/2000/svg">alert(5)</svg:script>',
-          ),
+        src: HOSTILE_NAMESPACE_SVG,
       },
       {
         id: 'a6',
