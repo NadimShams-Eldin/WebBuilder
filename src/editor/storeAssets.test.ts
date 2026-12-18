@@ -60,7 +60,23 @@ function reset(patch: Partial<EditorState> = {}): void {
   })
 }
 
-describe('store assets: upload safety gate', () => {
+function seedWithAsset(): void {
+  const project = useEditorStore.getState().project
+  const seeded = {
+    ...project,
+    assets: [
+      {
+        id: 'a1',
+        name: 'logo.png',
+        mimeType: 'image/png',
+        src: 'data:image/png;base64,xx',
+      },
+    ],
+  }
+  useEditorStore.setState({ project: seeded })
+}
+
+describe('store assets: hostile upload rejection', () => {
   let restoreReader: (() => void) | null = null
 
   afterEach(() => {
@@ -94,19 +110,7 @@ describe('store assets: upload safety gate', () => {
       src: 'data:image/svg+xml,<svg><script>alert(1)</script></svg>',
     })
     reset()
-    const project = useEditorStore.getState().project
-    const seeded = {
-      ...project,
-      assets: [
-        {
-          id: 'a1',
-          name: 'logo.png',
-          mimeType: 'image/png',
-          src: 'data:image/png;base64,xx',
-        },
-      ],
-    }
-    useEditorStore.setState({ project: seeded })
+    seedWithAsset()
 
     const before = useEditorStore.getState().project
 
@@ -122,6 +126,17 @@ describe('store assets: upload safety gate', () => {
     assert.equal(after.assets[0].src, 'data:image/png;base64,xx')
     assert.equal(after.assets[0].mimeType, 'image/png')
     assert.equal(useEditorStore.getState().lastInsertError, 'The file contains unsafe content')
+  })
+})
+
+describe('store assets: successful upload', () => {
+  let restoreReader: (() => void) | null = null
+
+  afterEach(() => {
+    if (restoreReader) {
+      restoreReader()
+      restoreReader = null
+    }
   })
 
   it('should add a benign asset and persist it', async () => {
@@ -149,19 +164,7 @@ describe('store assets: upload safety gate', () => {
 
   it('should remove an asset and unbind its usages', async () => {
     reset()
-    const project = useEditorStore.getState().project
-    const seeded = {
-      ...project,
-      assets: [
-        {
-          id: 'a1',
-          name: 'logo.png',
-          mimeType: 'image/png',
-          src: 'data:image/png;base64,xx',
-        },
-      ],
-    }
-    useEditorStore.setState({ project: seeded })
+    seedWithAsset()
 
     const result = useEditorStore.getState().removeAsset('a1')
 
@@ -177,19 +180,7 @@ describe('store assets: upload safety gate', () => {
       src: 'data:image/png;base64,BB==',
     })
     reset()
-    const project = useEditorStore.getState().project
-    const seeded = {
-      ...project,
-      assets: [
-        {
-          id: 'a1',
-          name: 'logo.png',
-          mimeType: 'image/png',
-          src: 'data:image/png;base64,xx',
-        },
-      ],
-    }
-    useEditorStore.setState({ project: seeded })
+    seedWithAsset()
 
     const result = await useEditorStore
       .getState()
