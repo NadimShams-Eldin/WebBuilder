@@ -121,6 +121,7 @@ export const ar: Record<string, string> = {
   'error.asset.too-large': 'الملف أكبر من الحد المسموح',
   'error.asset.unsupported-type': 'نوع الملف غير مدعوم',
   'error.asset.read-failed': 'تعذّر قراءة الملف',
+  'error.asset.unsafe-content': 'محتوى الملف غير آمن',
   'project.export': 'تصدير JSON',
   'adobe.importDesign': 'استيراد تصميم',
   'adobe.tooBig': 'ملف التصميم أكبر من الحدّ المسموح',

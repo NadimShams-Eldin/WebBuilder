@@ -123,6 +123,7 @@ export const en: Record<string, string> = {
   'error.asset.too-large': 'File is larger than allowed',
   'error.asset.unsupported-type': 'Unsupported file type',
   'error.asset.read-failed': 'Could not read the file',
+  'error.asset.unsafe-content': 'The file contains unsafe content',
   'project.export': 'Export JSON',
   'adobe.importDesign': 'Import design',
   'adobe.tooBig': 'The design file is larger than the allowed limit',

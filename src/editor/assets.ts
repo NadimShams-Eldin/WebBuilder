@@ -59,7 +59,7 @@ export const ALLOWED_ASSET_TYPES = [
   'font/woff',
 ] as const
 
-export type AssetError = 'too-large' | 'unsupported-type' | 'read-failed'
+export type AssetError = 'too-large' | 'unsupported-type' | 'read-failed' | 'unsafe-content'
 
 export function isAssetHref(value: string | undefined): boolean {
   return Boolean(value?.startsWith(ASSET_PREFIX))
@@ -264,6 +264,10 @@ export function readFileAsAsset(
       const src = typeof reader.result === 'string' ? reader.result : ''
       if (!src) {
         resolve({ ok: false, error: 'read-failed' })
+        return
+      }
+      if (!isSafeAsset(file.type, src)) {
+        resolve({ ok: false, error: 'unsafe-content' })
         return
       }
       resolve({
