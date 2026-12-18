@@ -82,14 +82,14 @@ async function seedCanvas(page: Page) {
     }
     localStorage.setItem(
       'qitma-project',
-      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
     )
   })
   await page.reload()
-  await expect(page.locator('iframe').first()).toBeVisible()
+  await expect(page.locator('iframe:visible')).toBeVisible()
 }
 
-const canvas = (page: Page) => page.frameLocator('iframe')
+const canvas = (page: Page) => page.frameLocator('iframe:visible')
 
 test('selecting a node draws the selection, its box model and its parent', async ({ page }) => {
   await seedCanvas(page)
@@ -106,7 +106,12 @@ test('selecting a node draws the selection, its box model and its parent', async
 test('a grid container draws dividers, lines and rulers', async ({ page }) => {
   await seedCanvas(page)
   await page.getByRole('button', { name: 'شبكة الأدلة' }).first().click()
-  await canvas(page).locator('[data-qid="g0"]').first().click()
+  // click the 10px column gap between the two cells: it belongs to the grid,
+  // not to either text cell, so the grid is what gets selected
+  const grid = canvas(page).locator('[data-qid="g0"]').first()
+  const box = await grid.boundingBox()
+  if (!box) throw new Error('grid frame box missing')
+  await grid.click({ position: { x: Math.floor(box.width / 2), y: Math.floor(box.height / 2) } })
 
   await expect(page.locator('[data-guide="grid-divider"]').first()).toBeVisible()
   await expect(page.locator('[data-guide="grid-col"]').first()).toBeVisible()
@@ -150,7 +155,14 @@ test('alt plus hovering another node draws the px readout', async ({ page }) => 
 test('dragging a track resizes it in the store and in the document', async ({ page }) => {
   await seedCanvas(page)
   await page.getByRole('button', { name: 'شبكة الأدلة' }).first().click()
-  await canvas(page).locator('[data-qid="g0"]').first().click()
+  // click the 10px column gap between the two cells: it belongs to the grid,
+  // not to either text cell, so the grid is what gets selected
+  const grid = canvas(page).locator('[data-qid="g0"]').first()
+  const gridBox = await grid.boundingBox()
+  if (!gridBox) throw new Error('grid frame box missing')
+  await grid.click({
+    position: { x: Math.floor(gridBox.width / 2), y: Math.floor(gridBox.height / 2) },
+  })
 
   const stored = () =>
     page.evaluate(() => {
@@ -172,6 +184,7 @@ test('dragging a track resizes it in the store and in the document', async ({ pa
 
   const before = await stored()
   const divider = page.locator('[data-guide="grid-divider"]').first()
+  await divider.scrollIntoViewIfNeeded()
   const box = await divider.boundingBox()
   if (!box) throw new Error('no divider to drag')
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)

@@ -185,7 +185,7 @@ export function LayerTree({ root, selectedId, dropPreview, onSelect }: LayerTree
       ) : null}
 
       {searching && visibleIds && visibleIds.size === 0 ? (
-        <p className="text-xs text-neutral-400">{t('outline.noMatch')}</p>
+        <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('outline.noMatch')}</p>
       ) : (
         <LayerRow
           node={root}

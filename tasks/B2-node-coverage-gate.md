@@ -1,13 +1,14 @@
 # Task B2: مواءمة Node وبوابة التغطية
 
-| Field            | Value                        |
-| ---------------- | ---------------------------- |
-| **ID**           | `B2`                         |
-| **Status**       | `[ ]`                        |
-| **Priority**     | High                         |
-| **Size**         | M                            |
-| **Dependencies** | None                         |
-| **Branch**       | `feat/b2-node-coverage-gate` |
+| Field            | Value                                                                        |
+| ---------------- | ---------------------------------------------------------------------------- |
+| **ID**           | `B2`                                                                         |
+| **Status**       | `[x]`                                                                        |
+| **Evidence**     | Commit: `c8e1c81`; current verification: `docs/PROJECT_REVIEW-2026-12-12.md` |
+| **Priority**     | High                                                                         |
+| **Size**         | M                                                                            |
+| **Dependencies** | None                                                                         |
+| **Branch**       | `feat/b2-node-coverage-gate`                                                 |
 
 **Goal:**
 إزالة التعارض بين `engines.node >=20` وبين ما تتطلبه الاختبارات وVite فعليًا، وتحويل التغطية من رقم يُقاس يدويًا إلى بوابة CI تفشل عند الانخفاض، مع توثيق الحد الأدنى الصحيح في كل مكان.

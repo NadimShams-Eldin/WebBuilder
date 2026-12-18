@@ -51,6 +51,7 @@ export function useCanvasMeasurement({
   page,
   selectedId,
   preview,
+  previewRef,
   zoom,
   device,
   dropPreview,
@@ -62,6 +63,7 @@ export function useCanvasMeasurement({
   page: { root: Node } | null | undefined
   selectedId: string | null
   preview: boolean
+  previewRef: React.RefObject<HTMLIFrameElement | null>
   zoom: number
   device: 'desktop' | 'tablet' | 'phone'
   dropPreview: DropIntent | null
@@ -92,6 +94,7 @@ export function useCanvasMeasurement({
   useCanvasMessages({
     iframeRef,
     preview,
+    previewRef,
     zoom,
     pageRootId: page?.root.id,
     onSelect,

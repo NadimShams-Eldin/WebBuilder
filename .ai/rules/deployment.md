@@ -13,8 +13,9 @@
 - **Platform:** GitHub Actions
 - **Config:** `.github/workflows/ci.yml`
 - **Node:** 22 (project requires 22.12+)
-- **Stages:** `npm ci` → `npm run test:coverage` → `npm run lint` → `npx tsc -b` → `npm run build` → `npm audit --omit=dev` → `npx playwright install --with-deps chromium` → `npm run test:e2e`
-- Format gate (`npx prettier --check .`) joins CI with D1.
+- **Stages:** `npm ci → npm run csp:check → npm run format:check → npm run test:coverage → npm run lint → npx tsc -b → npm run build → npm audit --omit=dev → npx playwright install --with-deps chromium → npm run test:e2e`
+- Format gate (`npm run format:check`) joins CI with D1 and covers `.cursor/rules/*.mdc` with the Markdown parser.
+- The workflow also has mandatory `image` and `policy` jobs; Docker is optional locally.
 
 ## Containerization
 

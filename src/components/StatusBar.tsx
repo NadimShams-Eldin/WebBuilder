@@ -74,7 +74,7 @@ export function StatusBar() {
       <span className="font-medium text-neutral-600 dark:text-neutral-300">
         {t('status.ready')}
       </span>
-      <span className="text-neutral-300 dark:text-neutral-600">|</span>
+      <span className="text-neutral-500 dark:text-neutral-400">|</span>
       <span className="truncate">
         {t('status.selected')}:{' '}
         {node

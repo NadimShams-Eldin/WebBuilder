@@ -62,7 +62,7 @@ docker/                    # nginx config used by the production image
   - What is the bundle-size impact?
   - Is the license compatible?
   - How many transitive dependencies does it add?
-- Run `npm audit` before releases; do not merge known high/critical vulnerabilities.
+- Run `npm audit --omit=dev` before releases; this is the release acceptance gate. A full `npm audit` may be recorded as supplemental evidence only.
 
 ## Do / Don't
 

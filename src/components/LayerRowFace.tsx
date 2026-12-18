@@ -66,7 +66,7 @@ export function RowFace({
       {view.hasChildren ? (
         <button
           type="button"
-          className="flex h-5 w-5 shrink-0 items-center justify-center text-neutral-400"
+          className="flex h-5 w-5 shrink-0 items-center justify-center text-neutral-500 dark:text-neutral-400"
           onClick={(event) => {
             event.stopPropagation()
             onToggle(node.id)

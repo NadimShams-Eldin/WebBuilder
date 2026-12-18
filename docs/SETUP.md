@@ -72,7 +72,7 @@ npm run dev
 
 ## 4. Linux
 
-1. ثبّت Node 20+ (مثال Debian/Ubuntu):
+1. ثبّت Node 22.12+ (مثال Debian/Ubuntu):
 
 ```bash
 sudo apt-get update

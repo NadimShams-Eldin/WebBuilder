@@ -1,13 +1,14 @@
 # Task A3: ترقية Vite وإغلاق ثغرة audit
 
-| Field            | Value                  |
-| ---------------- | ---------------------- |
-| **ID**           | `A3`                   |
-| **Status**       | `[ ]`                  |
-| **Priority**     | Critical               |
-| **Size**         | S                      |
-| **Dependencies** | None                   |
-| **Branch**       | `hotfix/a3-vite-audit` |
+| Field            | Value                                                                        |
+| ---------------- | ---------------------------------------------------------------------------- |
+| **ID**           | `A3`                                                                         |
+| **Status**       | `[x]`                                                                        |
+| **Evidence**     | Commit: `70c4792`; current verification: `docs/PROJECT_REVIEW-2026-12-12.md` |
+| **Priority**     | Critical                                                                     |
+| **Size**         | S                                                                            |
+| **Dependencies** | None                                                                         |
+| **Branch**       | `hotfix/a3-vite-audit`                                                       |
 
 **Goal:**
 إغلاق الثغرة الأمنية العالية الوحيدة في `npm audit` عبر ترقية Vite إلى إصدار مُصلَّح، مع إثبات أن الاختبارات والبناء لم تتأثر.

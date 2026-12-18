@@ -1,13 +1,14 @@
 # Task D3: حاجز أخطاء للواجهة
 
-| Field            | Value                     |
-| ---------------- | ------------------------- |
-| **ID**           | `D3`                      |
-| **Status**       | `[ ]`                     |
-| **Priority**     | Low                       |
-| **Size**         | M                         |
-| **Dependencies** | C1, C2, D1                |
-| **Branch**       | `chore/d3-error-boundary` |
+| Field            | Value                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| **ID**           | `D3`                                                                                     |
+| **Status**       | `[x]`                                                                                    |
+| **Evidence**     | Commits: `4002ca5`, `96c9b76`; current verification: `docs/PROJECT_REVIEW-2026-12-12.md` |
+| **Priority**     | Low                                                                                      |
+| **Size**         | M                                                                                        |
+| **Dependencies** | C1, C2, D1                                                                               |
+| **Branch**       | `chore/d3-error-boundary`                                                                |
 
 **Goal:**
 منع انهيار الواجهة إلى شاشة بيضاء عند خطأ React غير متوقع. عند حدوثه يرى المستخدم رسالة واضحة، وزر إعادة تحميل، وزر تنزيل نسخة احتياطية من المشروع، بدل فقدان السياق كليًا.

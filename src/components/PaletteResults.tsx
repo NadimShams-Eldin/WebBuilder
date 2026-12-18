@@ -1,21 +1,29 @@
 import type { CommandItem } from '../editor/commands.ts'
+import { paletteOptionId } from './paletteIds.ts'
 
-/** The palette's result list: one row per command with its group and shortcut. */
+/** The palette's result list: one row per command with its group and shortcut.
+ *  Each row carries the id the input points at with aria-activedescendant. */
 export function PaletteResults<T extends CommandItem>({
   commands,
   active,
   emptyLabel,
+  listId,
   onRun,
   onActiveChange,
 }: {
   commands: T[]
   active: number
   emptyLabel: string
+  listId: string
   onRun: (index: number) => void
   onActiveChange: (index: number) => void
 }) {
   if (commands.length === 0) {
-    return <p className="px-3 py-6 text-center text-sm text-neutral-500">{emptyLabel}</p>
+    return (
+      <p className="px-3 py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
+        {emptyLabel}
+      </p>
+    )
   }
 
   return (
@@ -24,7 +32,9 @@ export function PaletteResults<T extends CommandItem>({
         <button
           key={command.id}
           type="button"
+          id={paletteOptionId(listId, command.id)}
           role="option"
+          tabIndex={-1}
           aria-selected={index === active}
           data-index={index}
           disabled={command.disabled}
@@ -40,7 +50,9 @@ export function PaletteResults<T extends CommandItem>({
           {command.group ? (
             <span
               className={`shrink-0 text-[11px] ${
-                index === active ? 'text-white/70 dark:text-neutral-900/60' : 'text-neutral-400'
+                index === active
+                  ? 'text-white/70 dark:text-neutral-900/60'
+                  : 'text-neutral-500 dark:text-neutral-400'
               }`}
             >
               {command.group}
@@ -51,7 +63,7 @@ export function PaletteResults<T extends CommandItem>({
               className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] ${
                 index === active
                   ? 'border-white/40 text-white/80 dark:border-neutral-900/40 dark:text-neutral-900/70'
-                  : 'border-neutral-300 text-neutral-500 dark:border-neutral-600'
+                  : 'border-neutral-300 text-neutral-500 dark:text-neutral-400 dark:border-neutral-600'
               }`}
             >
               {command.shortcut}

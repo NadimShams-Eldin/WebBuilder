@@ -268,7 +268,7 @@ export function AnimationFields({
           </label>
         </>
       ) : (
-        <p className="text-xs text-neutral-400">{t('anim.empty')}</p>
+        <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('anim.empty')}</p>
       )}
       <button
         type="button"
@@ -301,7 +301,9 @@ export function InteractionFields({
 
   return (
     <div className="flex flex-col gap-3">
-      {list.length === 0 ? <p className="text-xs text-neutral-400">{t('ix.empty')}</p> : null}
+      {list.length === 0 ? (
+        <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('ix.empty')}</p>
+      ) : null}
       {list.map((item, index) => (
         <div
           key={item.id}

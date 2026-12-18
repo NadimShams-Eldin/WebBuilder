@@ -43,7 +43,7 @@ export function StyleGroupList({
               className="flex w-full items-center justify-between px-2 py-1.5 text-xs font-semibold text-neutral-600 dark:text-neutral-300"
             >
               <span>{t(group.labelKey)}</span>
-              <span className="text-neutral-400">{open ? '−' : '+'}</span>
+              <span className="text-neutral-500 dark:text-neutral-400">{open ? '−' : '+'}</span>
             </button>
             {open ? (
               <div className="flex flex-col gap-2 border-t border-neutral-100 p-2 dark:border-neutral-800">

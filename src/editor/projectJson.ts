@@ -2,6 +2,7 @@ import { normalizeAnimation } from './animation.ts'
 import { isSafeAsset, MAX_ASSET_SRC_CHARS } from './assets.ts'
 import { normalizeInteractions } from './interactions.ts'
 import { createId } from './createNode.ts'
+import { reserveProjectIds } from './projectIds.ts'
 import { DEFAULT_THEME } from './createProject.ts'
 import { isAllowedCssProp } from './cssWhitelist.ts'
 import { uniqueSlug } from './pages.ts'
@@ -358,6 +359,10 @@ function sanitizePage(
 
 export function sanitizeProject(value: unknown): Project | null {
   if (!isRecord(value)) return null
+  // The minting sequence restarts with the page. Hold back every id the
+  // incoming project owns before any id is handed out, so a reloaded app
+  // cannot reuse the id of an existing node — the page root's id, usually.
+  reserveProjectIds(value)
   const usedIds = new Set<string>()
   let id = sanitizeId(value.id)
   if (!id) id = createId('prj')

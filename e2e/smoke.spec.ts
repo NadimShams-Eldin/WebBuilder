@@ -62,9 +62,9 @@ async function collectErrors(page: Page): Promise<string[]> {
 test('editor boots without console errors and renders the canvas', async ({ page }) => {
   const errors = await collectErrors(page)
   await page.goto('/')
-  const canvas = page.frameLocator('iframe')
+  const canvas = page.frameLocator('iframe:visible')
   await expect(canvas.locator('body')).not.toBeEmpty()
-  await expect(page.locator('iframe')).toHaveCount(1)
+  await expect(page.locator('iframe[data-kind="editor"]')).toHaveCount(1)
   await expect(canvas.locator('[data-qid]').first()).toBeVisible()
   expect(errors).toEqual([])
 })
@@ -72,7 +72,7 @@ test('editor boots without console errors and renders the canvas', async ({ page
 test('a malicious share link renders without executing anything', async ({ page }) => {
   const errors = await collectErrors(page)
   await page.goto(`/#q=${sharePayload(maliciousProject())}`)
-  const frame = page.frameLocator('iframe')
+  const frame = page.frameLocator('iframe:visible')
   await expect(frame.locator('[data-qid]').first()).toBeVisible()
 
   const handlers = await frame
@@ -102,12 +102,39 @@ test('untrusted content opens in the editor with a strict sandbox', async ({ pag
   await page.goto(`/#q=${sharePayload(maliciousProject())}`)
   await page.getByRole('button', { name: 'فتح في المحرّر' }).click()
 
-  const canvas = page.locator('iframe').first()
+  const canvas = page.locator('iframe:visible')
   await expect(canvas).toHaveAttribute('sandbox', 'allow-scripts')
   await expect(page.getByText('محتوى غير موثوق')).toBeVisible()
 
   await page.reload()
-  await expect(page.locator('iframe').first()).toHaveAttribute('sandbox', 'allow-scripts')
+  await expect(page.locator('iframe:visible')).toHaveAttribute('sandbox', 'allow-scripts')
+})
+
+test('untrusted notice stays visible outside the live preview frame', async ({ page }) => {
+  await page.goto(`/#q=${sharePayload(maliciousProject())}`)
+  await page.getByRole('button', { name: 'فتح في المحرّر' }).click()
+  await page.getByRole('button', { name: 'معاينة حية' }).first().click()
+
+  const notice = page.getByText('محتوى غير موثوق', { exact: false })
+  const previewFrame = page.locator('iframe[data-kind="preview"]')
+  await expect(previewFrame).toBeVisible()
+  await expect(notice).toBeInViewport()
+  await expect(notice).toHaveAttribute('role', 'status')
+
+  const frameBox = await previewFrame.boundingBox()
+  const noticeBox = await notice.boundingBox()
+  expect(frameBox).not.toBeNull()
+  expect(noticeBox).not.toBeNull()
+  if (!frameBox || !noticeBox) throw new Error('preview or notice has no layout box')
+  expect(frameBox.y + frameBox.height).toBeLessThanOrEqual(noticeBox.y + 1)
+
+  const expectedWidth = Number(await previewFrame.getAttribute('data-width'))
+  const preview = page.frameLocator('iframe[data-kind="preview"]')
+  await expect
+    .poll(() =>
+      preview.locator('html').evaluate((html) => html.ownerDocument.defaultView?.innerWidth ?? 0),
+    )
+    .toBe(expectedWidth)
 })
 
 test('the editor measures the canvas without same-origin', async ({ page }) => {
@@ -116,12 +143,12 @@ test('the editor measures the canvas without same-origin', async ({ page }) => {
   await page.reload()
 
   // The canvas runs with an opaque origin: no allow-same-origin anywhere.
-  const canvas = page.locator('iframe').first()
+  const canvas = page.locator('iframe:visible')
   await expect(canvas).toHaveAttribute('sandbox', 'allow-scripts')
   await expect(page.getByText('محتوى غير موثوق')).toHaveCount(0)
 
   // Evidence measurement still works through the message bridge.
-  const frame = page.frameLocator('iframe')
+  const frame = page.frameLocator('iframe:visible')
   const node = frame.locator('[data-qid]').nth(1)
   await node.click()
   const overlay = page.locator('[data-overlay="selection"]')

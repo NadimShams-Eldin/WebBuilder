@@ -624,3 +624,30 @@ grid, and floating menu overlays`.
 - PROJECT_JSON_VERSION صار يُكتب ويُقرأ، والإصدارات الأعلى تُرفض برسالة
   unsupported-version.
 - التغطية صارت بوابة (90% أسطر / 75% فروعًا / 90% دوالًا) ولم تنخفض منذ ذلك الحين.
+
+---
+
+## الجلسة 4 - جاهزية الإصدار وعقود الثقة (Stage 4) - 2026-12-14
+
+### السياق
+
+المستخدم طلب إكمال مرحلة «جاهزية الإصدار وعقود الثقة»: حفظ كل الموروث بشكل逐جي، إغلاق ديون الجودة والثقة، ثم فتح PR وإثبات remote CI وclean checkouts.
+
+### ما جرى
+
+1. Task 9: غلاف الثقة المُصدّر ( persisted-trust envelope) — `TRUST_SESSION_VERSION = 1`، session قديمة بلا `trustVersion` تُقرأ `untrusted` مع بقاء المحتوى، 16 fixture موثوقة أُضيف لها `trustVersion: 1`،probe-timeline.mjs restaود خارج المستودع. Commit `2c823cd`.
+2. Task 10: الثقة الذرية للمشروع التجريبي والمحلي — `setProject()` و`loadDemo()` يضعان `projectTrusted: true` داخل الـ`commit()` patch نفسها، لا بعدّه؛ لا ترقية للثقة عبر `undo`/`redo`. Commit `ec8cec6`.
+3. Task 11: حجز تحميلات SVG المحلية ببوابة `isSafeAsset()` — hostile UTF-8 وUTF-16LE BOM تُرفَض، SVG/PNG benign تُقبَل، رسائل محلية بالعربية والإنجليزية، خطأ `unsafe-content` يُحفظ في `lastInsertError`. Commit `d244e73`؛ تم إصلاح طول الدالة في `storeAssets.test.ts` في commit `90ef256`.
+4. Task 12: إزالة تكرار Fixture SVG العدائية في `src/export/site.test.ts` — ثابت module-scope واحد `HOSTILE_NAMESPACE_SVG` يُستخدَم في استيراد المشروع والتصدير العدائي. Commit `e4c623b`.
+5. Task 13: تحديث الحوكمة (هذا السجل) — AGENTS.md، README.md، `.ai/rules/*`، `tasks/*`، ملفات المؤشرات (`.cursor/rules/*`، `.claude/CLAUDE.md`، `.github/copilot-instructions.md`، `.junie/guidelines.md`، `.github/instructions/tests.instructions.md`).
+
+### القرارات
+
+- نطاق 시행 محدود: عقود الثقة، حجز SVG، الحوكمة فقط؛ لا ميزات جديدة.
+- جلسات الثقة تفشل مغلقة (fail-closed): Session قديمة أو بإصدار غير معروف تُقرأ `untrusted` مع بقاء المحتوى الكامل.
+- التحميل المحلي يستخدم نفس البوابة المحدودة `isSafeAsset()`؛ ليس محرّف SVG/XML كاملًا.
+- أمر القبول للإصدار: `npm audit --omit=dev`؛ `npm audit` الكامل دليل تكميلي فقط.
+- الأوامر:`npm ci → npm run csp:check → npm run format:check → npm run test:coverage → npm run lint → npx tsc -b → npm run build → npm audit --omit=dev → npx playwright install --with-deps chromium → npm run test:e2e`.
+- الوظائف الإلزامية عن بُعد: `check` و`image` و`policy`؛ Docker محلي اختياري.
+- PR واحد إلى `main`؛ لا دمج تلقائي؛ قرار الدمج لدى المالك.
+- لا claim عن نجاح PR أو CI عن بُعد أو clean checkout قبل إثباتها في Task 15.

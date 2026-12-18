@@ -13,7 +13,7 @@ export function PublishedSites({
   return (
     <>
       <section className="space-y-2">
-        <h3 className="text-xs font-semibold tracking-wide text-neutral-400 uppercase">
+        <h3 className="text-xs font-semibold tracking-wide text-neutral-500 dark:text-neutral-400 uppercase">
           {t('publish.history')}
         </h3>
         <ul className="space-y-1">
@@ -32,7 +32,7 @@ export function PublishedSites({
               </a>
               <button
                 type="button"
-                className="text-[11px] text-neutral-500 hover:text-red-600"
+                className="text-[11px] text-neutral-500 dark:text-neutral-400 hover:text-red-600"
                 onClick={() => onUnpublish(site.id)}
               >
                 {t('publish.unpublish')}

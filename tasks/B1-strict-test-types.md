@@ -1,13 +1,14 @@
 # Task B1: تفعيل strict وفحص أنواع الاختبارات
 
-| Field            | Value                      |
-| ---------------- | -------------------------- |
-| **ID**           | `B1`                       |
-| **Status**       | `[ ]`                      |
-| **Priority**     | High                       |
-| **Size**         | M                          |
-| **Dependencies** | A1                         |
-| **Branch**       | `fix/b1-strict-test-types` |
+| Field            | Value                                                                        |
+| ---------------- | ---------------------------------------------------------------------------- |
+| **ID**           | `B1`                                                                         |
+| **Status**       | `[x]`                                                                        |
+| **Evidence**     | Commit: `d826256`; current verification: `docs/PROJECT_REVIEW-2026-12-12.md` |
+| **Priority**     | High                                                                         |
+| **Size**         | M                                                                            |
+| **Dependencies** | A1                                                                           |
+| **Branch**       | `fix/b1-strict-test-types`                                                   |
 
 **Goal:**
 تفعيل `strict` في مشروعي التطبيق وVite، وإدخال ملفات الاختبار في فحص الأنواع عبر مشروع `tsconfig` مستقل، بحيث يصبح `tsc -b` هو البوابة الوحيدة التي تفحص الكود والاختبارات معًا دون أخطاء.

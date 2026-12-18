@@ -60,7 +60,7 @@ export function PageTabs() {
             {active && pages.length > 1 ? (
               <button
                 type="button"
-                className="text-neutral-400 hover:text-red-600"
+                className="text-neutral-500 dark:text-neutral-400 hover:text-red-600"
                 title={t('pages.delete')}
                 onClick={() => removePage(page.id)}
               >

@@ -32,7 +32,7 @@ export function Breadcrumb() {
         const current = index === path.length - 1
         return (
           <Fragment key={node.id}>
-            <span className="text-neutral-300 dark:text-neutral-600">/</span>
+            <span className="text-neutral-500 dark:text-neutral-400">/</span>
             {current ? (
               <span className="shrink-0 rounded px-1 py-0.5 font-medium text-neutral-800 dark:text-neutral-100">
                 {label}

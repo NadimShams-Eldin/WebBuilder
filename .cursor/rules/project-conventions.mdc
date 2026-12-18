@@ -22,26 +22,24 @@ All coding conventions are in `.ai/rules/`. Read these files before making chang
 
 ## Quick Reference
 
-| Action | Command |
-| --- | --- |
-| Build | `npm run build` |
-| Test | `npm test` |
-| Lint | `npm run lint` |
-| Format | `npx prettier --check "src/**/*.{ts,tsx,css}"` |
-| Type check | `npx tsc -b` |
-| Coverage | `node --experimental-strip-types --experimental-test-coverage --test src/editor/*.test.ts src/export/*.test.ts` |
+| Action     | Command                                                                      |
+| ---------- | ---------------------------------------------------------------------------- |
+| Build      | `npm run build`                                                              |
+| Test       | `npm test`                                                                   |
+| Lint       | `npm run lint`                                                               |
+| Format     | `npm run format:check` (includes `.cursor/rules/*.mdc`)                      |
+| Type check | `npx tsc -b`                                                                 |
+| Coverage   | `npm run test:coverage` (floors: 97.24/85.13/94.73, 571 unit tests, 121 E2E) |
 
 ## Quality Limits
 
 - Max function length: 120 lines
-- Max file length: 700 lines
+- Max file length: 700 lines (largest: 699)
 - Max nesting: 4 levels
 - Max parameters: 4
-- Coverage must not decrease (baseline 94.73% lines)
-- Zero linter warnings
+- Coverage must not decrease (baseline 97.59% lines / 85.15% branches / 95.23% functions, 571 unit tests)
+- Zero total lint warnings
 
-## Security
-
-Treat imported projects and `#q=` share links as untrusted. Sanitize CSS values and URL schemes; never grant `allow-same-origin` to a sandbox running untrusted content.
+**Security:** treat imported projects and `#q=` share links as untrusted. Import, export, and local upload use the same bounded `isSafeAsset()` gate; it rejects scripted-element and event-handler shapes including UTF-8/UTF-16 BOM forms, and is not a complete SVG sanitizer. Persisted trust requires `trustVersion === 1`; local project/demo trust is persisted atomically with the first write, while imports remain untrusted.
 
 Tasks: `tasks/BACKLOG.md`.

@@ -31,7 +31,9 @@ export function ComponentLibrary() {
       </button>
 
       {components.length === 0 ? (
-        <p className="text-xs leading-6 text-neutral-400">{t('comp.empty')}</p>
+        <p className="text-xs leading-6 text-neutral-500 dark:text-neutral-400">
+          {t('comp.empty')}
+        </p>
       ) : (
         <ul className="space-y-2">
           {components.map((component) => {
@@ -45,7 +47,7 @@ export function ComponentLibrary() {
                   <p className="min-w-0 flex-1 truncate text-xs font-medium text-neutral-800 dark:text-neutral-100">
                     {component.name}
                   </p>
-                  <span className="shrink-0 text-[10px] text-neutral-400">
+                  <span className="shrink-0 text-[10px] text-neutral-500 dark:text-neutral-400">
                     {t('comp.instances').replace('{count}', String(count))}
                   </span>
                 </div>
@@ -59,7 +61,7 @@ export function ComponentLibrary() {
                   </button>
                   <button
                     type="button"
-                    className="rounded px-2 py-1 text-[11px] text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                    className="rounded px-2 py-1 text-[11px] text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
                     onClick={() => {
                       const next = window.prompt(t('comp.promptName'), component.name)
                       if (next) renameComponentDef(component.id, next)

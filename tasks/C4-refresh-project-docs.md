@@ -1,13 +1,14 @@
 # Task C4: تحديث التوثيق بعد التدقيق
 
-| Field            | Value                           |
-| ---------------- | ------------------------------- |
-| **ID**           | `C4`                            |
-| **Status**       | `[ ]`                           |
-| **Priority**     | Medium                          |
-| **Size**         | S                               |
-| **Dependencies** | A1, A2, A3, B1, B2, C1, C3      |
-| **Branch**       | `chore/c4-refresh-project-docs` |
+| Field            | Value                                                                        |
+| ---------------- | ---------------------------------------------------------------------------- |
+| **ID**           | `C4`                                                                         |
+| **Status**       | `[x]`                                                                        |
+| **Evidence**     | Commit: `51420b0`; current verification: `docs/PROJECT_REVIEW-2026-12-12.md` |
+| **Priority**     | Medium                                                                       |
+| **Size**         | S                                                                            |
+| **Dependencies** | A1, A2, A3, B1, B2, C1, C3                                                   |
+| **Branch**       | `chore/c4-refresh-project-docs`                                              |
 
 **Goal:**
 إزالة الادعاءات القديمة أو المضللة من التوثيق: «iframe معزول» للكانفا، «بدون سلوكيات»، «Node 20»، و«Prettier كأداة جودة» بلا بوابة. يجب أن يعكس README والخطة وسجل القرارات ودليل الوكلاء الحالة الفعلية بعد A1–A3/B2/C1/C3، وأن يوثّق نتائج التدقيق وروابط الـ backlog.

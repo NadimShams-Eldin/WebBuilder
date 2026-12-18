@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addAssetToProject, MAX_ASSET_SRC_CHARS } from './assets.ts'
 import { createProject } from './createProject.ts'
-import { parseProjectJson } from './projectJson.ts'
+import { parseProjectJson, sanitizeProject } from './projectJson.ts'
 import {
   estimateProjectBytes,
   loadPersistedSession,
   parsePersistedSession,
   PROJECT_STORAGE_KEY,
   savePersistedSession,
+  serializeSession,
 } from './persist.ts'
 
 describe('persist session results', () => {
@@ -86,6 +87,58 @@ describe('persist session results', () => {
 })
 
 describe('persist session', () => {
+  it('should load a legacy trusted session as untrusted when trustVersion is missing', () => {
+    const project = createProject('legacy')
+    const activePageId = project.pages[0]?.id ?? null
+    const raw = JSON.stringify({ project, activePageId, trusted: true })
+
+    const parsed = parsePersistedSession(raw)
+
+    assert.ok(parsed)
+    assert.deepEqual(parsed.project, sanitizeProject(project))
+    assert.equal(parsed.activePageId, activePageId)
+    assert.equal(parsed.trusted, false)
+  })
+
+  it('should load a session as untrusted when trustVersion is unknown', () => {
+    const project = createProject('unknown version')
+    const activePageId = project.pages[0]?.id ?? null
+    const raw = JSON.stringify({ project, activePageId, trusted: true, trustVersion: 999 })
+
+    const parsed = parsePersistedSession(raw)
+
+    assert.ok(parsed)
+    assert.deepEqual(parsed.project, sanitizeProject(project))
+    assert.equal(parsed.activePageId, activePageId)
+    assert.equal(parsed.trusted, false)
+  })
+
+  it('should serialize the current trust version and restore a trusted session when the envelope is current', () => {
+    const project = createProject('current trusted')
+    const activePageId = project.pages[0]?.id ?? null
+
+    const stored = serializeSession({ project, activePageId, trusted: true })
+    const envelope = JSON.parse(stored) as { trustVersion?: unknown }
+    const parsed = parsePersistedSession(stored)
+
+    assert.equal(envelope.trustVersion, 1)
+    assert.ok(parsed)
+    assert.equal(parsed.trusted, true)
+  })
+
+  it('should preserve untrusted status for a current-version session when trusted is false', () => {
+    const project = createProject('current untrusted')
+    const activePageId = project.pages[0]?.id ?? null
+
+    const stored = serializeSession({ project, activePageId, trusted: false })
+    const envelope = JSON.parse(stored) as { trustVersion?: unknown }
+    const parsed = parsePersistedSession(stored)
+
+    assert.equal(envelope.trustVersion, 1)
+    assert.ok(parsed)
+    assert.equal(parsed.trusted, false)
+  })
+
   it('saves and restores project plus active page', () => {
     const store = new Map<string, string>()
     const storage = {

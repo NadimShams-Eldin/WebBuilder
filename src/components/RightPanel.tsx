@@ -88,7 +88,7 @@ export function RightPanel() {
           <>
             {BLOCK_GROUPS.map((group) => (
               <section key={group.id} className="mb-4">
-                <h3 className="mb-2 text-xs font-semibold text-neutral-400">
+                <h3 className="mb-2 text-xs font-semibold text-neutral-500 dark:text-neutral-400">
                   {t(`group.${group.id}`)}
                 </h3>
                 <div className="grid grid-cols-2 gap-2">
@@ -109,7 +109,7 @@ export function RightPanel() {
         ) : tab === 'assets' ? (
           <AssetLibrary />
         ) : !page ? (
-          <p className="text-xs text-neutral-400">{t('panel.noPage')}</p>
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('panel.noPage')}</p>
         ) : tab === 'outline' ? (
           <LayerTree
             root={page.root}

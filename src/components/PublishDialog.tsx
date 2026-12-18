@@ -1,8 +1,9 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { localeDir } from '../editor/chromePrefs.ts'
 import { loadPublishedSites, removePublishedSite } from '../editor/share.ts'
 import { useEditorStore } from '../editor/store.ts'
 import { useI18n } from '../editor/useI18n.ts'
+import { useDialogFocus } from './useDialogFocus.ts'
 import { useProjectIO } from './useProjectIO.ts'
 import { PublishLinks } from './PublishLinks.tsx'
 import { PublishedSites } from './PublishedSites.tsx'
@@ -28,11 +29,14 @@ export function PublishDialog() {
   const locale = useEditorStore((s) => s.locale)
   const io = useProjectIO()
   const titleId = useId()
+  const dialogRef = useRef<HTMLDivElement>(null)
   const [copied, setCopied] = useState<{ id: string; kind: 'share' | 'local' } | null>(null)
   const [catalogTick, setCatalogTick] = useState(0)
   const sites = catalogTick >= 0 ? loadPublishedSites() : []
   const publishId = lastPublish?.siteId ?? ''
   const copiedKind = copied?.id === publishId ? copied.kind : null
+
+  useDialogFocus(dialogRef, open)
 
   useEffect(() => {
     if (!open) return
@@ -62,9 +66,11 @@ export function PublishDialog() {
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         dir={localeDir(locale)}
         className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-900"
       >
@@ -75,7 +81,7 @@ export function PublishDialog() {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="rounded-md px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className="rounded-md px-2 py-1 text-xs text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
           >
             {t('shortcut.close')}
           </button>

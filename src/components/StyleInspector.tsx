@@ -95,7 +95,7 @@ export function StyleInspector({
       </div>
 
       {sections.length === 0 ? (
-        <p className="text-xs text-neutral-400">{t('insp.noMatch')}</p>
+        <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('insp.noMatch')}</p>
       ) : (
         <StyleGroupList
           sections={sections}

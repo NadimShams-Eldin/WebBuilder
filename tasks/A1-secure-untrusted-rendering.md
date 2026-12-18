@@ -1,13 +1,14 @@
 # Task A1: تأمين عرض المشاريع غير الموثوقة
 
-| Field            | Value                                  |
-| ---------------- | -------------------------------------- |
-| **ID**           | `A1`                                   |
-| **Status**       | `[ ]`                                  |
-| **Priority**     | Critical                               |
-| **Size**         | L                                      |
-| **Dependencies** | None                                   |
-| **Branch**       | `hotfix/a1-secure-untrusted-rendering` |
+| Field            | Value                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| **ID**           | `A1`                                                                                     |
+| **Status**       | `[x]`                                                                                    |
+| **Evidence**     | Commits: `0edcc32`, `6f7f55a`; current verification: `docs/PROJECT_REVIEW-2026-12-12.md` |
+| **Priority**     | Critical                                                                                 |
+| **Size**         | L                                                                                        |
+| **Dependencies** | None                                                                                     |
+| **Branch**       | `hotfix/a1-secure-untrusted-rendering`                                                   |
 
 **Goal:**
 منع تنفيذ سكربت من مشروع مستورد أو رابط مشاركة `#q=` عبر قيم CSS/الثيم الخام أو مخططات URL الخطرة، وتقوية عزل iframe وpostMessage، مع اختبارات انحدار تُثبت أن الحمولة الخبيثة تُحيَّد.

@@ -1,13 +1,14 @@
 # Task B3: سقف حجم حمولة المشاركة
 
-| Field            | Value                        |
-| ---------------- | ---------------------------- |
-| **ID**           | `B3`                         |
-| **Status**       | `[ ]`                        |
-| **Priority**     | High                         |
-| **Size**         | S                            |
-| **Dependencies** | None                         |
-| **Branch**       | `fix/b3-share-payload-limit` |
+| Field            | Value                                                                        |
+| ---------------- | ---------------------------------------------------------------------------- |
+| **ID**           | `B3`                                                                         |
+| **Status**       | `[x]`                                                                        |
+| **Evidence**     | Commit: `12ae03e`; current verification: `docs/PROJECT_REVIEW-2026-12-12.md` |
+| **Priority**     | High                                                                         |
+| **Size**         | S                                                                            |
+| **Dependencies** | None                                                                         |
+| **Branch**       | `fix/b3-share-payload-limit`                                                 |
 
 **Goal:**
 منع فك ضغط حمولة `#q=` غير محدودة في الذاكرة. يجب أن يرفض العارض أي hash يتجاوز سقف التوليد (`MAX_SHARE_HASH_LENGTH`)، وأن يتوقف فك الضغط عند سقف بايتات واضح بدل قراءة الناتج كاملًا.

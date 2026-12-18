@@ -53,11 +53,11 @@ async function seedContainer(page: Page) {
     }
     localStorage.setItem(
       'qitma-project',
-      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
     )
   })
   await page.reload()
-  await page.frameLocator('iframe').locator('[data-qid="r"]').first().click()
+  await page.frameLocator('iframe:visible').locator('[data-qid="r"]').first().click()
   await page.getByRole('button', { name: 'الأنماط', exact: true }).click()
 }
 

@@ -47,7 +47,7 @@ async function seedLayout(page: Page, style: Record<string, string>) {
     }
     localStorage.setItem(
       'qitma-project',
-      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
     )
   }, style)
 }
@@ -73,7 +73,12 @@ function rootStyle(page: Page): Promise<Record<string, string>> {
 async function openAtRoot(page: Page) {
   await page.getByRole('button', { name: 'عرض', exact: true }).click()
   await page.getByRole('menu').getByRole('menuitem', { name: 'شبكة الأدلة' }).click()
-  await page.frameLocator('iframe').locator('[data-qid]').first().click()
+  // click a spot that is definitely the grid itself, not the heading filling
+  // the other cell: the left cell is empty in this fixture (RTL)
+  const root = page.frameLocator('iframe:visible').locator('[data-qid="r"]')
+  const box = await root.boundingBox()
+  if (!box) throw new Error('root frame box missing')
+  await root.click({ position: { x: Math.round(box.width * 0.1), y: Math.round(box.height / 2) } })
   await expect(overlay(page)).toBeVisible()
 }
 
@@ -108,7 +113,7 @@ test('grid guides read the measured template and resize with the keyboard', asyn
   // The arrow key previews the resize inside the canvas document.
   const canvasTemplate = () =>
     page
-      .frameLocator('iframe')
+      .frameLocator('iframe:visible')
       .locator('[data-qid]')
       .first()
       .evaluate((el) => getComputedStyle(el).gridTemplateColumns)
@@ -143,6 +148,9 @@ test('grid gap drag commits the column and row longhand gaps', async ({ page }) 
   await openAtRoot(page)
 
   await expect(gapSlider(page)).toHaveAttribute('aria-valuenow', '8')
+  // the canvas can start scrolled out of view at narrow widths: bring the
+  // handle on-screen before measuring and dragging it
+  await gapSlider(page).scrollIntoViewIfNeeded()
   const box = await gapSlider(page).boundingBox()
   if (!box) throw new Error('no gap slider box')
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
@@ -158,7 +166,7 @@ test('grid gap drag commits the column and row longhand gaps', async ({ page }) 
   await expect
     .poll(() =>
       page
-        .frameLocator('iframe')
+        .frameLocator('iframe:visible')
         .locator('[data-qid]')
         .first()
         .evaluate((el) => getComputedStyle(el).columnGap),
@@ -172,6 +180,9 @@ test('flex gap drag commits the gap shorthand', async ({ page }) => {
   await openAtRoot(page)
 
   await expect(gapSlider(page)).toHaveAttribute('aria-valuenow', '8')
+  // the canvas can start scrolled out of view at narrow widths: bring the
+  // handle on-screen before measuring and dragging it
+  await gapSlider(page).scrollIntoViewIfNeeded()
   const box = await gapSlider(page).boundingBox()
   if (!box) throw new Error('no gap slider box')
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)

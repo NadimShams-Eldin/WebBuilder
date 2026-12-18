@@ -6,12 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
+    "lint": "oxlint --deny-warnings",
+    "format": "prettier --write . && prettier --write --parser markdown \".cursor/rules/*.mdc\"",
+    "format:check": "prettier --check . && prettier --check --parser markdown \".cursor/rules/*.mdc\"",
     "test": "node --experimental-strip-types --test src/editor/*.test.ts src/export/*.test.ts src/components/*.test.ts",
     "preview": "vite preview",
-    "check": "npm run test:coverage && npm run lint && tsc -b",
+    "check": "npm run format:check && npm run test:coverage && npm run lint && tsc -b",
     "setup": "npm install",
-    "test:coverage": "node --experimental-strip-types --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=75 --test-coverage-functions=90 --test src/editor/*.test.ts src/export/*.test.ts src/components/*.test.ts",
+    "test:coverage": "node --experimental-strip-types --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=75 --test-coverage-functions=90 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/stage4-coverage-reporter.mjs --test-reporter-destination=stdout --test src/editor/*.test.ts src/export/*.test.ts src/components/*.test.ts",
     "test:e2e": "playwright test",
     "csp:generate": "node --experimental-strip-types scripts/generate-csp-hashes.mjs",
     "csp:check": "node --experimental-strip-types scripts/generate-csp-hashes.mjs --check"

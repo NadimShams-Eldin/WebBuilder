@@ -63,14 +63,14 @@ async function seedTree(page: Page) {
     }
     localStorage.setItem(
       'qitma-project',
-      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
     )
   })
   await page.reload()
 }
 
 const toolbar = (page: Page) => page.locator('[data-guide="menu"]')
-const canvas = (page: Page) => page.frameLocator('iframe')
+const canvas = (page: Page) => page.frameLocator('iframe:visible')
 
 /** Walks the stored tree to the node with the given id. */
 function nodeStyle(page: Page, id: string) {

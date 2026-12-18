@@ -42,10 +42,11 @@ Closed with tests (unit + browser) — do not reintroduce:
 - The share viewer runs without `allow-same-origin`, and every `message` consumer validates `event.source` (A1/E2); the editor canvas moved to a message bridge and no longer requests same-origin at all (E2).
 - Share payloads are bounded on both ends: `MAX_SHARE_HASH_LENGTH` on the hash and `MAX_SHARE_DECODED_BYTES` on decompression, so a gzip bomb returns `null` instead of freezing the tab (B3).
 - Autosave failures surface in the status bar with an export action (A2); publishing never deletes an existing site to make room (E10).
-- `npm audit` reports 0 high vulnerabilities (A3).
+- `npm audit --omit=dev` reports 0 vulnerabilities (release acceptance gate). A full `npm audit` may be recorded as supplemental evidence only.
 - Production image sends nosniff, Referrer-Policy, Permissions-Policy, `X-Frame-Options SAMEORIGIN` and a CSP (B4); `script-src` is hash-pinned with no `'unsafe-inline'` (hashes generated from the renderer's own scripts), and `style-src` keeps `'unsafe-inline'` for the shell's dynamic inline styles — the remaining item, deferred by the owner on 2026-12-12 (see `tasks/BACKLOG.md` Future Work #3).
-
-Still open (Future Work in `tasks/BACKLOG.md`): moving the canvas `contentDocument` evidence measurement is done; async/event-handler errors are not yet caught by the boundary (D3 covers render errors only).
+- Import, export, and local upload use the same bounded `isSafeAsset()` gate, which rejects scripted-element and event-handler shapes including UTF-8/UTF-16 BOM forms. This is not a complete SVG/XML sanitizer; `readFileAsAsset()` calls the guard on every local upload, and a rejected replacement preserves previous asset bytes and name (W1, W2).
+- Import sets and persists `projectTrusted: false` on the first write. Persisted trust requires `trustVersion === 1`; legacy/unknown sessions retain content but fail closed. Local project/demo trust is persisted atomically with the first write (Task 10).
+- Error boundaries surface render, async, and event-handler failures (D3: `4002ca5`, `96c9b76`).
 
 ## Do / Don't
 

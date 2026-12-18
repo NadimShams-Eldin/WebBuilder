@@ -8,13 +8,11 @@ import { createPageActions } from './storePages.ts'
 import { redoHistory, snapshotOf, undoHistory } from './history.ts'
 import type { Project } from './types.ts'
 import type { EditorState } from './store.ts'
+import type { ProjectCommitPatch } from './storeTypes.ts'
 
 type SetState = (patch: Partial<EditorState>) => void
 type GetState = () => EditorState
-type CommitFn = (
-  patch: { project: Project } & Record<string, unknown>,
-  coalesceId?: string | null,
-) => void
+type CommitFn = (patch: ProjectCommitPatch, coalesceId?: string | null) => void
 
 export type ProjectDeps = {
   set: SetState
@@ -70,26 +68,32 @@ export function createProjectActions(deps: ProjectDeps) {
 
     loadDemo: () => {
       const project = createDemoProject()
+      // projectTrusted يُوضع داخل patch الـ commit نفسها حتى يُحفظ أول
+      // write ذرياً كـ trusted:true؛ الحذف من set() المنفصل يُبقي على trust
+      // داخل commit، ولا يرفع undo/redo الثقة (يحدّث content فقط).
       commit({
         project,
         activePageId: project.pages[0]?.id ?? null,
         selectedId: null,
         lastInsertError: null,
         dropPreview: null,
+        projectTrusted: true,
       })
       syncDesignFromProject(project)
-      set({ projectTrusted: true })
     },
 
     setProject: (project: Project) => {
+      // setProject يُثبّت مشروعاً أُنشئ محلياً داخل التطبيق، وليس setter عام
+      // للمحتوى المستورد/المشترك. projectTrusted يُوضع داخل patch الـ commit
+      // نفسها حتى يُحفظ أول write ذرياً كـ trusted:true.
       commit({
         project,
         activePageId: project.pages[0]?.id ?? null,
         selectedId: null,
         lastInsertError: null,
+        projectTrusted: true,
       })
       syncDesignFromProject(project)
-      set({ projectTrusted: true })
     },
 
     undo: () => {

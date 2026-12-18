@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useI18n } from '../editor/useI18n.ts'
+import { stepOptions } from '../editor/designSteps.ts'
 import type { Design, DesignKind } from '../editor/designTokens.ts'
 import { useDesignStore } from '../editor/designStore.ts'
 
@@ -198,16 +199,6 @@ export function StepEditor({
       onSubmit={apply}
     />
   )
-}
-
-/** The step chooser's options: the design's own steps, so an imported scale's
- *  names are editable too. Numeric scales sort numerically; a scale with more
- *  steps than the cap keeps its first ones. */
-export function stepOptions(steps: Record<string, string>, cap = 50): string[] {
-  const keys = Object.keys(steps)
-  const numeric = keys.every((key) => /^\d+$/.test(key))
-  const ordered = numeric ? keys.sort((left, right) => Number(left) - Number(right)) : keys
-  return ordered.slice(0, cap)
 }
 
 /** The manager's five step sections in display order, each seeded with its

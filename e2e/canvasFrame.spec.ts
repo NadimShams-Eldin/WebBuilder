@@ -54,16 +54,16 @@ async function seedCanvas(page: Page) {
     }
     localStorage.setItem(
       'qitma-project',
-      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
     )
   })
   await page.reload()
-  await expect(page.locator('iframe').first()).toBeVisible()
+  await expect(page.locator('iframe:visible')).toBeVisible()
 }
 
 test('switching the device resizes the frame and restores it', async ({ page }) => {
   await seedCanvas(page)
-  const frame = page.locator('iframe').first()
+  const frame = page.locator('iframe:visible')
   await expect(frame).toHaveAttribute('data-width', '1280')
 
   // the toolbar steps through devices with prev/next buttons whose titles name
@@ -85,12 +85,12 @@ test('switching the device resizes the frame and restores it', async ({ page }) 
 
 test('zooming scales the frame without resizing the document width', async ({ page }) => {
   await seedCanvas(page)
-  const wrapper = page.locator('iframe').first().locator('..')
+  const wrapper = page.locator('iframe:visible').locator('..')
   const before = await wrapper.evaluate((el) => el.style.transform)
   await page.getByRole('button', { name: 'تكبير' }).click()
   await expect.poll(() => wrapper.evaluate((el) => el.style.transform)).not.toBe(before)
   // the document itself keeps its width; only the wrapper scales
-  await expect(page.locator('iframe').first()).toHaveAttribute('data-width', '1280')
+  await expect(page.locator('iframe:visible')).toHaveAttribute('data-width', '1280')
 })
 
 test('right-clicking the page root in the canvas opens its menu', async ({ page }) => {
@@ -99,9 +99,86 @@ test('right-clicking the page root in the canvas opens its menu', async ({ page 
   // the target is the root node itself. The box is read through a frame
   // locator, which waits for the srcdoc frame: a bare frames().find() raced the
   // frame's attach and failed in CI while passing locally.
-  const box = await page.frameLocator('iframe').locator('[data-qid="r"]').boundingBox()
+  const box = await page.frameLocator('iframe:visible').locator('[data-qid="r"]').boundingBox()
   if (!box) throw new Error('no root box')
   await page.mouse.click(box.x + box.width - 10, box.y + box.height - 6, { button: 'right' })
   await expect(page.getByRole('menu').first()).toBeVisible()
   await page.keyboard.press('Escape')
+})
+
+test('should use the selected device viewport in the live preview', async ({ page }) => {
+  await seedCanvas(page)
+  await page.getByRole('button', { name: 'لوحي' }).click()
+  await page.getByRole('button', { name: 'معاينة حية' }).first().click()
+
+  const previewFrame = page.locator('iframe[data-kind="preview"]')
+  const preview = page.frameLocator('iframe[data-kind="preview"]')
+  await expect(preview.locator('html')).toBeVisible()
+  await expect(previewFrame).toHaveCSS('width', '768px')
+  await expect
+    .poll(() =>
+      preview.locator('html').evaluate((html) => html.ownerDocument.defaultView?.innerWidth ?? 0),
+    )
+    .toBe(768)
+
+  await page.getByRole('button', { name: 'العودة للتحرير' }).first().click()
+  await page.getByRole('button', { name: 'هاتف' }).click()
+  await page.getByRole('button', { name: 'معاينة حية' }).first().click()
+
+  await expect(previewFrame).toHaveCSS('width', '640px')
+  await expect
+    .poll(() =>
+      preview.locator('html').evaluate((html) => html.ownerDocument.defaultView?.innerWidth ?? 0),
+    )
+    .toBe(640)
+})
+
+test('should keep the wide live preview reachable by horizontal scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 720 })
+  await seedCanvas(page)
+  await page.getByRole('button', { name: 'معاينة حية' }).first().click()
+
+  const canvasArea = page.locator('main')
+  const previewFrame = page.locator('iframe[data-kind="preview"]')
+  await expect(previewFrame).toHaveCSS('width', '1280px')
+  await expect
+    .poll(() => canvasArea.evaluate((area) => area.scrollWidth > area.clientWidth))
+    .toBe(true)
+
+  const bounds = await canvasArea.evaluate((area) => {
+    const rect = area.getBoundingClientRect()
+    const style = getComputedStyle(area)
+    const maxScrollLeft = area.scrollWidth - area.clientWidth
+    return {
+      contentLeft: rect.left + Number.parseFloat(style.paddingLeft),
+      contentRight: rect.right - Number.parseFloat(style.paddingRight),
+      direction: style.direction,
+      endScrollLeft: style.direction === 'rtl' ? -maxScrollLeft : maxScrollLeft,
+    }
+  })
+
+  const initialFrame = await previewFrame.boundingBox()
+  expect(initialFrame).not.toBeNull()
+  if (bounds.direction === 'rtl') {
+    expect((initialFrame?.x ?? 0) + (initialFrame?.width ?? 0)).toBeLessThanOrEqual(
+      bounds.contentRight + 1,
+    )
+  } else {
+    expect(initialFrame?.x ?? 0).toBeGreaterThanOrEqual(bounds.contentLeft - 1)
+  }
+
+  await canvasArea.evaluate((area, endScrollLeft) => {
+    area.scrollLeft = endScrollLeft
+  }, bounds.endScrollLeft)
+  await expect.poll(() => canvasArea.evaluate((area) => area.scrollLeft)).toBe(bounds.endScrollLeft)
+
+  const finalFrame = await previewFrame.boundingBox()
+  expect(finalFrame).not.toBeNull()
+  if (bounds.direction === 'rtl') {
+    expect(finalFrame?.x ?? 0).toBeGreaterThanOrEqual(bounds.contentLeft - 1)
+  } else {
+    expect((finalFrame?.x ?? 0) + (finalFrame?.width ?? 0)).toBeLessThanOrEqual(
+      bounds.contentRight + 1,
+    )
+  }
 })

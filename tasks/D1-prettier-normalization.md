@@ -1,13 +1,14 @@
 # Task D1: توحيد تنسيق Prettier وLF
 
-| Field            | Value                             |
-| ---------------- | --------------------------------- |
-| **ID**           | `D1`                              |
-| **Status**       | `[ ]`                             |
-| **Priority**     | Low                               |
-| **Size**         | M (mechanical)                    |
-| **Dependencies** | A1–A3, B1–B4, C1–C4               |
-| **Branch**       | `chore/d1-prettier-normalization` |
+| Field            | Value                                                                                                                                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ID**           | `D1`                                                                                                                                                                                                             |
+| **Status**       | `[x]`                                                                                                                                                                                                            |
+| **Evidence**     | Commit: `94c85f2` normalized HEAD; final inherited exceptions normalized in Stage 4 formatting commit `e9a97a5`; current verification: `npm run format:check` green on all files including `.cursor/rules/*.mdc` |
+| **Priority**     | Low                                                                                                                                                                                                              |
+| **Size**         | M (mechanical)                                                                                                                                                                                                   |
+| **Dependencies** | A1–A3, B1–B4, C1–C4                                                                                                                                                                                              |
+| **Branch**       | `chore/d1-prettier-normalization`                                                                                                                                                                                |
 
 **Goal:**
 إنهاء فوضى CRLF/التنسيق: إضافة `endOfLine: "lf"` و`.gitattributes` و`.prettierignore`، ثم تنسيق المستودع كاملًا مرة واحدة، وإضافة بوابة `format:check` في CI حتى لا يعود الاختلاف.
@@ -26,12 +27,17 @@
 ```
 
 ```yaml
-# .github/workflows/ci.yml — 17-21
+# .github/workflows/ci.yml — CI order (Task 8 corrected)
 - run: npm ci
-- run: npm test
+- run: npm run csp:check
+- run: npm run format:check
+- run: npm run test:coverage
 - run: npm run lint
 - run: npx tsc -b
 - run: npm run build
+- run: npm audit --omit=dev
+- run: npx playwright install --with-deps chromium
+- run: npm run test:e2e
 ```
 
 **Baselines:**
@@ -101,8 +107,8 @@ VERIFY  كل ملفات المصدر والوثائق (تغيير تنسيقي �
    ```bash
    git add .gitattributes
    git add --renormalize .
-   npm run format
-   git add -A
+   npm run format:check
+   git add <explicit-formatted-paths>
    ```
 7. راجع الفرق:
    ```bash
@@ -110,7 +116,7 @@ VERIFY  كل ملفات المصدر والوثائق (تغيير تنسيقي �
    git diff --cached --stat
    ```
    يجب أن يظهر في `-w` فقط الملفات الخمسة اليدوية (الإعدادات/السكربتات)، لا تغييرات منطقية.
-8. حدّث القواعد: في `.ai/rules/code-style.md` أزل عبارات «global gate after task D1» و«after task D1»، واجعل أوامر التنسيق `npm run format` / `npm run format:check`؛ وفي `.ai/rules/quality.md` غيّر سطر «task D1 normalizes…» إلى أن البوابة موجودة في CI؛ وفي `.ai/rules/deployment.md` أضف `npm run format:check` إلى مراحل CI.
+8. حدّث القواعد: في `.ai/rules/code-style.md` أزل عبارات «global gate after task D1» و«after task D1»، واجعل أوامر التنسيق `npm run format:check`؛ وفي `.ai/rules/quality.md` غيّر سطر «task D1 normalizes…» إلى أن البوابة موجودة في CI؛ وفي `.ai/rules/deployment.md` أضف `npm run format:check` إلى مراحل CI.
 9. إذا أمكن، اجعلها commitين: واحد للإعدادات، وواحد للتنسيق الميكانيكي، لتسهيل المراجعة.
 
 **Testing Requirements:**

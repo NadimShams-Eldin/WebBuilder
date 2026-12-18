@@ -6,7 +6,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 const STORAGE_KEY = 'qitma-project'
 
-const canvas = (page: Page) => page.frameLocator('iframe')
+const canvas = (page: Page) => page.frameLocator('iframe:visible')
 
 /** Seed a project whose page holds a two-slide carousel. */
 async function seedCarousel(page: Page, interval?: number) {
@@ -66,12 +66,15 @@ async function seedCarousel(page: Page, interval?: number) {
         assets: [],
         components: [],
       }
-      localStorage.setItem(key, JSON.stringify({ project, activePageId: 'p1', trusted: true }))
+      localStorage.setItem(
+        key,
+        JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
+      )
     },
     { key: STORAGE_KEY, seconds: interval },
   )
   await page.reload()
-  await expect(page.locator('iframe').first()).toBeVisible()
+  await expect(page.locator('iframe:visible')).toBeVisible()
 }
 
 /** The carousel region inside the rendered document (canvas or preview). */

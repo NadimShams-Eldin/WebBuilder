@@ -30,13 +30,23 @@ export function decodeDataUrl(src: string): Uint8Array | null {
   }
 }
 
+// Namespace prefixes cannot hide an SVG script element; this is intentionally not a complete SVG sanitizer.
+const SVG_SCRIPT_ELEMENT_PATTERN = /<(?:[^\s<>/:]+:)?script(?=[\s/>])/i
+
 export function isSafeAsset(mimeType: string, src: string): boolean {
   if (!isAllowedAssetType(mimeType)) return false
   if (mimeType !== 'image/svg+xml') return true
   const bytes = decodeDataUrl(src)
   if (!bytes) return false
-  const text = new TextDecoder().decode(bytes).toLowerCase()
-  if (text.includes('<script')) return false
+  // Decode UTF-16 BOMs so NUL-separated script markup cannot evade the local-name check.
+  const encoding =
+    bytes[0] === 0xff && bytes[1] === 0xfe
+      ? 'utf-16le'
+      : bytes[0] === 0xfe && bytes[1] === 0xff
+        ? 'utf-16be'
+        : 'utf-8'
+  const text = new TextDecoder(encoding).decode(bytes).toLowerCase()
+  if (SVG_SCRIPT_ELEMENT_PATTERN.test(text)) return false
   return !/\son[a-z]+\s*=/.test(text)
 }
 export const ALLOWED_ASSET_TYPES = [
@@ -49,7 +59,7 @@ export const ALLOWED_ASSET_TYPES = [
   'font/woff',
 ] as const
 
-export type AssetError = 'too-large' | 'unsupported-type' | 'read-failed'
+export type AssetError = 'too-large' | 'unsupported-type' | 'read-failed' | 'unsafe-content'
 
 export function isAssetHref(value: string | undefined): boolean {
   return Boolean(value?.startsWith(ASSET_PREFIX))
@@ -254,6 +264,10 @@ export function readFileAsAsset(
       const src = typeof reader.result === 'string' ? reader.result : ''
       if (!src) {
         resolve({ ok: false, error: 'read-failed' })
+        return
+      }
+      if (!isSafeAsset(file.type, src)) {
+        resolve({ ok: false, error: 'unsafe-content' })
         return
       }
       resolve({

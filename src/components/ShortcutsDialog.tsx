@@ -1,8 +1,9 @@
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { localeDir } from '../editor/chromePrefs.ts'
 import { SHORTCUT_GROUPS } from '../editor/shortcuts.ts'
 import { useEditorStore } from '../editor/store.ts'
 import { useI18n } from '../editor/useI18n.ts'
+import { useDialogFocus } from './useDialogFocus.ts'
 
 export function ShortcutsDialog() {
   const { t } = useI18n()
@@ -10,6 +11,9 @@ export function ShortcutsDialog() {
   const setOpen = useEditorStore((s) => s.setShortcutsOpen)
   const locale = useEditorStore((s) => s.locale)
   const titleId = useId()
+  const dialogRef = useRef<HTMLDivElement>(null)
+
+  useDialogFocus(dialogRef, open)
 
   useEffect(() => {
     if (!open) return
@@ -33,9 +37,11 @@ export function ShortcutsDialog() {
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         dir={localeDir(locale)}
         className="flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-900"
       >
@@ -47,7 +53,7 @@ export function ShortcutsDialog() {
             type="button"
             onClick={() => setOpen(false)}
             aria-label={t('shortcut.close')}
-            className="rounded-md px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className="rounded-md px-2 py-1 text-xs text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
           >
             {t('shortcut.close')}
           </button>
@@ -55,7 +61,7 @@ export function ShortcutsDialog() {
         <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 sm:grid-cols-2">
           {SHORTCUT_GROUPS.map((group) => (
             <section key={group.id} className="space-y-1.5">
-              <h3 className="text-[11px] font-semibold tracking-wide text-neutral-400 uppercase">
+              <h3 className="text-[11px] font-semibold tracking-wide text-neutral-500 dark:text-neutral-400 uppercase">
                 {t(group.labelKey)}
               </h3>
               <ul className="space-y-1">

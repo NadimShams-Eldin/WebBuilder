@@ -1,13 +1,14 @@
 # Task B4: رؤوس أمان وCSP لصورة الإنتاج
 
-| Field            | Value                          |
-| ---------------- | ------------------------------ |
-| **ID**           | `B4`                           |
-| **Status**       | `[ ]`                          |
-| **Priority**     | High                           |
-| **Size**         | M                              |
-| **Dependencies** | A1                             |
-| **Branch**       | `feat/b4-security-headers-csp` |
+| Field            | Value                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| **ID**           | `B4`                                                                                                |
+| **Status**       | `[x]`                                                                                               |
+| **Evidence**     | Commits: `9c53f9a`, `45506b3`, `cff04f8`; current verification: `docs/PROJECT_REVIEW-2026-12-12.md` |
+| **Priority**     | High                                                                                                |
+| **Size**         | M                                                                                                   |
+| **Dependencies** | A1                                                                                                  |
+| **Branch**       | `feat/b4-security-headers-csp`                                                                      |
 
 **Goal:**
 إضافة رؤوس أمان وCSP لصورة Docker الإنتاجية، بحيث لا تُقدَّم النسخة المنشورة بلا `nosniff` أو `frame-ancestors` أو تقييد لمصادر السكربت/الإطار، مع توثيق القيود التي تفرضها بنية `srcdoc`.

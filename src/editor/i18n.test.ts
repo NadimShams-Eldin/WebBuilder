@@ -37,6 +37,11 @@ describe('i18n', () => {
     assert.equal(translate('ar', 'modal.close'), 'إغلاق')
     assert.equal(translate('en', 'modal.close'), 'Close')
   })
+
+  it('labels the unsafe-content asset error in both locales', () => {
+    assert.equal(translate('ar', 'error.asset.unsafe-content'), 'محتوى الملف غير آمن')
+    assert.equal(translate('en', 'error.asset.unsafe-content'), 'The file contains unsafe content')
+  })
 })
 
 describe('chrome prefs', () => {

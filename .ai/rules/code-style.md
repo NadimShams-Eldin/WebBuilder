@@ -4,10 +4,10 @@
 
 - **Formatter:** Prettier 3.9
 - **Config:** `.prettierrc.json` — no semicolons, single quotes, print width 100, trailing commas
-- **Format:** `npx prettier --write "src/**/*.{ts,tsx,css}"` (targeted files during a task)
-- **Check:** `npx prettier --check "src/**/*.{ts,tsx,css}"` (global gate after task D1)
+- **Format:** `npm run format:check` (targeted files during a task)
+- **Check:** `npm run format:check` (global gate; also checks `.cursor/rules/*.mdc` with the Markdown parser)
 - Format only the files you change. Do not reformat unrelated files in a feature PR.
-- Use LF line endings. The repository is checked out with CRLF on Windows; Prettier must use `endOfLine: "lf"` after task D1.
+- Use LF line endings. `.gitattributes` normalizes repository text to LF, and Prettier enforces `endOfLine: "lf"`.
 
 ## Linting
 
@@ -22,7 +22,7 @@
 - **Type checker:** TypeScript 6
 - **Config:** `tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.json`
 - **Check:** `npx tsc -b`
-- Test files are currently excluded from `tsc -b`; task B1 adds `tsconfig.test.json` to the project references, so the existing CI `npx tsc -b` step will type-check tests too.
+- `tsc -b` already type-checks tests through `tsconfig.test.json`, so the existing CI `npx tsc -b` step covers application code and tests.
 - Write strict-compatible code even before `strict` is enabled: no implicit `any`, no unchecked nullable access, no unused locals or parameters.
 - Use `import type { ... }` for type-only imports (`verbatimModuleSyntax` is enabled).
 - Use explicit `.ts` / `.tsx` extensions in imports (`allowImportingTsExtensions`).

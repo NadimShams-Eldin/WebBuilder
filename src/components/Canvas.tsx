@@ -15,11 +15,13 @@ export function Canvas() {
     project,
     projectTrusted,
     preview,
+    previewRef,
     page,
     device,
     zoom,
     width,
     srcDoc,
+    previewSrcDoc,
     frameHeight,
     iframeRef,
     dragging,
@@ -43,10 +45,13 @@ export function Canvas() {
 
   return (
     <div
-      className="relative shadow-sm"
-      style={{ width: width * zoom, height: frameHeight * zoom }}
+      className={preview ? 'relative flex h-full flex-col overflow-hidden' : 'relative shadow-sm'}
+      style={preview ? { width } : { width: width * zoom, height: frameHeight * zoom }}
       onContextMenu={onCanvasContextMenu}
     >
+      {/* The editor frame keeps its measured size in both modes. In preview it
+          stays mounted but hidden so returning is instant; the preview frame
+          mounts only for preview and uses the selected device width. */}
       <div
         className="absolute top-0 left-0 origin-top-left"
         style={{ width, height: frameHeight, transform: `scale(${zoom})` }}
@@ -56,16 +61,25 @@ export function Canvas() {
           title={t('header.preview')}
           srcDoc={srcDoc}
           sandbox="allow-scripts"
-          className="block h-full w-full border-0 bg-white dark:bg-neutral-900"
+          className="absolute inset-0 block h-full w-full border-0 bg-white dark:bg-neutral-900"
           data-device={device}
           data-width={width}
-          style={{ pointerEvents: dragging ? 'none' : 'auto' }}
+          data-kind="editor"
+          aria-hidden={preview || undefined}
+          tabIndex={preview ? -1 : undefined}
+          style={{
+            pointerEvents: preview || dragging ? 'none' : 'auto',
+            visibility: preview ? 'hidden' : 'visible',
+          }}
         />
-        {projectTrusted ? null : (
-          <p className="absolute inset-x-0 bottom-0 bg-amber-100 px-2 py-1 text-center text-[11px] text-amber-900">
+        {!preview && !projectTrusted ? (
+          <p
+            role="status"
+            className="absolute inset-x-0 bottom-0 bg-amber-100 px-2 py-1 text-center text-[11px] text-amber-900"
+          >
             {t('canvas.untrustedNotice')}
           </p>
-        )}
+        ) : null}
         {preview ? null : (
           <CanvasOverlayLayer
             showGuides={showGuides}
@@ -91,6 +105,28 @@ export function Canvas() {
           />
         )}
       </div>
+      {preview ? (
+        <div className="relative min-h-0 flex-1">
+          <iframe
+            ref={previewRef}
+            title={t('header.preview')}
+            srcDoc={previewSrcDoc}
+            sandbox="allow-scripts"
+            className="absolute inset-0 block h-full w-full border-0 bg-white dark:bg-neutral-900"
+            data-device={device}
+            data-width={width}
+            data-kind="preview"
+          />
+        </div>
+      ) : null}
+      {preview && !projectTrusted ? (
+        <p
+          role="status"
+          className="shrink-0 bg-amber-100 px-2 py-1 text-center text-[11px] text-amber-900"
+        >
+          {t('canvas.untrustedNotice')}
+        </p>
+      ) : null}
       {menu ? <ContextMenu menu={menu} onClose={closeMenu} /> : null}
     </div>
   )

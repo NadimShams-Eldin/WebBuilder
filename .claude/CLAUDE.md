@@ -4,14 +4,14 @@
 
 ## Quick Reference
 
-| Action     | Command                                                                                                         |
-| ---------- | --------------------------------------------------------------------------------------------------------------- |
-| Build      | `npm run build`                                                                                                 |
-| Test       | `npm test`                                                                                                      |
-| Lint       | `npm run lint`                                                                                                  |
-| Format     | `npx prettier --check "src/**/*.{ts,tsx,css}"`                                                                  |
-| Type check | `npx tsc -b`                                                                                                    |
-| Coverage   | `node --experimental-strip-types --experimental-test-coverage --test src/editor/*.test.ts src/export/*.test.ts` |
+| Action     | Command                                             |
+| ---------- | --------------------------------------------------- |
+| Build      | `npm run build`                                     |
+| Test       | `npm test`                                          |
+| Lint       | `npm run lint`                                      |
+| Format     | `npm run format:check`                              |
+| Type check | `npx tsc -b`                                        |
+| Coverage   | `npm run test:coverage` (floors: 97.24/85.13/94.73) |
 
 Requires Node 22.12+.
 

@@ -46,7 +46,7 @@ async function seedProject(page: Page, name: string) {
     }
     localStorage.setItem(
       'qitma-project',
-      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
     )
   }, name)
 }
@@ -62,12 +62,37 @@ test('preview mode keeps the canvas and drops the editor overlay', async ({ page
   await page.getByRole('button', { name: 'عرض', exact: true }).click()
   await page.getByRole('menu').getByRole('menuitem', { name: 'معاينة حية' }).click()
 
-  await expect(page.locator('iframe')).toHaveCount(1)
+  await expect(page.locator('iframe')).toHaveCount(2)
   await expect(page.locator('[data-overlay="selection"]')).toHaveCount(0)
-  await expect(page.frameLocator('iframe').locator('[data-qid]').first()).toBeVisible()
+  await expect(page.frameLocator('iframe:visible').locator('[data-qid]').first()).toBeVisible()
 
   await page.getByRole('button', { name: 'العودة للتحرير' }).click()
   await expect(page.locator('[data-overlay="selection"]')).toHaveCount(1)
+})
+
+test('a page link navigates the live preview to the other page', async ({ page }) => {
+  await page.reload()
+  await page.getByRole('button', { name: 'عرض', exact: true }).click()
+  await page.getByRole('menu').getByRole('menuitem', { name: 'معاينة حية' }).click()
+
+  const preview = page.frameLocator('iframe[data-kind="preview"]')
+  await preview.getByRole('link', { name: 'الأصول', exact: true }).first().click()
+
+  await expect(preview.getByRole('heading', { name: 'الأصول الأولية' })).toBeVisible()
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const raw = localStorage.getItem('qitma-project')
+        if (!raw) return null
+        const session = JSON.parse(raw) as {
+          activePageId: string
+          project: { pages: Array<{ id: string; name: string }> }
+        }
+        const about = session.project.pages.find((item) => item.name === 'الأصول')
+        return about && session.activePageId === about.id ? 'active' : session.activePageId
+      }),
+    )
+    .toBe('active')
 })
 
 test('exporting the site downloads a zip archive', async ({ page }) => {
@@ -181,7 +206,7 @@ test('a row dragged from the outline onto the canvas moves in the tree', async (
     }
     localStorage.setItem(
       'qitma-project',
-      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
     )
   })
   await page.reload()
@@ -201,7 +226,7 @@ test('a row dragged from the outline onto the canvas moves in the tree', async (
 
   const row = page.locator('[data-guide="layer-row"] button[class*="cursor-grab"]').nth(1)
   const rowBox = await row.boundingBox()
-  const canvasBox = await page.locator('iframe').first().boundingBox()
+  const canvasBox = await page.locator('iframe:visible').boundingBox()
   if (!rowBox || !canvasBox) throw new Error('missing drag handles')
 
   await page.mouse.move(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2)
@@ -289,7 +314,7 @@ test('a row dropped over a canvas node lands beside it, not at the root end', as
     }
     localStorage.setItem(
       'qitma-project',
-      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
     )
   })
   await page.reload()
@@ -314,7 +339,7 @@ test('a row dropped over a canvas node lands beside it, not at the root end', as
   const rowBox = await row.boundingBox()
   // the target is the first text node's top quarter, read inside the frame:
   // the canvas document is sandboxed, but its boxes are still measurable
-  const target = await page.frameLocator('iframe').locator('[data-qid="a1"]').boundingBox()
+  const target = await page.frameLocator('iframe:visible').locator('[data-qid="a1"]').boundingBox()
   if (!rowBox || !target) throw new Error('missing drag handles')
 
   const aim = { x: target.x + target.width / 2, y: target.y + target.height * 0.25 }
@@ -389,20 +414,20 @@ test('an rtl layout with an English project keeps its own language', async ({ pa
     }
     localStorage.setItem(
       'qitma-project',
-      JSON.stringify({ project, activePageId: 'p1', trusted: true }),
+      JSON.stringify({ project, activePageId: 'p1', trusted: true, trustVersion: 1 }),
     )
   })
   await page.reload()
 
   // the canvas document carries the project's language, not the layout's
-  const html = await page.frameLocator('iframe').locator('html').getAttribute('lang')
+  const html = await page.frameLocator('iframe:visible').locator('html').getAttribute('lang')
   expect(html).toBe('en')
-  await expect(page.frameLocator('iframe').locator('html')).toHaveAttribute('dir', 'rtl')
+  await expect(page.frameLocator('iframe:visible').locator('html')).toHaveAttribute('dir', 'rtl')
 
   // the same rule in the live preview
   await page.getByRole('button', { name: 'عرض', exact: true }).click()
   await page.getByRole('menu').getByRole('menuitem', { name: 'معاينة حية' }).click()
-  const previewLang = await page.frameLocator('iframe').locator('html').getAttribute('lang')
+  const previewLang = await page.frameLocator('iframe:visible').locator('html').getAttribute('lang')
   expect(previewLang).toBe('en')
 })
 
@@ -412,7 +437,7 @@ test('the editor adds a block from the panel onto the canvas', async ({ page }) 
 
   const block = page.getByRole('button', { name: 'عنوان', exact: true }).first()
   const blockBox = await block.boundingBox()
-  const frameBox = await page.locator('iframe').first().boundingBox()
+  const frameBox = await page.locator('iframe:visible').boundingBox()
   expect(blockBox).not.toBeNull()
   expect(frameBox).not.toBeNull()
 
