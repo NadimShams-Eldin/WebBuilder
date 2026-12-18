@@ -40,6 +40,7 @@ import { defaultDesign } from './designTokens.ts'
 import { createAssetActions } from './storeAssets.ts'
 import { createNodeActions } from './storeNodes.ts'
 import { createProjectActions } from './storeProject.ts'
+import type { ProjectCommitPatch } from './storeTypes.ts'
 import { createSelectionActions } from './storeSelection.ts'
 import { createChromeActions } from './storeChrome.ts'
 import { createViewportActions } from './storeViewport.ts'
@@ -165,13 +166,7 @@ export type EditorState = {
 let coalesce: CoalesceState = null
 
 export const useEditorStore = create<EditorState>((set, get) => {
-  const commit = (
-    patch: { project: Project; selectedId?: string | null; activePageId?: string | null } & Record<
-      string,
-      unknown
-    >,
-    coalesceId?: string | null,
-  ) => {
+  const commit = (patch: ProjectCommitPatch, coalesceId?: string | null) => {
     const state = get()
     const selectedId = patch.selectedId !== undefined ? patch.selectedId : state.selectedId
     const activePageId = patch.activePageId !== undefined ? patch.activePageId : state.activePageId
